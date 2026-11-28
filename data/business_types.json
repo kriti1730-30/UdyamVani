@@ -1,0 +1,306 @@
+{
+ "_about": "The four business types. 'locked' = Kriti's decision. 'rule' = law or bank rule from research. The type is tapped as Q5 (no proof). In the ITR stage, right after Aadhaar (D1) and PAN (D2), he sends ONE document from his type's 'identify' list, and then the type's 'bank_set' is collected right there.",
+ "rules": {
+  "identify": {
+   "status": "locked",
+   "text": "Any one document from the type's list is enough to recognise the business type. It is for our reference that the business is real; it is not analysed further."
+  },
+  "bank_set": {
+   "status": "locked (28 Nov)",
+   "text": "Where the bank's KYC rules need more than one document, collect the rest at the same step in the ITR stage, not just inform. Tell him in advance in the plan (S2) that these will be needed."
+  },
+  "whose": {
+   "status": "locked (28 Nov)",
+   "text": "Aadhaar (D1) and PAN (D2) are the person's own (owner / partner / director applying). The proof documents and the general documents D3-D14 are the business's own for a partnership, LLP or company (its PAN, its GST, its bank account, its ITR). For a sole proprietorship the owner and the business are the same."
+  },
+  "mismatch": {
+   "status": "locked (28 Nov)",
+   "text": "If the document he sends belongs to a different type than he tapped, show an error that it doesn't match, say which type the document belongs to, and offer to switch to that type with a yes button (message bt_proof_wrong_type). Never switch silently."
+  }
+ },
+ "types": [
+  {
+   "id": "sole_prop",
+   "label": {
+    "en": "Individual / sole proprietorship",
+    "hi": "अकेले का काम (प्रोप्राइटरशिप)"
+   },
+   "examples": {
+    "en": "a tailor, a weaver, a kirana shop",
+    "hi": "दर्ज़ी, बुनकर, किराना दुकान"
+   },
+   "registered_with_mca": false,
+   "pan": {
+    "value": "Owner's own PAN, 4th letter P. A proprietorship has no separate PAN; the owner's PAN is the business PAN.",
+    "status": "rule"
+   },
+   "itr_form": {
+    "value": "ITR-4 if presumptive (s.44AD), otherwise ITR-3",
+    "status": "locked"
+   },
+   "who_files": {
+    "value": "We file (Aadhaar OTP / EVC)",
+    "status": "locked"
+   },
+   "identify_any_one": [
+    {
+     "id": "udyam_certificate",
+     "label": {
+      "en": "Udyam certificate",
+      "hi": "उद्यम सर्टिफ़िकेट"
+     },
+     "read": "Udyam number UDYAM-XX-00-0000000; some versions print 'Type of Organisation'"
+    },
+    {
+     "id": "gst_registration_number",
+     "label": {
+      "en": "GST registration number",
+      "hi": "GST रजिस्ट्रेशन नंबर"
+     },
+     "read": "GSTIN; PAN inside it (characters 3-12) has 4th letter P; GST public search shows 'Constitution of Business'"
+    },
+    {
+     "id": "shop_establishment_licence",
+     "label": {
+      "en": "Shop and establishment licence",
+      "hi": "शॉप एंड एस्टैब्लिशमेंट लाइसेंस"
+     },
+     "read": "State format; owner and establishment name"
+    },
+    {
+     "id": "business_pan_records",
+     "label": {
+      "en": "Business PAN-related records",
+      "hi": "बिज़नेस पैन से जुड़े रिकॉर्ड"
+     },
+     "read": "Locked 28 Nov: accept his own PAN, or his ITR showing business income"
+    }
+   ],
+   "bank_set": {
+    "status": "locked (28 Nov: collect the second proof)",
+    "rule": "RBI KYC: a proprietor gives any two proofs of business (one only at the bank's discretion). Collect a second document from the list.",
+    "collect": [
+     "a second, different proof from: udyam_certificate, gst_registration_number (GST certificate), shop_establishment_licence, ITR showing business income"
+    ],
+    "note": "His PAN card alone is an identity document, not a proof of business in the bank's list, so it cannot be the second proof.",
+    "if_missing": "If his first proof was not Udyam, help him register on Udyam (free, online, Aadhaar + PAN at udyamregistration.gov.in). Otherwise keep W_SECOND_PROOF_MISSING open: once we file his ITR in S5, the complete ITR showing business income becomes his second proof and the warning closes."
+   }
+  },
+  {
+   "id": "company",
+   "label": {
+    "en": "Private limited company (including one person company)",
+    "hi": "प्राइवेट लिमिटेड कंपनी (वन पर्सन कंपनी भी)"
+   },
+   "examples": {
+    "en": "a small manufacturer registered as a private limited company or an OPC",
+    "hi": "प्राइवेट लिमिटेड या OPC के रूप में रजिस्टर छोटा कारख़ाना"
+   },
+   "registered_with_mca": true,
+   "pan": {
+    "value": "The company's own PAN, 4th letter C",
+    "status": "rule"
+   },
+   "itr_form": {
+    "value": "ITR-6",
+    "status": "locked"
+   },
+   "who_files": {
+    "value": "His choice: his CA files, or we file with his DSC (he can get one if he wants)",
+    "status": "locked"
+   },
+   "identify_any_one": [
+    {
+     "id": "company_coi",
+     "label": {
+      "en": "Certificate of Incorporation (COI)",
+      "hi": "इनकॉर्पोरेशन सर्टिफ़िकेट (COI)"
+     },
+     "read": "Issued by the Registrar of Companies; CIN printed on it"
+    },
+    {
+     "id": "cin",
+     "label": {
+      "en": "CIN (Corporate Identity Number)",
+      "hi": "CIN (कॉर्पोरेट पहचान नंबर)"
+     },
+     "read": "21 characters; ownership code PTC = private limited, OPC = one person company"
+    },
+    {
+     "id": "company_pan",
+     "label": {
+      "en": "Company PAN, if applicable",
+      "hi": "कंपनी का पैन"
+     },
+     "read": "4th letter C"
+    },
+    {
+     "id": "moa_aoa",
+     "label": {
+      "en": "MOA and AOA (taken together)",
+      "hi": "MOA और AOA (दोनों साथ)"
+     },
+     "read": "Memorandum of Association and Articles of Association; name ends 'Private Limited'; an OPC carries 'One Person Company' below its name"
+    }
+   ],
+   "bank_set": {
+    "status": "locked (28 Nov: MOA and AOA from every company; Board resolution and directors' KYC collected)",
+    "rule": "RBI KYC for a company: certificate of incorporation, Memorandum and Articles of Association, the company's PAN, a Board resolution, KYC of the people acting for it. The Mudra form also asks for the Memorandum and Articles.",
+    "collect": [
+     "company_coi",
+     "company_pan",
+     "moa",
+     "aoa",
+     "board_resolution_to_borrow",
+     "directors_kyc (Aadhaar + PAN of each director)"
+    ],
+    "if_missing": "Copies of COI, MOA and AOA from his CA/CS or the MCA site's public documents (small fee). The Board resolution is passed at a Board meeting (Companies Act s.179(3)(d)); his CA/CS drafts it."
+   },
+   "opc_vs_sole_prop": {
+    "status": "locked",
+    "en": "A one person company is not a sole proprietorship. An OPC is incorporated with the Ministry of Corporate Affairs, has its own PAN (C) and a CIN with 'OPC', files ITR-6 and is audited every year. A tailor or weaver working alone is not registered with MCA, uses his own PAN and files ITR-3/ITR-4; he can switch to a company form as the business grows."
+   }
+  },
+  {
+   "id": "llp",
+   "label": {
+    "en": "LLP (limited liability partnership)",
+    "hi": "LLP (लिमिटेड लायबिलिटी पार्टनरशिप)"
+   },
+   "examples": {
+    "en": "a small engineering works set up as an LLP",
+    "hi": "LLP के रूप में रजिस्टर छोटी इंजीनियरिंग यूनिट"
+   },
+   "registered_with_mca": true,
+   "pan": {
+    "value": "The LLP's own PAN, 4th letter F",
+    "status": "rule"
+   },
+   "itr_form": {
+    "value": "ITR-5 (an LLP cannot use presumptive taxation)",
+    "status": "locked"
+   },
+   "who_files": {
+    "value": "Unaudited LLP: we file. Audited LLP (turnover above ₹40 lakh or contribution above ₹25 lakh): his choice, his CA or us with his DSC",
+    "status": "locked"
+   },
+   "identify_any_one": [
+    {
+     "id": "llp_coi",
+     "label": {
+      "en": "Certificate of Incorporation (COI)",
+      "hi": "इनकॉर्पोरेशन सर्टिफ़िकेट (COI)"
+     },
+     "read": "LLPIN printed on it"
+    },
+    {
+     "id": "llp_agreement",
+     "label": {
+      "en": "LLP agreement",
+      "hi": "LLP एग्रीमेंट"
+     },
+     "read": "Title 'Limited Liability Partnership Agreement'"
+    },
+    {
+     "id": "llpin",
+     "label": {
+      "en": "LLPIN (LLP Identification Number)",
+      "hi": "LLPIN (LLP पहचान नंबर)"
+     },
+     "read": "Format AAA-1234"
+    }
+   ],
+   "bank_set": {
+    "status": "default (RBI has no separate LLP list; follows the firm/company pattern Kriti chose)",
+    "collect": [
+     "llp_coi",
+     "llp_agreement",
+     "llp_pan",
+     "designated_partners_kyc (Aadhaar + PAN of each designated partner)"
+    ],
+    "if_missing": "Copies from his CA/CS or the MCA site's public documents."
+   }
+  },
+  {
+   "id": "partnership",
+   "label": {
+    "en": "Partnership firm",
+    "hi": "पार्टनरशिप फ़र्म"
+   },
+   "examples": {
+    "en": "two brothers running a saree shop under a partnership deed",
+    "hi": "पार्टनरशिप डीड के साथ दो भाइयों की साड़ी दुकान"
+   },
+   "registered_with_mca": false,
+   "pan": {
+    "value": "The firm's own PAN, 4th letter F",
+    "status": "rule"
+   },
+   "itr_form": {
+    "value": "ITR-5, or ITR-4 if presumptive",
+    "status": "locked"
+   },
+   "who_files": {
+    "value": "Unaudited firm: we file. Audited firm: his choice, his CA or us with his DSC",
+    "status": "locked"
+   },
+   "identify_any_one": [
+    {
+     "id": "partnership_deed",
+     "label": {
+      "en": "Partnership deed",
+      "hi": "पार्टनरशिप डीड"
+     },
+     "read": "Title 'Partnership Deed'; partners; firm name. The firm's shared document"
+    },
+    {
+     "id": "firm_pan_card",
+     "label": {
+      "en": "PAN card of the firm",
+      "hi": "फ़र्म का पैन कार्ड"
+     },
+     "read": "4th letter F"
+    },
+    {
+     "id": "gst_certificate",
+     "label": {
+      "en": "GST certificate of the firm",
+      "hi": "फ़र्म का GST सर्टिफ़िकेट"
+     },
+     "read": "'Constitution of Business: Partnership'"
+    },
+    {
+     "id": "firm_registration_certificate",
+     "label": {
+      "en": "Registration certificate of the firm",
+      "hi": "फ़र्म का रजिस्ट्रेशन सर्टिफ़िकेट"
+     },
+     "read": "State Registrar of Firms"
+    }
+   ],
+   "bank_set": {
+    "status": "locked (28 Nov: collect)",
+    "rule": "RBI KYC for a firm: registration certificate, partnership deed and the firm's PAN, with the names of all partners and KYC of the people acting for it.",
+    "collect": [
+     "partnership_deed",
+     "firm_pan_card",
+     "firm_registration_certificate (if the firm is registered)",
+     "partners_kyc (Aadhaar + PAN of each partner)"
+    ],
+    "note": "Registering a firm is not compulsory under the Indian Partnership Act, 1932, so many small firms have no registration certificate. If he has none, mark it 'not registered' and tell him the bank may ask.",
+    "if_missing": "Deed: drafted on stamp paper through a CA or lawyer. Firm PAN: applied for with the deed."
+   }
+  }
+ ],
+ "type_detection": {
+  "status": "default",
+  "signals": [
+   "PAN 4th letter: P individual, F firm or LLP, C company, H HUF",
+   "The PAN inside a GSTIN (characters 3-12)",
+   "'Constitution of Business' on the GST certificate or the GST public search",
+   "CIN ownership code: PTC private limited, OPC one person company",
+   "LLPIN format AAA-1234",
+   "Document title: Partnership Deed, LLP Agreement, Memorandum of Association, Articles of Association, Certificate of Incorporation, Udyam Registration Certificate"
+  ]
+ }
+}

@@ -1,0 +1,288 @@
+{
+ "_about": "Sample incoming webhook bodies in the WhatsApp Cloud API shape, for UdyamVani tests without a phone. Replace placeholders. Real payloads may carry extra fields; parse defensively.",
+ "voice_note": {
+  "object": "whatsapp_business_account",
+  "entry": [
+   {
+    "id": "<WABA_ID>",
+    "changes": [
+     {
+      "field": "messages",
+      "value": {
+       "messaging_product": "whatsapp",
+       "metadata": {
+        "display_phone_number": "15550000000",
+        "phone_number_id": "<PHONE_NUMBER_ID>"
+       },
+       "contacts": [
+        {
+         "profile": {
+          "name": "Dada ji"
+         },
+         "wa_id": "919800000001"
+        }
+       ],
+       "messages": [
+        {
+         "from": "919800000001",
+         "id": "wamid.TEST_VOICE_1",
+         "timestamp": "1764300000",
+         "type": "audio",
+         "audio": {
+          "id": "<MEDIA_ID>",
+          "mime_type": "audio/ogg; codecs=opus",
+          "sha256": "<SHA256>",
+          "voice": true
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "text": {
+  "object": "whatsapp_business_account",
+  "entry": [
+   {
+    "id": "<WABA_ID>",
+    "changes": [
+     {
+      "field": "messages",
+      "value": {
+       "messaging_product": "whatsapp",
+       "metadata": {
+        "display_phone_number": "15550000000",
+        "phone_number_id": "<PHONE_NUMBER_ID>"
+       },
+       "contacts": [
+        {
+         "profile": {
+          "name": "Dada ji"
+         },
+         "wa_id": "919800000001"
+        }
+       ],
+       "messages": [
+        {
+         "from": "919800000001",
+         "id": "wamid.TEST_TEXT_1",
+         "timestamp": "1764300010",
+         "type": "text",
+         "text": {
+          "body": "do lakh chahiye silai machine ke liye"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "button_reply": {
+  "object": "whatsapp_business_account",
+  "entry": [
+   {
+    "id": "<WABA_ID>",
+    "changes": [
+     {
+      "field": "messages",
+      "value": {
+       "messaging_product": "whatsapp",
+       "metadata": {
+        "display_phone_number": "15550000000",
+        "phone_number_id": "<PHONE_NUMBER_ID>"
+       },
+       "contacts": [
+        {
+         "profile": {
+          "name": "Dada ji"
+         },
+         "wa_id": "919800000001"
+        }
+       ],
+       "messages": [
+        {
+         "from": "919800000001",
+         "id": "wamid.TEST_BTN_1",
+         "timestamp": "1764300020",
+         "type": "interactive",
+         "context": {
+          "from": "15550000000",
+          "id": "wamid.OUR_Q2_MESSAGE"
+         },
+         "interactive": {
+          "type": "button_reply",
+          "button_reply": {
+           "id": "q2_purpose:term",
+           "title": "मशीन या सामान"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "list_reply": {
+  "object": "whatsapp_business_account",
+  "entry": [
+   {
+    "id": "<WABA_ID>",
+    "changes": [
+     {
+      "field": "messages",
+      "value": {
+       "messaging_product": "whatsapp",
+       "metadata": {
+        "display_phone_number": "15550000000",
+        "phone_number_id": "<PHONE_NUMBER_ID>"
+       },
+       "contacts": [
+        {
+         "profile": {
+          "name": "Dada ji"
+         },
+         "wa_id": "919800000001"
+        }
+       ],
+       "messages": [
+        {
+         "from": "919800000001",
+         "id": "wamid.TEST_LIST_1",
+         "timestamp": "1764300030",
+         "type": "interactive",
+         "interactive": {
+          "type": "list_reply",
+          "list_reply": {
+           "id": "q5_business_type:sole_prop",
+           "title": "अकेले का काम",
+           "description": "प्रोप्राइटरशिप, जैसे दर्ज़ी या बुनकर की दुकान"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "document_pdf": {
+  "object": "whatsapp_business_account",
+  "entry": [
+   {
+    "id": "<WABA_ID>",
+    "changes": [
+     {
+      "field": "messages",
+      "value": {
+       "messaging_product": "whatsapp",
+       "metadata": {
+        "display_phone_number": "15550000000",
+        "phone_number_id": "<PHONE_NUMBER_ID>"
+       },
+       "contacts": [
+        {
+         "profile": {
+          "name": "Dada ji"
+         },
+         "wa_id": "919800000001"
+        }
+       ],
+       "messages": [
+        {
+         "from": "919800000001",
+         "id": "wamid.TEST_DOC_1",
+         "timestamp": "1764300040",
+         "type": "document",
+         "document": {
+          "id": "<MEDIA_ID>",
+          "mime_type": "application/pdf",
+          "sha256": "<SHA256>",
+          "filename": "AIS_2025-26.pdf",
+          "caption": "AIS"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "image_bill_photo": {
+  "object": "whatsapp_business_account",
+  "entry": [
+   {
+    "id": "<WABA_ID>",
+    "changes": [
+     {
+      "field": "messages",
+      "value": {
+       "messaging_product": "whatsapp",
+       "metadata": {
+        "display_phone_number": "15550000000",
+        "phone_number_id": "<PHONE_NUMBER_ID>"
+       },
+       "contacts": [
+        {
+         "profile": {
+          "name": "Dada ji"
+         },
+         "wa_id": "919800000001"
+        }
+       ],
+       "messages": [
+        {
+         "from": "919800000001",
+         "id": "wamid.TEST_IMG_1",
+         "timestamp": "1764300050",
+         "type": "image",
+         "image": {
+          "id": "<MEDIA_ID>",
+          "mime_type": "image/jpeg",
+          "sha256": "<SHA256>",
+          "caption": "Sharma ji ka bill"
+         }
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "status_update": {
+  "object": "whatsapp_business_account",
+  "entry": [
+   {
+    "id": "<WABA_ID>",
+    "changes": [
+     {
+      "field": "messages",
+      "value": {
+       "messaging_product": "whatsapp",
+       "metadata": {
+        "display_phone_number": "15550000000",
+        "phone_number_id": "<PHONE_NUMBER_ID>"
+       },
+       "statuses": [
+        {
+         "id": "wamid.OUR_MSG",
+         "status": "read",
+         "timestamp": "1764300060",
+         "recipient_id": "919800000001"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

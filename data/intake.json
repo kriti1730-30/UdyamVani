@@ -1,0 +1,106 @@
+{
+  "_about": "The five questions at the start. Q1-Q4 are Kriti's four questions; Q5 (business type, a tap with no proof) was added on 28 Nov. Every answer can be spoken or tapped, and is read back before saving.",
+  "questions": [
+    {
+      "id": "q1_sector",
+      "status": "locked",
+      "message": "q1_sector",
+      "widget": "list (4 options; WhatsApp reply buttons allow only 3)",
+      "options": [
+        {"id": "manufacturing", "en": "Manufacturing", "hi": "कुछ बनाते हैं"},
+        {"id": "trading", "en": "Trading", "hi": "खरीद-बिक्री"},
+        {"id": "service", "en": "Service", "hi": "सेवा देते हैं"},
+        {"id": "agriculture", "en": "Agriculture", "hi": "खेती से जुड़ा काम"}
+      ],
+      "decides": "The route. Manufacturing / trading / service go to the business loan route. Agriculture gets the agriculture version of Q2."
+    },
+    {
+      "id": "q2_purpose",
+      "status": "locked",
+      "message": "q2_purpose",
+      "widget": "3 reply buttons",
+      "options": [
+        {"id": "term", "en": "Machine or equipment", "hi": "मशीन या सामान", "maps_to": "Term loan"},
+        {"id": "working_capital", "en": "Stock and running costs", "hi": "माल और रोज़ का खर्च", "maps_to": "Working capital"},
+        {"id": "composite", "en": "Both", "hi": "दोनों", "maps_to": "Composite loan"}
+      ],
+      "decides": "The loan type to pick on JanSamarth. Term and composite loans also need the machine supplier's quotation (told in advance and collected).",
+      "agriculture_variant": {
+        "status": "locked (28 Nov: route by the purpose of the loan, not just Mudra)",
+        "message": "q2_purpose_agri",
+        "options": [
+          {"id": "crop", "hi": "फ़सल के लिए", "en": "For crops", "route": "Kisan Credit Card: send agri_crop_kcc, then agri_also_business"},
+          {"id": "allied", "hi": "पशुपालन, मछली आदि", "en": "Livestock, fishery etc.", "route": "Mudra covers allied activities: continue with the normal q2_purpose for the loan type"},
+          {"id": "both", "hi": "दोनों", "en": "Both", "route": "Send agri_crop_kcc for the crop part, then continue the Mudra route for the allied part with q2_purpose"}
+        ],
+        "note": "Mudra covers non-farm income-generating activities, including activities allied to agriculture such as dairy, poultry, fishery and beekeeping. Crop loans come through the Kisan Credit Card (apply at the bank with a one-page form, through the PM-KISAN portal or a Common Service Centre, or on JanSamarth)."
+      }
+    },
+    {
+      "id": "q3_amount",
+      "status": "locked",
+      "message": "q3_amount",
+      "widget": "voice first; list of ranges as fallback",
+      "parse": "Accept '2 lakh', 'do lakh', 'dedh lakh', '1.5 lakh', '150000', '1,50,000' in any of the six languages. Normalise to rupees and read back (q3_readback) before saving.",
+      "categories": [
+        {"id": "shishu", "en": "Shishu", "hi": "शिशु", "min": 0, "max": 50000},
+        {"id": "kishor", "en": "Kishor", "hi": "किशोर", "min": 50001, "max": 500000},
+        {"id": "tarun", "en": "Tarun", "hi": "तरुण", "min": 500001, "max": 1000000},
+        {"id": "tarun_plus", "en": "Tarun Plus", "hi": "तरुण प्लस", "min": 1000001, "max": 2000000, "condition": "Only for those who took a Tarun loan and repaid it"}
+      ],
+      "above_max": "Above ₹20 lakh is outside Mudra: q3_above_mudra, and continue; the papers are prepared the same way for other business loan schemes on JanSamarth.",
+      "document_line": "From ₹2 lakh banks ask for 2 years of balance sheets with ITR."
+    },
+    {
+      "id": "q4_history",
+      "status": "locked (option for running loans added 28 Nov)",
+      "message": "q4_history",
+      "widget": "list (4 options)",
+      "options": [
+        {"id": "never", "en": "Never taken", "hi": "कभी नहीं लिया"},
+        {"id": "repaid", "en": "Took one, repaid it", "hi": "लिया था, चुका दिया"},
+        {"id": "running", "en": "One is running now", "hi": "अभी चल रहा है"},
+        {"id": "trouble", "en": "Had trouble repaying", "hi": "चुकाने में दिक्कत आई"}
+      ],
+      "decides": "repaid / running / trouble: D12 is collected. running: the bank statement EMIs are cross-checked (double verification). trouble: the banking-history check decides the wait path. never: if the bank statement shows EMIs, ask (running_loan_mismatch)."
+    },
+    {
+      "id": "q5_business_type",
+      "status": "locked (28 Nov: a tap only, right after Q4; the proof is asked later in the ITR stage, after Aadhaar and PAN)",
+      "message": "q5_business_type",
+      "widget": "list (4 options, in Kriti's order)",
+      "options": ["sole_prop", "company", "llp", "partnership"],
+      "decides": "Which proof list he gets later, which bank documents are collected with it, and the ITR form."
+    }
+  ],
+  "start_questions": {
+    "language": {
+      "status": "locked: Hindi, English, Gujarati, Marathi, Tamil, Telugu",
+      "how": "Detect the language of his first voice note or text; confirm with language_confirm; he can change any time (language_ask list).",
+      "languages": [
+        {"id": "hi", "name": "हिन्दी"},
+        {"id": "en", "name": "English"},
+        {"id": "gu", "name": "ગુજરાતી"},
+        {"id": "mr", "name": "मराठी"},
+        {"id": "ta", "name": "தமிழ்"},
+        {"id": "te", "name": "తెలుగు"}
+      ]
+    },
+    "mode": {
+      "status": "default (open question 17, unanswered: ask at start)",
+      "message": "mode_ask",
+      "options": [
+        {"id": "quick", "hi": "जल्दी-जल्दी", "behaviour": "Voice + full text, up to 3 steps per message, normal speech speed, links shown. Young users."},
+        {"id": "normal", "hi": "बोलकर, आराम से", "behaviour": "Voice + text + buttons, 1-2 steps per message, speech slightly slower. Middle-aged users. Default."},
+        {"id": "slow", "hi": "धीरे, एक-एक कदम", "behaviour": "Voice first, one step per message, slow speech, every answer confirmed, helper offered early. Elderly users like Dada ji."}
+      ],
+      "auto_switch": "If he asks to repeat twice in a row, or two answers fail, offer slow mode."
+    }
+  },
+  "routes": {
+    "mudra": {"page": "https://www.jansamarth.in/business-loan-pradhan-mantri-mudra-yojana-scheme", "tell_him": "Mudra, his category (Q3), his loan type (Q2)"},
+    "other_business_schemes": {"page": "https://www.jansamarth.in", "when": "amount above ₹20 lakh", "tell_him": "Mudra goes up to ₹20 lakh; JanSamarth lists other business loan schemes"},
+    "kcc": {"when": "agriculture + crop", "tell_him": "Kisan Credit Card through his bank (one-page form; PM-KISAN portal or a Common Service Centre can help), or JanSamarth's KCC category; keep land records and crop details ready", "our_flow": "Our ITR and paper flow continues only if he also needs a loan for a non-crop business (agri_also_business)"},
+    "integration": "No public JanSamarth API is used. We redirect with clear spoken instructions."
+  }
+}

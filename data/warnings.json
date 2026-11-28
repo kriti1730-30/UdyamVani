@@ -1,0 +1,421 @@
+{
+ "_about": "Kriti's stall rule (locked): stalled on financial documents -> we help (FIX). Rejected for poor banking history -> he repays and waits about 6 months, we remind him (WAIT). Any other reason -> we only inform (INFORM). Every warning must say WHY it is failing, WHERE, and WHAT to do. Updated 28 Nov with Kriti's answers.",
+ "buckets": {
+  "fix": {
+   "en": "We fix it with him",
+   "hi": "हम साथ में ठीक करेंगे",
+   "message_template": "warn_fix",
+   "blocks_loan_ready": true
+  },
+  "wait": {
+   "en": "He repays and waits about 6 months; we remind him monthly",
+   "hi": "किस्तें भरिए और लगभग 6 महीने रुकिए",
+   "message_template": "warn_wait",
+   "blocks_loan_ready": true
+  },
+  "inform": {
+   "en": "Outside our help; we tell him why, where and who handles it",
+   "hi": "हम सिर्फ़ बताते हैं",
+   "message_template": "warn_inform",
+   "blocks_loan_ready": false
+  }
+ },
+ "warnings": [
+  {
+   "id": "W_NO_ITR",
+   "bucket": "fix",
+   "where": "D3",
+   "trigger": "filed_itr_before == false and (amount >= 200000 or business_type != sole_prop)",
+   "why": {
+    "en": "No ITR, and banks ask for ITRs with balance sheets from ₹2 lakh",
+    "hi": "ITR नहीं है, और ₹2 लाख से ऊपर के लोन पर बैंक ITR माँगता है"
+   },
+   "fix": {
+    "en": "We file this year's ITR with him; FY 2025-26 belated return is open until 31 Dec 2026",
+    "hi": "हम आपके साथ ITR भरेंगे; पिछले साल का ITR 31 दिसंबर 2026 तक भरा जा सकता है"
+   }
+  },
+  {
+   "id": "W_ENTITY_NOT_FILED",
+   "bucket": "fix",
+   "where": "D3",
+   "trigger": "business_type in [partnership, llp, company] and last year's ITR missing",
+   "why": {
+    "en": "A firm, LLP or company must file every year; last year's is missing",
+    "hi": "फ़र्म, LLP और कंपनी को हर साल ITR भरना ज़रूरी है; पिछले साल का नहीं मिला"
+   },
+   "fix": {
+    "en": "File the belated return before 31 Dec 2026",
+    "hi": "31 दिसंबर 2026 से पहले देर वाला ITR भरिए"
+   }
+  },
+  {
+   "id": "W_ITR_NOT_VERIFIED",
+   "bucket": "fix",
+   "where": "D3 / S7",
+   "trigger": "ITR filed but not e-verified",
+   "why": {
+    "en": "A return verified late counts as filed late; never verified, it counts as not filed",
+    "hi": "देर से पक्का करने पर ITR देर से भरा माना जाता है; कभी पक्का न करें तो भरा ही नहीं माना जाता"
+   },
+   "fix": {
+    "en": "E-verify now with Aadhaar OTP (DSC for companies and audited firms/LLPs)",
+    "hi": "अभी आधार OTP से पक्का कीजिए"
+   }
+  },
+  {
+   "id": "W_PAN_INOPERATIVE",
+   "bucket": "fix",
+   "where": "D2",
+   "trigger": "pan_aadhaar_link_status == not_linked",
+   "why": {
+    "en": "PAN not linked to Aadhaar is inoperative: refunds are held and tax is deducted at a higher rate",
+    "hi": "आधार से न जुड़ा पैन बंद हो जाता है: रिफ़ंड रुकता है और टैक्स ज़्यादा कटता है"
+   },
+   "fix": {
+    "en": "Link PAN and Aadhaar on the income tax portal (a ₹1,000 fee applies now)",
+    "hi": "इनकम टैक्स पोर्टल पर पैन-आधार जोड़िए (अब ₹1,000 फ़ीस लगती है)"
+   }
+  },
+  {
+   "id": "W_NAME_DOB_MISMATCH",
+   "bucket": "fix",
+   "where": "D1/D2/D4",
+   "trigger": "name or date of birth differ across Aadhaar, PAN and bank",
+   "why": {
+    "en": "The bank will catch the difference",
+    "hi": "बैंक यह फ़र्क़ पकड़ेगा"
+   },
+   "fix": {
+    "en": "Correct PAN or Aadhaar details; we tell him where",
+    "hi": "पैन या आधार में सुधार करवाइए; हम बताएँगे कहाँ"
+   }
+  },
+  {
+   "id": "W_TURNOVER_MISMATCH",
+   "bucket": "fix",
+   "where": "D4/D8/D9/D14",
+   "trigger": "GST turnover, ITR turnover, P&L revenue and bank credits differ by more than mismatch_tolerance_percent",
+   "why": {
+    "en": "Sales differ between GST, ITR and bank; the bank will catch it",
+    "hi": "GST, ITR और बैंक में बिक्री अलग है; बैंक यह पकड़ेगा"
+   },
+   "fix": {
+    "en": "Reconcile before filing: explain cash sales, correct the ITR figures",
+    "hi": "भरने से पहले मिलान कीजिए: नकद बिक्री बताइए, ITR के आँकड़े ठीक कीजिए"
+   }
+  },
+  {
+   "id": "W_GSTR1_3B_MISMATCH",
+   "bucket": "fix",
+   "where": "D8",
+   "trigger": "GSTR-1 outward value differs from GSTR-3B Table 3.1",
+   "why": {
+    "en": "GSTR-1 and GSTR-3B show different sales",
+    "hi": "GSTR-1 और GSTR-3B में बिक्री अलग है"
+   },
+   "fix": {
+    "en": "Correct in the next return with his GST practitioner",
+    "hi": "अगले रिटर्न में अपने GST सलाहकार से ठीक करवाइए"
+   }
+  },
+  {
+   "id": "W_GST_RETURNS_MISSING",
+   "bucket": "fix",
+   "where": "D8",
+   "trigger": "any period in the last 12 months not filed",
+   "why": {
+    "en": "Banks look for regular GST filing",
+    "hi": "बैंक लगातार भरे GST रिटर्न देखता है"
+   },
+   "fix": {
+    "en": "Guide him to file the pending returns with his GST practitioner (late fee may apply)",
+    "hi": "अपने GST सलाहकार से बाकी रिटर्न भरवाइए (लेट फ़ीस लग सकती है); हम बताएँगे कौन-से बाकी हैं"
+   }
+  },
+  {
+   "id": "W_TDS_NOT_CLAIMED",
+   "bucket": "fix",
+   "where": "D5",
+   "trigger": "a 26AS TDS/TCS entry not in the ITR",
+   "why": {
+    "en": "Tax already deducted is not counted",
+    "hi": "कटा हुआ टैक्स ITR में नहीं गिना गया"
+   },
+   "fix": {
+    "en": "Include it while filing",
+    "hi": "ITR भरते समय जोड़ेंगे"
+   }
+  },
+  {
+   "id": "W_AIS_UNREPORTED",
+   "bucket": "fix",
+   "where": "D6/D13",
+   "trigger": "an AIS item not in the ITR",
+   "why": {
+    "en": "The department already knows this; leaving it out invites a notice",
+    "hi": "यह जानकारी विभाग के पास है; छोड़ने पर नोटिस आ सकता है"
+   },
+   "fix": {
+    "en": "Include it, or give feedback on AIS if it is wrong",
+    "hi": "ITR में जोड़िए, या ग़लत हो तो AIS पर फ़ीडबैक दीजिए"
+   }
+  },
+  {
+   "id": "W_BALANCE_SHEET_MISSING",
+   "bucket": "fix",
+   "where": "D11/D14",
+   "trigger": "amount >= 200000 and no balance sheet / P&L",
+   "why": {
+    "en": "Banks ask for 2 years of balance sheets with ITR from ₹2 lakh",
+    "hi": "₹2 लाख से ऊपर के लोन पर बैंक 2 साल की बैलेंस शीट और ITR माँगता है"
+   },
+   "fix": {
+    "en": "We prepare a draft from his bank statements and bills, marked 'draft, not audited'; audited or unaudited, signed by a CA or not, all are accepted",
+    "hi": "हम बैंक स्टेटमेंट और बिलों से ड्राफ़्ट बना देंगे; ऑडिट वाली या बिना ऑडिट, CA के हस्ताक्षर हों या न हों, सब चलेगी"
+   }
+  },
+  {
+   "id": "W_AUDIT_REQUIRED_NO_AUDIT",
+   "bucket": "inform",
+   "where": "D11",
+   "trigger": "company (or LLP above the audit limits) sends unaudited statements",
+   "why": {
+    "en": "For a company the law needs audited accounts every year (an LLP above ₹40 lakh turnover or ₹25 lakh contribution); the bank may ask for the audited copy",
+    "hi": "कंपनी के खाते क़ानूनन हर साल ऑडिट होते हैं; बैंक ऑडिट वाली कॉपी माँग सकता है"
+   },
+   "fix": {
+    "en": "Accepted for now (unaudited is fine for us); keep the audited copy from his CA ready",
+    "hi": "अभी के लिए ठीक है; अपने CA से ऑडिट वाली कॉपी तैयार रखिए"
+   }
+  },
+  {
+   "id": "W_DOC_PERIOD_OLD",
+   "bucket": "fix",
+   "where": "D4",
+   "trigger": "statement does not cover the last 6 months",
+   "why": {
+    "en": "The statement is old",
+    "hi": "स्टेटमेंट पुराना है"
+   },
+   "fix": {
+    "en": "Send the latest 6 months",
+    "hi": "पिछले 6 महीने का नया स्टेटमेंट भेजिए"
+   }
+  },
+  {
+   "id": "W_44AD_LOCKOUT",
+   "bucket": "inform",
+   "where": "S7",
+   "trigger": "he chooses presumptive filing",
+   "why": {
+    "en": "Declaring less in any of the next 5 years removes the scheme for 5 years",
+    "hi": "अगले 5 साल में कम आय दिखाने पर 5 साल तक यह सुविधा नहीं मिलेगी"
+   },
+   "fix": {
+    "en": "Decide knowingly; we remind him each year",
+    "hi": "सोच-समझकर चुनिए; हम हर साल याद दिलाएँगे"
+   }
+  },
+  {
+   "id": "W_BOUNCES",
+   "bucket": "wait",
+   "where": "D4",
+   "trigger": "any EMI, cheque or NACH bounce in the last 6 months",
+   "why": {
+    "en": "Bounced EMIs or cheques in the last 6 months",
+    "hi": "पिछले 6 महीने में किस्त या चेक बाउंस हुए"
+   },
+   "fix": {
+    "en": "Pay EMIs on time and wait about 6 months; we count down monthly",
+    "hi": "किस्तें समय पर भरिए और लगभग 6 महीने रुकिए; हम हर महीने गिनती बताएँगे"
+   }
+  },
+  {
+   "id": "W_PAST_LOAN_TROUBLE",
+   "bucket": "wait",
+   "where": "q4 / D12",
+   "trigger": "loan_history == trouble or D12 shows overdue / NPA",
+   "why": {
+    "en": "Trouble with an earlier loan",
+    "hi": "पिछले लोन में दिक्कत"
+   },
+   "fix": {
+    "en": "Clear the dues, get a no-dues certificate, keep 6 clean months; an old default can still show on the credit report",
+    "hi": "बकाया चुकाइए, नो-ड्यूज़ सर्टिफ़िकेट लीजिए, 6 महीने साफ़ रखिए"
+   }
+  },
+  {
+   "id": "W_LOW_BANK_USE",
+   "bucket": "wait",
+   "where": "D4",
+   "trigger": "digital share of sales low (for example under 30%) or very few credits",
+   "why": {
+    "en": "Low bank transactions; most sales are in cash",
+    "hi": "बैंक में लेन-देन कम है; ज़्यादातर बिक्री नकद में है"
+   },
+   "fix": {
+    "en": "Route more sales through UPI and the bank for 6 months; monthly update: 'This month X% of your sales came into the bank'",
+    "hi": "6 महीने तक ज़्यादा बिक्री UPI और बैंक से लीजिए; हम हर महीने बताएँगे"
+   }
+  },
+  {
+   "id": "W_RUNNING_LOAN_FOUND",
+   "bucket": "inform",
+   "where": "D4",
+   "trigger": "Double check (locked 28 Nov): EMIs in D4 do not match Q4 (EMIs seen but Q4 is never/repaid, or Q4 is running but no EMIs seen)",
+   "why": {
+    "en": "The bank statement and his answer about loans don't match",
+    "hi": "बैंक स्टेटमेंट और लोन के बारे में आपका जवाब मेल नहीं खा रहे"
+   },
+   "fix": {
+    "en": "Ask him (running_loan_mismatch); if it is a loan, collect D12; the bank form asks for every existing facility",
+    "hi": "हमें बताइए; लोन है तो उसकी जानकारी चाहिए, बैंक हर चालू लोन पूछता है"
+   }
+  },
+  {
+   "id": "W_AMOUNT_ABOVE_MUDRA",
+   "bucket": "inform",
+   "where": "q3",
+   "trigger": "amount > 2000000",
+   "why": {
+    "en": "Mudra goes up to ₹20 lakh",
+    "hi": "मुद्रा लोन ₹20 लाख तक ही है"
+   },
+   "fix": {
+    "en": "Other business loan schemes on JanSamarth; we prepare the papers the same way",
+    "hi": "जनसमर्थ पर दूसरी योजनाएँ; कागज़ हम वैसे ही तैयार करेंगे"
+   }
+  },
+  {
+   "id": "W_TARUN_PLUS_NOT_ELIGIBLE",
+   "bucket": "inform",
+   "where": "q3 / D12",
+   "trigger": "category == tarun_plus and no repaid Tarun loan",
+   "why": {
+    "en": "Tarun Plus is only for those who repaid a Tarun loan",
+    "hi": "तरुण प्लस सिर्फ़ तरुण लोन चुकाने वालों के लिए है"
+   },
+   "fix": {
+    "en": "Apply for Tarun (up to ₹10 lakh) now",
+    "hi": "अभी तरुण (₹10 लाख तक) के लिए अप्लाई कीजिए"
+   }
+  },
+  {
+   "id": "W_AGRI_CROP",
+   "bucket": "inform",
+   "where": "q1",
+   "trigger": "q1 == agriculture and q2_agri in [crop, both]",
+   "why": {
+    "en": "Crop loans are not given under Mudra; Mudra covers non-farm activities including allied ones like dairy, poultry, fishery",
+    "hi": "फ़सल के लिए लोन मुद्रा में नहीं मिलता; मुद्रा डेयरी, मुर्गी, मछली पालन जैसे कामों के लिए है"
+   },
+   "fix": {
+    "en": "Route to Kisan Credit Card (bank one-page form, PM-KISAN portal / Common Service Centre, or JanSamarth's KCC category) with agri_crop_kcc",
+    "hi": "किसान क्रेडिट कार्ड से अप्लाई कीजिए"
+   }
+  },
+  {
+   "id": "W_DSC_NEEDED",
+   "bucket": "inform",
+   "where": "S7",
+   "trigger": "company or audited firm / LLP chooses that we file",
+   "why": {
+    "en": "This return must be verified with a digital signature (DSC)",
+    "hi": "यह ITR डिजिटल सिग्नेचर (DSC) से पक्का होता है"
+   },
+   "fix": {
+    "en": "We file once he has a DSC; he can get one through his CA",
+    "hi": "DSC बनते ही हम भरेंगे; अपने CA से बनवाइए"
+   }
+  },
+  {
+   "id": "W_TYPE_MISMATCH",
+   "bucket": "fix",
+   "where": "ITR stage: business-type proof, D7",
+   "trigger": "The document belongs to a different business type than he tapped in Q5",
+   "why": {
+    "en": "This document belongs to another business type",
+    "hi": "यह कागज़ किसी दूसरे प्रकार के बिज़नेस का है"
+   },
+   "fix": {
+    "en": "Show the error and offer to switch to the document's type with a yes button (bt_proof_wrong_type); never switch silently",
+    "hi": "ग़लती बताइए और सही प्रकार चुनने का बटन दीजिए"
+   }
+  },
+  {
+   "id": "W_BANK_OTHER",
+   "bucket": "inform",
+   "where": "after rejection",
+   "trigger": "rejection reason is not documents or banking history (bank policy, field visit, area, etc.)",
+   "why": {
+    "en": "The reason is outside the papers",
+    "hi": "कारण कागज़ों से बाहर का है"
+   },
+   "fix": {
+    "en": "Explain why and where, and who handles it (branch manager / bank grievance)",
+    "hi": "कारण और जगह बताइए, और कौन देखेगा"
+   }
+  },
+  {
+   "id": "W_GST_NOT_REGISTERED",
+   "bucket": "inform",
+   "where": "D7",
+   "trigger": "gst_registered == false",
+   "why": {
+    "en": "No GST registration",
+    "hi": "GST रजिस्ट्रेशन नहीं है"
+   },
+   "fix": {
+    "en": "Needed only above the threshold or for inter-state sale of goods; skip GST documents",
+    "hi": "तय सीमा से ऊपर या दूसरे राज्य में माल बेचने पर ही ज़रूरी; GST के कागज़ छोड़ते हैं"
+   }
+  },
+  {
+   "id": "W_SECOND_PROOF_MISSING",
+   "bucket": "fix",
+   "where": "ITR stage: bank set (sole proprietor)",
+   "trigger": "sole proprietor has only one proof of business",
+   "why": {
+    "en": "Banks ask a proprietor for two proofs of business",
+    "hi": "बैंक अकेले काम वालों से बिज़नेस के दो सबूत माँगता है"
+   },
+   "fix": {
+    "en": "Help him get a second proof: Udyam registration (free, online) if not used yet; otherwise the ITR we file for him (with business income) becomes the second proof",
+    "hi": "दूसरा सबूत बनवाने में मदद: उद्यम रजिस्ट्रेशन मुफ़्त है; या हमारा भरा ITR, जिसमें बिज़नेस की आय हो, दूसरा सबूत बनेगा"
+   }
+  },
+  {
+   "id": "W_BANK_SET_INCOMPLETE",
+   "bucket": "fix",
+   "where": "ITR stage: bank set (partnership, LLP, company)",
+   "trigger": "any item of the type's bank_set missing (deed, firm PAN, LLP agreement, MOA, AOA, Board resolution, partners' or directors' KYC)",
+   "why": {
+    "en": "The bank needs the full set of business documents for this type",
+    "hi": "बैंक इस तरह के बिज़नेस के सारे कागज़ माँगता है"
+   },
+   "fix": {
+    "en": "Collect the missing item; copies from his CA/CS or the MCA site; Board resolution drafted by his CA/CS",
+    "hi": "जो कागज़ बाकी है वह CA से लीजिए; हम बताएँगे कौन-सा"
+   }
+  },
+  {
+   "id": "W_FIRM_NOT_REGISTERED",
+   "bucket": "inform",
+   "where": "ITR stage: bank set (partnership)",
+   "trigger": "firm has no registration certificate",
+   "why": {
+    "en": "The firm is not registered with the Registrar of Firms; registration is optional but the bank may ask",
+    "hi": "फ़र्म रजिस्टर नहीं है; यह ज़रूरी नहीं, पर बैंक पूछ सकता है"
+   },
+   "fix": {
+    "en": "Inform; registration is done with the state Registrar of Firms",
+    "hi": "राज्य के रजिस्ट्रार ऑफ़ फ़र्म्स के पास रजिस्ट्रेशन होता है"
+   }
+  }
+ ],
+ "after_rejection": {
+  "message": "rejected_ask_reason",
+  "classify": "Map the bank's stated reason to a bucket: missing or mismatched documents -> fix; CIBIL / bounces / past default / low bank use -> wait; anything else -> inform (W_BANK_OTHER)."
+ }
+}

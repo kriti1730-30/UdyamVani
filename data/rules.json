@@ -1,0 +1,72 @@
+{
+  "_about": "Numbers and dates the code needs. Keep them here, not in code. Dates as of Nov 2026.",
+  "product": {"name": "UdyamVani", "name_hi": "उद्यमवाणी"},
+  "flow": {
+    "trust_line": "start_of_conversation (greeting first, then the trust line; locked 28 Nov)",
+    "languages": ["hi", "en", "gu", "mr", "ta", "te"],
+    "default_language": "hi",
+    "wait_months_banking_history": 6,
+    "reminder_monthly_day": 1,
+    "pending_document_nudge_days": 3,
+    "consent_request_window_days": 7,
+    "consent_reminder_on_day": 5,
+    "everify_window_days": 30,
+    "everify_reminders_on_days": [20, 27],
+    "advance_notice_days": 20,
+    "max_reask_before_buttons": 2,
+    "mismatch_tolerance_percent": 10,
+    "low_bank_use_percent": 30
+  },
+  "deletion": {
+    "status": "locked (28 Nov)",
+    "after_loan_approved_days": 7,
+    "after_silence_days": 90,
+    "on_request": true,
+    "before_deleting": "Send him his ITR acknowledgement and his status summary. Keep only anonymous event counts.",
+    "web_demo_sessions_hours": 24
+  },
+  "loan": {
+    "document_line_amount": 200000,
+    "mudra_max": 2000000,
+    "categories": {"shishu": [0, 50000], "kishor": [50001, 500000], "tarun": [500001, 1000000], "tarun_plus": [1000001, 2000000]}
+  },
+  "itr": {
+    "fy_open_for_belated": "2025-26",
+    "belated_deadline": "2026-12-31",
+    "late_fee": {"income_up_to_5_lakh": 1000, "income_above_5_lakh": 5000, "not_required_to_file": 0},
+    "itr_u_not_allowed_when_no_tax_due": true,
+    "itr4_total_income_limit": 5000000,
+    "presumptive_44ad": {"rate_digital_receipts": 0.06, "rate_other": 0.08, "turnover_limit": 20000000, "turnover_limit_if_cash_receipts_within_5_percent": 30000000, "eligible": ["resident individual", "HUF", "partnership firm (not LLP)"], "lockout_years": 5},
+    "tax_audit_44ab": {"turnover": 10000000, "turnover_if_cash_within_5_percent": 100000000},
+    "llp_audit": {"turnover_above": 4000000, "contribution_above": 2500000},
+    "who_files": {"sole_prop": "we_file", "partnership": "we_file_if_unaudited_else_choice", "llp": "we_file_if_unaudited_else_choice", "company": "choice"},
+    "new_regime_fy_2025_26_individual": {"slabs": [[0, 400000, 0.0], [400000, 800000, 0.05], [800000, 1200000, 0.10], [1200000, 1600000, 0.15], [1600000, 2000000, 0.20], [2000000, 2400000, 0.25], [2400000, null, 0.30]], "rebate_87a_max": 60000, "rebate_87a_income_limit": 1200000, "cess": 0.04, "label": "Indicative only; a CA confirms."},
+    "firm_and_llp_rate": 0.30,
+    "company_tax": "From the CA; not computed in the prototype.",
+    "form_168_from_tax_year": "2026-27",
+    "income_tax_act_2025_from": "2026-04-01",
+    "pan_aadhaar_link_fee": 1000,
+    "registration": "He registers himself on the e-filing portal with our spoken steps (locked 28 Nov). We never register him and never see his password."
+  },
+  "gst": {
+    "tax_heads": {"intra_state": ["CGST", "SGST/UTGST"], "inter_state": ["IGST"], "extra": ["Cess"]},
+    "registration_threshold_note": "Generally ₹40 lakh for goods and ₹20 lakh for services in most states (lower in some special category states); inter-state supply of goods needs registration regardless. Inform only.",
+    "composition": {"goods_turnover_limit": 15000000, "goods_limit_special_states": 7500000, "services_turnover_limit": 5000000, "returns": ["CMP-08 quarterly by the 18th after the quarter", "GSTR-4 annual by 30 April"]},
+    "qrmp_note": "Quarterly filers file GSTR-3B for the last month of the quarter."
+  },
+  "pdf_passwords": {
+    "e_aadhaar": "FIRST 4 LETTERS OF NAME (CAPITALS) + YEAR OF BIRTH",
+    "e_pan": "pan_lowercase + DDMMYYYY",
+    "itr_acknowledgement": "pan_lowercase + DDMMYYYY (individual); entity: confirm on first use",
+    "ais_tis": "pan_lowercase + DDMMYYYY",
+    "form_26as": "DDMMYYYY",
+    "bank_statement": "varies by bank: ask once, use, never store",
+    "how_to_use": "Try the derived password first; if it fails, ask him (doc_password_ask). Never store any password."
+  },
+  "whatsapp_limits": {
+    "reply_buttons_max": 3, "button_title_max_chars": 20, "body_text_max_chars": 1024,
+    "list_rows_max_total": 10, "list_row_title_max_chars": 24, "list_row_description_max_chars": 72, "list_button_text_max_chars": 20,
+    "audio_max_mb": 16, "voice_note_play_icon_max_kb": 512, "free_form_window_hours": 24,
+    "test_number_recipients_max": 5
+  }
+}

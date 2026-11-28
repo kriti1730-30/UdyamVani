@@ -1,0 +1,86 @@
+{
+ "_about": "Business-initiated messages outside the 24-hour window must be pre-approved templates (category: utility). Each has a quick-reply button (Hindi 'सुनिए' = Listen); his tap opens a new 24-hour window, and then we send the voice note and details. Submit each template in all six languages (hi, en, gu, mr, ta, te) in WhatsApp Manager; the Hindi version is below and the others are translated from it. Display name: UdyamVani.",
+ "language": "hi",
+ "templates": [
+  {
+   "name": "monthly_loan_update",
+   "category": "UTILITY",
+   "body": "नमस्ते {{1}}, आपके लोन की मासिक जानकारी तैयार है। सुनने के लिए 'सुनिए' दबाइए।",
+   "example": [
+    "दादा जी"
+   ],
+   "buttons": [
+    {
+     "type": "QUICK_REPLY",
+     "text": "सुनिए"
+    }
+   ],
+   "on_tap": "send monthly_update (voice + buttons)"
+  },
+  {
+   "name": "stage_change",
+   "category": "UTILITY",
+   "body": "{{1}}, आप अगले चरण में पहुँच गए हैं: {{2}}। विवरण सुनने के लिए 'सुनिए' दबाइए।",
+   "example": [
+    "दादा जी",
+    "ITR भरना"
+   ],
+   "buttons": [
+    {
+     "type": "QUICK_REPLY",
+     "text": "सुनिए"
+    }
+   ],
+   "on_tap": "send stage_change + the next step's messages"
+  },
+  {
+   "name": "deadline_alert",
+   "category": "UTILITY",
+   "body": "{{1}}, ज़रूरी तारीख़: {{2}} तक {{3}}। सुनने के लिए 'सुनिए' दबाइए।",
+   "example": [
+    "दादा जी",
+    "31 दिसंबर",
+    "पिछले साल का ITR भरना है"
+   ],
+   "buttons": [
+    {
+     "type": "QUICK_REPLY",
+     "text": "सुनिए"
+    }
+   ],
+   "on_tap": "send the matching reminder (itr_deadline_reminder / itr_everify_reminder / itr_consent_reminder)"
+  },
+  {
+   "name": "wait_countdown",
+   "category": "UTILITY",
+   "body": "{{1}}, बैंक में साफ़ रिकॉर्ड के लिए अब {{2}} महीने बाकी हैं। आज की जानकारी सुनने के लिए 'सुनिए' दबाइए।",
+   "example": [
+    "दादा जी",
+    "4"
+   ],
+   "buttons": [
+    {
+     "type": "QUICK_REPLY",
+     "text": "सुनिए"
+    }
+   ],
+   "on_tap": "send wait_countdown and bank_share_monthly"
+  },
+  {
+   "name": "pending_document",
+   "category": "UTILITY",
+   "body": "{{1}}, आपका अगला कागज़ बाकी है: {{2}}। तरीका सुनने के लिए 'सुनिए' दबाइए।",
+   "example": [
+    "दादा जी",
+    "फ़ॉर्म 26AS"
+   ],
+   "buttons": [
+    {
+     "type": "QUICK_REPLY",
+     "text": "सुनिए"
+    }
+   ],
+   "on_tap": "resend the pending document's ask + how"
+  }
+ ]
+}

@@ -1,0 +1,204 @@
+{
+  "_about": "The general documents, the same for every business type (locked 28 Nov). Kriti's 13 in her order (Aadhaar first, then PAN), plus D14 profit and loss account (a separate 14th document, locked 28 Nov), plus L1 the machine quotation for term loans (told in advance and collected, locked 28 Nov). Business-type proofs and the bank set are in business_types.json and are collected right after D2.",
+  "collection_order": {
+    "status": "locked",
+    "order": ["D1", "D2", "TYPE_PROOF", "BANK_SET", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "L1"],
+    "text": "One at a time. Each comes with spoken steps (link, login, where to click, download, send the PDF here). 'I don't have it' leads to help making it; the ITR we file for him."
+  },
+  "whose": {
+    "status": "locked (28 Nov)",
+    "person": ["D1", "D2"],
+    "business": ["D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "L1"],
+    "text": "D1 and D2 are the person applying. The rest are the business's own: for a sole proprietor that is the owner himself; for a partnership, LLP or company it is the business's PAN, GSTIN, bank account and records."
+  },
+  "documents": [
+    {
+      "code": "D1", "order": 1, "name": {"en": "Aadhaar card", "hi": "आधार कार्ड"},
+      "condition": null,
+      "why": "Identity. Name and date of birth are matched with PAN and bank. Date of birth also opens password-protected income tax PDFs.",
+      "get": {"link": "https://myaadhaar.uidai.gov.in", "steps": ["Open myAadhaar and log in with Aadhaar number and OTP", "Choose Download Aadhaar", "Tick masked Aadhaar (shows only the last 4 digits)", "Download the PDF and send it here"], "file": "masked e-Aadhaar PDF or a photo of the card", "password": "First 4 letters of the name in CAPITALS + year of birth, e.g. SAME1990"},
+      "extract": ["name", "date_or_year_of_birth", "gender", "aadhaar_last4", "pincode"],
+      "checks": ["name_dob_match_pan", "name_match_bank"],
+      "warnings": ["W_NAME_DOB_MISMATCH"],
+      "privacy": "Store only the last 4 digits; never the full number or an unmasked image.",
+      "dont_have": {"bucket": "fix", "message": "d1_dont_have"},
+      "messages": {"ask": "d1_ask", "how": "d1_how", "received": "d1_received"}
+    },
+    {
+      "code": "D2", "order": 2, "name": {"en": "PAN card", "hi": "पैन कार्ड"},
+      "condition": null,
+      "why": "Tax identity of the person. For a sole proprietor this is also the business PAN. The 4th letter shows the holder type.",
+      "get": {"link": "https://www.incometax.gov.in", "steps": ["Photo of the PAN card, or the e-PAN PDF"], "file": "photo or PDF", "password": "e-PAN PDF: PAN in lowercase + date of birth DDMMYYYY"},
+      "extract": ["pan", "name", "date_of_birth", "pan_4th_letter"],
+      "checks": ["pan_format", "name_dob_match_aadhaar", "pan_aadhaar_link_status"],
+      "warnings": ["W_NAME_DOB_MISMATCH", "W_PAN_INOPERATIVE"],
+      "dont_have": {"bucket": "fix", "message": "d2_dont_have"},
+      "messages": {"ask": "d2_ask", "received": "d2_received"}
+    },
+    {
+      "code": "D3", "order": 3, "name": {"en": "Previous year ITR acknowledgement", "hi": "पिछले साल के ITR की पावती"},
+      "condition": null,
+      "why": "Banks ask for ITRs with balance sheets from ₹2 lakh. Firms, LLPs and companies must file every year.",
+      "get": {"link": "https://www.incometax.gov.in", "steps": ["Log in to the income tax portal (he logs in himself)", "e-File > Income Tax Returns > View Filed Returns", "Download last year's acknowledgement", "Send the PDF here"], "file": "PDF", "password": "Individual: PAN in lowercase + date of birth DDMMYYYY. Firm or company: confirm on first use (expected PAN + date of incorporation)"},
+      "extract": ["assessment_year", "itr_form", "acknowledgement_number", "filing_date", "total_income", "verification_status"],
+      "checks": ["filed_and_verified", "form_matches_business_type"],
+      "warnings": ["W_NO_ITR", "W_ENTITY_NOT_FILED", "W_ITR_NOT_VERIFIED"],
+      "dont_have": {"bucket": "fix", "message": "d3_dont_have", "help": "We file this year's ITR with him in the filing step. FY 2025-26 belated return is open until 31 Dec 2026. If he has no income tax login, guide him to register himself (itr_register_guide)."},
+      "messages": {"ask": "d3_ask", "how": "d3_how", "received": "d3_received"}
+    },
+    {
+      "code": "D4", "order": 4, "name": {"en": "Bank statements, last 6 months", "hi": "पिछले 6 महीने का बैंक स्टेटमेंट"},
+      "condition": null,
+      "whose_note": "Sole proprietor: both his personal and his business account (6-month health check, locked 4 Nov). Others: the business's current account(s).",
+      "why": "Every bank asks for 6 months of statements. The health check runs on it; it decides the banking-history warning and double-checks running loans (EMIs).",
+      "get": {"link": null, "steps": ["From his email, where the bank sends monthly statements", "Or from the bank's app: Statement, last 6 months, download PDF", "Some banks also send statements on WhatsApp", "Send the PDF here"], "file": "PDF", "password": "Varies by bank: ask him to type it once; use it to open the file and never store it"},
+      "extract": ["account_holder", "bank", "period_from", "period_to", "monthly_credits", "monthly_debits", "average_balance", "bounces_returns", "emi_debits_with_lender", "cash_deposits", "upi_and_digital_credits", "loan_disbursals"],
+      "checks": ["period_covers_last_6_months", "name_matches", "bounces_in_6_months", "emi_regularity", "emis_match_q4", "digital_share_of_sales", "credits_vs_declared_turnover"],
+      "warnings": ["W_BOUNCES", "W_LOW_BANK_USE", "W_TURNOVER_MISMATCH", "W_DOC_PERIOD_OLD", "W_RUNNING_LOAN_FOUND"],
+      "dont_have": {"bucket": "fix", "message": "d4_dont_have"},
+      "messages": {"ask": "d4_ask", "how": "d4_how", "received": "d4_received", "health": "d4_health_summary"}
+    },
+    {
+      "code": "D5", "order": 5, "name": {"en": "Form 26AS", "hi": "फ़ॉर्म 26AS"},
+      "condition": null,
+      "why": "Tax deducted (TDS) and collected (TCS) against the PAN; every entry must be in the ITR.",
+      "get": {"link": "https://www.incometax.gov.in", "steps": ["Log in to the income tax portal", "e-File > Income Tax Returns > View Form 26AS", "Accept and click Proceed to the TDS-CPC (TRACES) site", "Click View Tax Credit (Form 26AS/Annual Tax Statement)", "Select the assessment year and view type, then View/Download", "Send the PDF here"], "file": "PDF", "password": "Date of birth DDMMYYYY (individual)"},
+      "extract": ["tds_entries", "tcs_entries", "deductor_names", "amounts", "assessment_year"],
+      "checks": ["all_tds_in_itr"],
+      "warnings": ["W_TDS_NOT_CLAIMED"],
+      "version_note": "From tax year 2026-27 (Income-tax Act, 2025) Form 168 replaces 26AS: same menu, View Form 168, select Tax Year.",
+      "dont_have": {"bucket": "fix", "message": "d5_dont_have"},
+      "messages": {"ask": "d5_ask", "how": "d5_how", "received": "d5_received"}
+    },
+    {
+      "code": "D6", "order": 6, "name": {"en": "AIS (Annual Information Statement)", "hi": "AIS (वार्षिक सूचना विवरण)"},
+      "condition": null,
+      "why": "Everything the department already knows about the PAN; the ITR must not miss any of it.",
+      "get": {"link": "https://www.incometax.gov.in", "steps": ["Log in to the income tax portal", "Services > Annual Information Statement (AIS) > Proceed", "Select the financial year", "Download the AIS PDF", "On the same screen download the TIS PDF too (D13)", "Send both here"], "file": "PDF", "password": "PAN in lowercase + date of birth DDMMYYYY"},
+      "extract": ["reported_items", "interest", "dividends", "gst_turnover_reported", "cash_deposits", "high_value_transactions"],
+      "checks": ["all_ais_items_in_itr"],
+      "warnings": ["W_AIS_UNREPORTED"],
+      "note": "A filing intermediary's AIS/26AS view is marked 'will be available later', so he downloads these himself.",
+      "dont_have": {"bucket": "fix", "message": "d6_dont_have"},
+      "messages": {"ask": "d6_ask", "how": "d6_how", "received": "d6_received"}
+    },
+    {
+      "code": "D7", "order": 7, "name": {"en": "GST registration certificate", "hi": "GST रजिस्ट्रेशन सर्टिफ़िकेट"},
+      "condition": "gst_registered (asked through the 'GST नहीं है' button; if he has none, skip D7 and D8)",
+      "why": "GSTIN, legal name, constitution of business, regular or composition registration.",
+      "get": {"link": "https://www.gst.gov.in", "steps": ["Log in on the GST portal with his username and password (not the GSTIN)", "Services > User Services > View/Download Certificates", "Download", "Send the PDF here"], "file": "PDF (Form GST REG-06)", "password": "none usually"},
+      "extract": ["gstin", "legal_name", "trade_name", "constitution_of_business", "address", "date_of_liability", "type_of_registration"],
+      "checks": ["constitution_matches_business_type", "gstin_pan_matches_business_pan", "registration_active"],
+      "warnings": ["W_TYPE_MISMATCH"],
+      "public_check": "Without login, the GST portal's Search Taxpayer shows constitution of business and a filing table.",
+      "dont_have": {"bucket": "inform", "message": "d7_no_gst"},
+      "messages": {"ask": "d7_ask", "how": "d7_how", "received": "d7_received"}
+    },
+    {
+      "code": "D8", "order": 8, "name": {"en": "GST returns: GSTR-1 and GSTR-3B", "hi": "GST रिटर्न: GSTR-1 और GSTR-3B"},
+      "condition": "gst_registered",
+      "period": "Last completed financial year plus months up to the latest completed month. Quarterly filers file GSTR-3B for the last month of each quarter.",
+      "composition_variant": "Composition taxpayers file CMP-08 (quarterly) and GSTR-4 (annual) instead of GSTR-1/GSTR-3B.",
+      "why": "Banks verify turnover and tax paid from GST returns and match them with the ITR and the bank statement. Tax heads IGST, CGST and SGST are shown and checked (Kriti, 28 Nov).",
+      "get": {"link": "https://www.gst.gov.in", "steps": ["Log in on the GST portal", "Services > Returns > View Filed Returns", "Select financial year, period and return type", "Click Search", "View or Download each filed return", "Send the PDFs here"], "file": "PDF", "password": "none usually"},
+      "extract": {"gstr3b": ["period", "3.1_taxable_value", "3.1_integrated_tax", "3.1_central_tax", "3.1_state_ut_tax", "3.1_cess", "4_itc_by_head", "6.1_paid_in_cash_by_head", "late_fee_interest"], "gstr1": ["period", "b2b_values_with_igst_cgst_sgst", "b2c_values", "hsn_summary"], "composition": ["cmp08_turnover", "cmp08_central_tax", "cmp08_state_tax", "gstr4_annual_turnover"]},
+      "tax_heads": {"CGST + SGST (or UTGST)": "sale within the same state", "IGST": "sale to another state", "Cess": "only on some goods"},
+      "checks": ["returns_filed_every_period", "gstr1_vs_gstr3b", "gst_vs_itr_turnover", "gst_vs_bank_credits", "igst_means_interstate_sales"],
+      "warnings": ["W_GST_RETURNS_MISSING", "W_GSTR1_3B_MISMATCH", "W_TURNOVER_MISMATCH"],
+      "dont_have": {"bucket": "fix", "message": "d8_dont_have", "help": "Locked 28 Nov: guide him to file the missing returns with his GST practitioner."},
+      "messages": {"ask": "d8_ask_regular", "ask_composition": "d8_ask_composition", "how": "d8_how", "received": "d8_received", "explain_heads": "d8_tax_heads_explain"}
+    },
+    {
+      "code": "D9", "order": 9, "name": {"en": "Sales invoices", "hi": "बिक्री के बिल"},
+      "condition": null,
+      "why": "Matched with bank credits and GSTR-1; with the bank statement they show digital vs cash sales (6% or 8% for presumptive filers).",
+      "get": {"link": null, "steps": ["Photos of his bill book are fine", "With each photo he says by voice whose bill it is", "PDFs from a billing app also work"], "file": "photo or PDF", "password": "none"},
+      "extract": ["date", "amount", "buyer", "gst_split_if_tax_invoice"],
+      "checks": ["sales_vs_bank_credits", "sales_vs_gstr1", "digital_vs_cash_share"],
+      "warnings": ["W_TURNOVER_MISMATCH"],
+      "dont_have": {"bucket": "fix", "message": "d9_dont_have"},
+      "messages": {"ask": "d9_ask", "received": "d9_received"}
+    },
+    {
+      "code": "D10", "order": 10, "name": {"en": "Purchase invoices, last 1 year (showing assets)", "hi": "ख़रीद के बिल, पिछला 1 साल (मशीन और सामान सहित)"},
+      "condition": null,
+      "why": "Assets he holds and purchases; matched with bank payments; feeds the balance sheet draft.",
+      "get": {"link": null, "steps": ["Photos or PDFs of purchase bills from the last 1 year, especially machines and equipment", "He can explain each by voice"], "file": "photo or PDF", "password": "none"},
+      "extract": ["supplier", "date", "amount", "item", "is_asset", "gst_paid_by_head"],
+      "checks": ["purchases_vs_bank_debits", "asset_list"],
+      "warnings": [],
+      "dont_have": {"bucket": "fix", "message": "d10_dont_have"},
+      "messages": {"ask": "d10_ask", "received": "d10_received"}
+    },
+    {
+      "code": "D11", "order": 11, "name": {"en": "Balance sheet (audited or unaudited)", "hi": "बैलेंस शीट (ऑडिट की हुई या बिना ऑडिट)"},
+      "kriti_rule": {"status": "locked (28 Nov)", "text": "Audited is not mandatory. Accept audited, unaudited signed by a CA, or unaudited and not signed."},
+      "condition": null,
+      "law_note": "For information only: a company's accounts are audited every year by law, an LLP's above ₹40 lakh turnover or ₹25 lakh contribution, others only when tax audit applies. Banks ask for 2 years of balance sheets with ITR from ₹2 lakh; a CA-certified document carries a UDIN that banks verify.",
+      "get": {"link": null, "steps": ["From his CA or his own books", "PDF or photos of the pages; if his CA also gave the profit and loss account, he can send it now too (it counts as D14)"], "file": "PDF or photos", "password": "none"},
+      "extract": ["year", "audited", "ca_signed", "udin", "total_assets", "fixed_assets", "stock", "debtors", "cash_bank", "capital", "loans", "creditors"],
+      "checks": ["two_years_present", "figures_match_itr", "udin_valid_if_present"],
+      "warnings": ["W_BALANCE_SHEET_MISSING"],
+      "dont_have": {"bucket": "fix", "message": "d11_dont_have", "help": "We prepare a DRAFT balance sheet and P&L from his bank statements and bills, marked 'draft, not audited', for him or his CA to check and sign if he wants. We never audit or stamp."},
+      "messages": {"ask": "d11_ask", "received": "d11_received"}
+    },
+    {
+      "code": "D12", "order": 12, "name": {"en": "Details of earlier or running business loans", "hi": "पिछले या चल रहे बिज़नेस लोन की जानकारी"},
+      "condition": "q4_history in [repaid, running, trouble], or EMIs found in D4",
+      "why": "The bank form asks for every existing facility. Running loans are double-checked against the EMIs in the bank statement. Missed payments go on the wait path. Tarun Plus needs a repaid Tarun loan.",
+      "get": {"link": null, "steps": ["For each loan: type, bank, limit, amount outstanding today, security given, whether the account is regular", "A photo of the loan statement or sanction letter, or a no-dues certificate if closed"], "file": "photo, PDF or voice", "password": "none"},
+      "extract": ["type_of_facility", "lender", "limit", "outstanding_as_on", "emi_amount", "security", "status", "was_tarun"],
+      "checks": ["overdue_or_npa", "emi_matches_bank_statement", "tarun_repaid_for_tarun_plus"],
+      "warnings": ["W_PAST_LOAN_TROUBLE", "W_TARUN_PLUS_NOT_ELIGIBLE", "W_RUNNING_LOAN_FOUND"],
+      "dont_have": {"bucket": "inform", "message": "d12_dont_have"},
+      "messages": {"ask": "d12_ask", "received": "d12_received"}
+    },
+    {
+      "code": "D13", "order": 13, "name": {"en": "Taxpayer Information Summary (TIS)", "hi": "TIS (करदाता सूचना सारांश)"},
+      "condition": null,
+      "why": "AIS summarised by category; used to fill the ITR.",
+      "get": {"link": "https://www.incometax.gov.in", "steps": ["Same AIS screen as D6. If he already sent it with D6, mark D13 done and skip."], "file": "PDF", "password": "PAN in lowercase + date of birth DDMMYYYY"},
+      "extract": ["income_by_category"],
+      "checks": ["tis_matches_itr"],
+      "warnings": ["W_AIS_UNREPORTED"],
+      "dont_have": {"bucket": "fix", "message": "d6_dont_have"},
+      "messages": {"ask": "d13_ask", "received": "d13_received"}
+    },
+    {
+      "code": "D14", "order": 14, "name": {"en": "Profit and loss account", "hi": "लाभ-हानि खाता (प्रॉफ़िट एंड लॉस अकाउंट)"},
+      "added": "Locked 28 Nov: a separate 14th document. Partnerships and companies show it, with GST tax heads, when they apply.",
+      "condition": null,
+      "kriti_rule": "Audited or unaudited, signed by a CA or not, like D11. If it arrived with D11, mark D14 done.",
+      "law_note": "Part of a company's audited financial statements; a schedule in ITR-3/ITR-5/ITR-6; ITR-4 presumptive has none.",
+      "why": "Banks ask for financials (balance sheet and P&L) of the last 2 years and a projected P&L for term loans. Revenue is matched with GST turnover and bank credits; net profit with ITR income.",
+      "get": {"link": null, "steps": ["From his CA or his own books, usually with the balance sheet"], "file": "PDF or photos", "password": "none"},
+      "extract": ["year", "revenue", "purchases", "expenses", "depreciation", "interest", "net_profit", "tax"],
+      "checks": ["revenue_vs_gst_turnover", "revenue_vs_bank_credits", "profit_vs_itr_income"],
+      "warnings": ["W_BALANCE_SHEET_MISSING", "W_TURNOVER_MISMATCH"],
+      "dont_have": {"bucket": "fix", "message": "d11_dont_have"},
+      "messages": {"ask": "d14_ask", "received": "d14_received"}
+    },
+    {
+      "code": "L1", "order": 15, "name": {"en": "Machine supplier's quotation", "hi": "मशीन का कोटेशन"},
+      "added": "Locked 28 Nov: told in advance and collected for machine loans.",
+      "condition": "loan_type in [term, composite]",
+      "why": "The Mudra form asks for the machine supplier's name and price for a term loan.",
+      "get": {"link": null, "steps": ["Ask the machine seller for a quotation with his shop name, the machine name and the price", "Send a photo or PDF here"], "file": "photo or PDF", "password": "none"},
+      "extract": ["supplier_name", "machine", "price", "date", "supplier_gstin"],
+      "checks": ["price_within_loan_amount"],
+      "warnings": [],
+      "dont_have": {"bucket": "fix", "message": "l1_dont_have"},
+      "messages": {"ask": "l1_ask", "received": "l1_received"}
+    }
+  ],
+  "bank_also_asks_inform_only": {
+    "status": "default (inform in advance; not collected unless Kriti decides)",
+    "items": [
+      {"id": "photos", "en": "2 photos of the proprietor / partners / directors", "when": "always"},
+      {"id": "projected_balance_sheet", "en": "Projected balance sheet: 1 year for working capital, the loan period for a term loan", "when": "amount >= 200000"},
+      {"id": "current_year_sales", "en": "Sales achieved this financial year till the application date", "when": "always"},
+      {"id": "project_report", "en": "Project report with technical and economic viability", "when": "new project"},
+      {"id": "asset_liability_statement", "en": "Asset and liability statement of the borrower, partners or directors", "when": "no third-party guarantee"}
+    ]
+  }
+}
