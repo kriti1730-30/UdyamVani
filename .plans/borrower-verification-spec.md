@@ -2,6 +2,34 @@
 
 Interview design for UdyamVani. Kriti wants an applicant to register a mobile number and email with UdyamVani, connect the account to the correct borrower, and confirm the intended bank contact details before continuing to the final loan step. A trusted relative can help on a shared phone. Give the borrower a short privacy warning when they invite help. A shared device alone does not trigger a block.
 
+## The four loan questions
+
+Open with the greeting and then the trust line, “हम आपसे कभी पैसे नहीं माँगेंगे”. After the existing consent and language steps, the borrower describes the loan by voice or tap. Papers begin later, during ITR preparation. [User flow](../02_USER_FLOW.md)
+
+| Intake question | How the answer is used |
+|---|---|
+| Q1. What does the business do? | Show all listed sectors: manufacturing, trading, service and agriculture. A borrower describing something else can explain their activity. An unmapped answer needs clarification before assigning a route. |
+| Q2. What is the loan for? | Machinery or equipment points to a term loan, day-to-day business needs to working capital, and both to a composite loan. For agriculture, distinguish crop borrowing from an allied activity such as dairy. The crop route leads to Kisan Credit Card. |
+| Q3. How much does the borrower need? | Read back the amount. On the Mudra route, identify the amount band: Shishu, Kishor, Tarun or Tarun Plus. Check the prior repaid Tarun condition for Tarun Plus. Above the Mudra range, use the other JanSamarth business-loan route. |
+| Q4. What is the borrower's loan history? | Record first-time borrowing, a repaid loan, a running loan, or earlier trouble and what happened. Later, reconcile the answer with bank statements and applicable loan records. |
+
+Q1–Q3 guide the JanSamarth or agricultural route. Q4 adds borrowing history. Q5 then asks the borrower to select their legal business type. The sector describes their work; the legal type determines the proof list, taxpayer and ITR form. At S2, read out the applicable papers before asking the borrower to send them at S3. [Intake catalogue](../data/intake.json) · [Business types](../data/business_types.json)
+
+## Proof options for each of the four business types
+
+In S3, first collect the applicant's Aadhaar and PAN. Then accept any one of the recognition options in the middle column for the type selected at Q5. In the same stage, collect the outstanding items in the bank checklist. Reuse a qualifying document already received. [Kriti's decisions](../08_DECISIONS_AND_DOUBTS.md) · [Proof and bank-set catalogue](../data/business_types.json)
+
+| Legal business type | Options for recognizing the type (choose one) | UdyamVani's bank checklist | ITR path in the prototype |
+|---|---|---|---|
+| Sole proprietorship | Udyam certificate, GST registration number, shop and establishment licence, or business PAN-related records (owner's PAN or a full ITR showing business income) | Two distinct business-activity proofs from Udyam certificate, GST certificate, shop licence and full ITR showing business income. Count each eligible proof already on file once. | ITR-4 if eligible for presumptive filing, otherwise ITR-3 |
+| Partnership firm | Partnership deed, firm's PAN card, firm's GST certificate, or firm's registration certificate | Deed, firm PAN, registration certificate if registered, and each partner's Aadhaar and PAN. Record unregistered status when applicable. | ITR-5, or ITR-4 if eligible for presumptive filing |
+| LLP | Certificate of incorporation, LLP agreement, or LLP identification number (LLPIN) | Incorporation certificate, LLP agreement, LLP PAN, and each designated partner's Aadhaar and PAN | ITR-5 |
+| Private limited company, including OPC | Certificate of incorporation, corporate identity number (CIN), company PAN if applicable, or memorandum and articles of association (MOA and AOA together) | Incorporation certificate, company PAN, both MOA and AOA, board resolution to borrow, and each director's Aadhaar and PAN | ITR-6 |
+
+For example, a proprietor who sends an Udyam certificate has supplied one eligible bank proof. A shop licence can complete the pair. A proprietor who uses their own PAN for recognition still needs two eligible business-activity proofs. Re-uploading Udyam or sending the same GST registration as a number and a certificate counts once. If the second proof will come from filing, keep that item open until the full return showing business income is available. In a demo, simulated evidence can close only the simulated checklist.
+
+RBI's two-document provision concerns evidence of a sole proprietor's business activity for bank KYC. The bank may exercise discretion to accept one after additional verification. UdyamVani prepares the two-proof checklist. Firms and companies have their own prescribed sets, and the prototype's LLP set is listed above. [RBI commercial-bank KYC directions, paragraphs 30–34](https://rbi.org.in/Scripts/NotificationPreVersion.aspx?Histid=319&id=13141)
+
 ## Whose PAN to use
 
 Keep a personal identity for the applicant and a tax identity for the borrowing business. Identify the party a field describes before comparing its value.
@@ -19,15 +47,15 @@ An individual PAN has holder code P, a company has C, and firms and LLPs share F
 
 | Step | What the borrower does | What the service may do |
 |---|---|---|
-| 1. Portal account and intake | Register mobile and email, demonstrate access to each, give collection consent, answer Q1–Q4 and choose the business type at Q5. | Give the plan and spoken instructions. A phone number entered in WhatsApp or a PDF cannot replace a registered contact. Account verification establishes access to the contacts. |
+| 1. Loan intake and plan | Answer Q1–Q4 and choose the business type at Q5. | Route the loan and explain the applicable papers in advance. Keep portal contact registration and proof of access separate from the intake answers. |
 | 2. Applicant and business | In the first paper steps, provide D1, D2, business-type proof and the relevant bank set. | Check the applicant's name and available birth details. Establish the taxpayer PAN and the applicant's relationship to it. A missing bank-set item can remain open under its existing help path. A missing business PAN holds work that depends on it. |
-| 3. Document checks | Continue one paper at a time in the existing order. | Once the expected PAN is established, release each dependent comparison as its other inputs arrive. Check the owner's or representative's portal mobile against a trustworthy record attributable to that person wherever available. Record the evidence and outcome for mobile and email separately. |
+| 3. Document and contact checks | Continue one paper at a time. Register a mobile and email with UdyamVani and demonstrate access to each before loan confirmation. | Once the expected PAN is established, release each dependent comparison as its other inputs arrive. Check the owner's or representative's portal mobile against a trustworthy record attributable to that person wherever available. Record the evidence and outcome for mobile and email separately. |
 | 4. Approval | In the signed-in portal, review the business, amount, purpose and the masked mobile and email intended for the bank. Confirm, correct or decline. | Offer approval only after borrower identity, contact linkage, representative authority where relevant, and existing readiness checks pass. Proposed default is one approval in the portal. Neither newly entered contact receives an actionable loan link. |
 | 5. Handoff | Open JanSamarth and apply there personally. | Release the application-specific next step. The prototype records preparation and handoff. Bank submission, receipt of contacts, sanction and disbursal require their own evidence. The ERI filing simulation has separate consent and e-verification. |
 
 **Work that can overlap.** After collection consent, file readability, orientation, page counts, duplicate detection, document classification and OCR of already supplied files can run independently. Treat extracted fields as provisional. For example, the app may spot a missing statement page while the business PAN is unresolved. Financial figures may enter a turnover comparison or a return only after the subject, period and required identifiers have been checked. Independent checks may run concurrently once their inputs pass. On a PAN correction, recheck every dependent paper and derived total before resuming. A late result for the previous PAN cannot advance the case.
 
-**Collection order and count.** The catalogue has the original 13 general document types plus a separate P&L as D14. Applicability still governs individual requests, including GST returns and prior-loan details. L1 and the type-specific bank set are additional. The working interpretation of the interview's “four documents” is the four early paper steps in S3. For a proprietor these cover Aadhaar, personal PAN, a business-type proof and the second business proof for the bank. A paper may already be on file, and the existing second-proof help path can extend to filing. Four separate business proofs or collection during Q1–Q4 would change the locked spec and are pending clarification. [Collection catalogue](../data/documents.json) · [Kriti's decisions](../08_DECISIONS_AND_DOUBTS.md)
+**The ITR-stage papers.** The original 13 general document types appear as D1–D13 in the matrix below. The decision log adds the profit and loss account as D14. For a first-time filer, follow the existing help path for the missing previous ITR. Apply the GST and prior-loan conditions to the relevant documents. L1 is a separate supplier quotation for machinery or composite borrowing. [Collection catalogue](../data/documents.json) · [Kriti's decisions](../08_DECISIONS_AND_DOUBTS.md)
 
 ## Document matching matrix
 
