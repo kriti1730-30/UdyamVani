@@ -1,0 +1,15 @@
+# Text files use LF everywhere, so the Linux container runs scripts written on Windows.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.pdf binary
+*.ogg binary
+*.opus binary
+*.mp3 binary
+*.wav binary
