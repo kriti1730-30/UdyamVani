@@ -58,6 +58,20 @@ class Channel(ABC):
     def send_message(self, to: str, message: Message) -> str:
         """Send the text with its buttons or list; returns the channel's message id."""
 
+    def handle_webhook(self, payload: Mapping[str, Any], *, tts: TextToSpeech | None = None) -> list[Message]:
+        """Run the engine for each message in a webhook body, send the replies and return them."""
+        from app import engine  # imported here because the engine imports this module
+
+        tts = tts or get_tts()
+        replies: list[Message] = []
+        for inbound in self.parse(payload):
+            if inbound.media_id and inbound.media is None:
+                inbound.media = self.download_media(inbound.media_id)
+            answer = engine.handle(inbound)
+            deliver(self, inbound.user_key, answer, tts)
+            replies.extend(answer)
+        return replies
+
 
 def deliver(
     channel: Channel,

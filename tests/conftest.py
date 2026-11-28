@@ -27,3 +27,14 @@ def database():
     """A fresh database with every table."""
     db.init_db()
     return db
+
+
+@pytest.fixture
+def client():
+    """The app, started on the test database."""
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    with TestClient(create_app()) as test_client:
+        yield test_client
