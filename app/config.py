@@ -6,9 +6,15 @@ so tests can replace them.
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Callable, Mapping
 from functools import lru_cache
+from typing import TypeVar
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+log = logging.getLogger("app.config")
+T = TypeVar("T")
 
 # The .env file, relative to the folder the server starts in. Tests set this to None so they
 # never read a developer's .env or its keys.
@@ -84,3 +90,29 @@ def _split(value: str) -> list[str]:
 def get_settings() -> Settings:
     """The settings of this process. After changing them, call get_settings.cache_clear()."""
     return Settings(_env_file=ENV_FILE)
+
+
+def choose_provider(
+    kind: str,
+    name: str,
+    registry: Mapping[str, Callable[[Settings], T | None]],
+    mock: Callable[[], T],
+    settings: Settings,
+) -> T:
+    """The provider called `name` in `registry`, or the mock.
+
+    A registry entry makes its provider from the settings, or returns None when it cannot run
+    (for example, no key). The mock is used for "mock", for a name not in the registry, and for
+    a provider that cannot run; the last two are logged.
+    """
+    name = (name or "mock").strip().lower()
+    if name != "mock":
+        factory = registry.get(name)
+        if factory is None:
+            log.warning("%s provider %r is not available; using the mock", kind, name)
+        else:
+            provider = factory(settings)
+            if provider is not None:
+                return provider
+            log.warning("%s provider %r cannot run (no key?); using the mock", kind, name)
+    return mock()
