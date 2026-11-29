@@ -150,7 +150,10 @@
     "itr_acknowledgement": "pan_lowercase + DDMMYYYY (individual); entity: confirm on first use",
     "ais_tis": "pan_lowercase + DDMMYYYY",
     "form_26as": "DDMMYYYY",
-    "bank_formats": {"sbi_emailed_statement": "last 5 digits of mobile + DDMMYY of birth"},
+    "bank_formats": {
+      "sbi_emailed_statement": {"bank": "SBI", "format": "last 5 digits of registered mobile + date of birth DDMMYY", "source": "Third-party guides; no official SBI page found: https://cleartax.in/s/sbi-statement-password, https://www.wps.com/blog/how-to-open-sbi-bank-statement-pdf-password/"},
+      "sbi_yono_statement": {"bank": "SBI", "format": "date of birth DDMM + \"@\" + last 4 digits of registered mobile", "source": "Third-party guide; no official SBI page found: https://cleartax.in/s/sbi-statement-password"}
+    },
     "bank_statement": "With consent, try a known format for this issuer and product. Otherwise use the encrypted WhatsApp Flow; intercept unsolicited chat passwords before logging, use once in memory and ask the sender to delete them.",
     "how_to_use": "Use only a file-opening password in memory. Never request or retain bank or tax-portal credentials."
   },
