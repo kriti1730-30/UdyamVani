@@ -28,7 +28,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     app = FastAPI(title="UdyamVani", lifespan=lifespan)
     app.include_router(web.router)
+    _include_lane_0(app)
     return app
+
+
+def _include_lane_0(app: FastAPI) -> None:
+    """Lane 0 (ENABLE_LANE_0): the live WhatsApp webhook and the WhatsApp Flow endpoint."""
+    from app.channels.settings import get_lane_settings
+
+    if get_lane_settings().enable_lane_0:
+        from app.channels import flows, webhook
+
+        app.include_router(webhook.router)
+        app.include_router(flows.router)
 
 
 app = create_app()

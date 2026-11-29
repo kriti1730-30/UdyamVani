@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.content import Message
-from app.speech import TextToSpeech, get_tts
+from app.speech import MockTTS, TextToSpeech, get_tts
 
 
 @dataclass
@@ -45,6 +45,7 @@ class Channel(ABC):
     """A WhatsApp-style channel adapter."""
 
     name: str = "meta"
+    skip_mock_voice: bool = False  # a live channel sets this: the mock TTS's silent clip is not sent
 
     @abstractmethod
     def parse(self, payload: Mapping[str, Any]) -> list[InboundMessage]:
@@ -86,6 +87,8 @@ def deliver(
 ) -> None:
     """Send each message as a voice note in his language, then as text with buttons or a list."""
     tts = tts or get_tts()
+    speak = not (channel.skip_mock_voice and isinstance(tts, MockTTS))
     for message in messages:
-        channel.send_voice(to, tts.speak(message.text, message.lang, rate))
+        if speak:
+            channel.send_voice(to, tts.speak(message.text, message.lang, rate))
         channel.send_message(to, message)
