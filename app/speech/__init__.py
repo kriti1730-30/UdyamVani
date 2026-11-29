@@ -18,6 +18,11 @@ STT_PROVIDERS: dict[str, Callable[[Settings], SpeechToText | None]] = {}
 TTS_PROVIDERS: dict[str, Callable[[Settings], TextToSpeech | None]] = {}
 TRANSLATE_PROVIDERS: dict[str, Callable[[Settings], Translator | None]] = {}
 
+from app.speech import sarvam  # noqa: E402  (after the registries it fills)
+
+STT_PROVIDERS["sarvam"] = sarvam.make_stt
+TTS_PROVIDERS["sarvam"] = sarvam.make_tts
+
 
 def get_stt(settings: Settings | None = None) -> SpeechToText:
     settings = settings or get_settings()

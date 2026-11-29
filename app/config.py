@@ -55,6 +55,27 @@ class Settings(BaseSettings):
     nlu_api_key: str = ""
     nlu_model: str = ""
 
+    # Speech providers per language: "hi=xai,en=xai,gu=sarvam". A language not named uses
+    # STT_PROVIDER / TTS_PROVIDER. A provider that does not speak the language is skipped.
+    stt_provider_by_language: str = ""
+    tts_provider_by_language: str = ""
+    # Text-to-speech speed for each talking mode (04, "Outgoing WhatsApp messages").
+    tts_rate_quick: float = 1.0
+    tts_rate_normal: float = 0.95
+    tts_rate_slow: float = 0.85
+    speech_timeout_seconds: float = 30.0
+    # Sarvam (hi, en, gu, mr, ta, te). An empty speaker uses the model's default voice.
+    sarvam_api_key: str = ""
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_stt_mode: str = "transcribe"
+    sarvam_tts_model: str = "bulbul:v3"
+    sarvam_tts_speaker: str = ""
+    sarvam_tts_preprocess: bool = True
+    # xAI (hi, en only). An empty voice uses xAI's default voice.
+    xai_api_key: str = ""
+    xai_stt_model: str = "grok-voice-transcribe-2.0"
+    xai_tts_voice: str = ""
+
     # App
     public_base_url: str = ""
     admin_password: str = ""
