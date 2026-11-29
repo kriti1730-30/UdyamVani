@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from app.contracts.adapters import SandboxUnavailable, invoke
+from app.contracts.adapters import ProviderUnavailable, invoke
 from app.contracts.migrate import migrate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,15 +73,16 @@ class InterviewContracts(unittest.TestCase):
 
     def test_sandbox_outage_and_denial_are_distinct(self):
         def unavailable(operation, request):
-            raise SandboxUnavailable()
+            raise ProviderUnavailable()
 
         result = invoke("aa", "request_consent", {}, "Sandbox", unavailable)
         self.assertEqual(result.badge, "Spec-mock")
         self.assertEqual(result.payload["consent"], "awaiting_owner")
         denied = invoke("aa", "request_consent", {}, "Sandbox", lambda op, req: {"consent": "denied"})
         self.assertEqual((denied.badge, denied.payload["consent"]), ("Sandbox", "denied"))
-        with self.assertRaises(SandboxUnavailable):
+        with self.assertRaises(ProviderUnavailable):
             invoke("aa", "request_consent", {}, "Live", unavailable)
+        self.assertEqual(invoke("gst", "search_taxpayer", {}, "Live", unavailable).badge, "Spec-mock")
         with self.assertRaises(KeyError):
             invoke("whatsapp", "send", {}, "Spec-mock")
 

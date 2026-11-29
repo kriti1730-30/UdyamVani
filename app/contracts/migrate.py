@@ -13,6 +13,7 @@ import sqlite3
 
 
 REVISION = "h0_h3_borrower_cases_v1"
+HANDOFF_REVISION = "h0_h3_handoff_binding_v2"
 OLD_DOCUMENT_COLUMNS = {
     "id", "user_id", "code", "status", "file_path", "extracted_json",
     "checks_json", "received_at",
@@ -130,7 +131,8 @@ def migrate(db: sqlite3.Connection) -> None:
     try:
         db.execute("CREATE TABLE IF NOT EXISTS contract_migrations (revision TEXT PRIMARY KEY)")
         installed = db.execute("SELECT revision FROM contract_migrations").fetchall()
-        if installed and {row[0] for row in installed} != {REVISION}:
+        revisions = {row[0] for row in installed}
+        if revisions not in (set(), {REVISION}, {REVISION, HANDOFF_REVISION}):
             raise ValueError("Unrecognized contract revision")
         if not installed:
             tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -142,6 +144,27 @@ def migrate(db: sqlite3.Connection) -> None:
             if db.execute("PRAGMA foreign_key_check").fetchone():
                 raise ValueError("Foreign key validation failed")
             db.execute("INSERT INTO contract_migrations VALUES (?)", (REVISION,))
+        if HANDOFF_REVISION not in revisions:
+            db.execute("ALTER TABLE consents ADD COLUMN binding_snapshot_enc BLOB")
+            db.execute("ALTER TABLE consents ADD COLUMN approval_request_id TEXT")
+            db.execute("CREATE UNIQUE INDEX consent_approval_request ON consents(approval_request_id)")
+            db.execute("""
+                CREATE TRIGGER prevent_approval_replay BEFORE INSERT ON consents
+                WHEN EXISTS (SELECT 1 FROM consents WHERE approval_request_id=NEW.approval_request_id)
+                BEGIN
+                    SELECT RAISE(ABORT, 'Approval already recorded');
+                END
+            """)
+            db.execute("""
+                CREATE TRIGGER require_handoff_binding BEFORE INSERT ON consents
+                WHEN NEW.kind='loan_handoff' AND (
+                    NEW.binding_snapshot_enc IS NULL OR NEW.approval_request_id IS NULL
+                )
+                BEGIN
+                    SELECT RAISE(ABORT, 'Handoff needs a bound request and borrower confirmation');
+                END
+            """)
+            db.execute("INSERT INTO contract_migrations VALUES (?)", (HANDOFF_REVISION,))
         db.commit()
     except BaseException:
         db.rollback()

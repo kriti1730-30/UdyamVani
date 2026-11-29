@@ -8,10 +8,11 @@ Mode = Literal["Live", "Sandbox", "Spec-mock"]
 Payload = Mapping[str, object]
 Transport = Callable[[str, Payload], Payload]
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "integrations.json"
+PUBLIC_LOOKUPS = {"gst", "udyam", "udin", "mca"}
 
 
-class SandboxUnavailable(Exception):
-    """The test provider is unavailable. A business refusal is a normal response."""
+class ProviderUnavailable(Exception):
+    """Provider outage. Refusals and negative lookup results are normal responses."""
 
 
 @dataclass(frozen=True)
@@ -31,7 +32,7 @@ def invoke(service: str, operation: str, request: Payload, mode: Mode,
         raise ValueError("A configured provider is required")
     try:
         return Result(mode, transport(operation, request))
-    except SandboxUnavailable:
-        if mode == "Live":
+    except ProviderUnavailable:
+        if mode == "Live" and service not in PUBLIC_LOOKUPS:
             raise
         return Result("Spec-mock", fixture)

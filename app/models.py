@@ -44,6 +44,7 @@ class DocumentFile(BorrowerTables):
 
 class Consent(BorrowerTables):
     __tablename__ = "consents"
+    binding_snapshot_enc = Column(EncryptedString)
 
 # documents.status values (04, "Data model").
 DOCUMENT_STATUSES = (

@@ -2,7 +2,7 @@
 
 > **Status:** Canonical architecture, domain rules, borrower verification, security, extraction quality, and cheap-phone UX specification.
 > **Supersedes:** [borrower-verification-spec.md](./borrower-verification-spec.md) (carrying over its borrower-linkage, ₹30,000 deduplication, and impersonation rules verbatim alongside Rounds 1–5 and Addendum decisions).
-> **Data single source of truth:** All thresholds, limits, tax-year parameters, warning triggers, and user-facing strings live exclusively in `data/*.json`. Behavioural rules in Sections 1–11 reference `data/*.json` key paths, never inline rule literals; Section 12 holds the `H0–H3` seed contract used to populate `data/*.json`.
+> **Data single source of truth:** Read thresholds, limits, tax-year parameters, warning triggers and borrower messages from `data/*.json`. Section 12 links to the contracts and identifies the evidence needed for release.
 
 ---
 
@@ -366,4 +366,3 @@ The current extraction catalogue omits some fields this design needs, including 
 Read the [interview decisions](interview-decisions.md) in order, including the quoted options and their corrections. The last scope addendum governs all lanes. The operational catalogues are [rules](../data/rules.json), [warnings](../data/warnings.json), [intake](../data/intake.json), [documents](../data/documents.json), [business types](../data/business_types.json), [messages](../data/messages.json) and [templates](../data/whatsapp_templates.json). Resolve thresholds from the applicable tax year or named rule. An unavailable next-year rule requires confirmation before enabling that calculation.
 
 Record real WhatsApp delivery, sandbox access, template approvals, OVSE application and device rehearsals against the build plan when evidence is available. Fixture runs exercise the contract only. A failed or denied consent is a business outcome and must never be replaced by a successful authorization fixture.
-
