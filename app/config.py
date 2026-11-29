@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     data_encryption_key: str = ""
     database_url: str = "sqlite:///./app.db"
     borrower_case_contracts: bool = False
+    # Lane B (documents): D4 wiring in S3, and UIDAI Secure QR certificates (paths, comma-separated)
+    enable_lane_b: bool = False
+    uidai_qr_cert_paths: str = ""
     files_dir: str = "./files"
     tz: str = "Asia/Kolkata"
     default_mode: str = "normal"
@@ -76,6 +79,11 @@ class Settings(BaseSettings):
     def channel_list(self) -> list[str]:
         """CHANNELS as a list, for example ["meta", "web"]."""
         return _split(self.channels)
+
+    @property
+    def uidai_qr_cert_path_list(self) -> list[str]:
+        """UIDAI_QR_CERT_PATHS as a list; the certificates stay outside the repository."""
+        return _split(self.uidai_qr_cert_paths)
 
     @property
     def language_list(self) -> list[str]:
