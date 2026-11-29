@@ -1,0 +1,113 @@
+{
+  "eri": {
+    "login": {
+      "simulated": true,
+      "session": "fixture-session"
+    },
+    "add_client": {
+      "simulated": true,
+      "consent": "awaiting_owner"
+    },
+    "get_prefill": {
+      "simulated": true,
+      "fields": {}
+    },
+    "validate": {
+      "simulated": true,
+      "errors": []
+    },
+    "submit": {
+      "simulated": true,
+      "acknowledgement": "SIMULATED"
+    },
+    "everify": {
+      "simulated": true,
+      "verification": "simulated"
+    },
+    "acknowledgement": {
+      "simulated": true,
+      "label": "SIMULATED"
+    }
+  },
+  "aa": {
+    "request_consent": {
+      "simulated": true,
+      "consent": "awaiting_owner"
+    },
+    "fetch_statement": {
+      "simulated": true,
+      "source": "fixture",
+      "accounts": []
+    }
+  },
+  "uidai_qr": {
+    "verify_signature": {
+      "simulated": true,
+      "signature": "fixture_only"
+    }
+  },
+  "gst": {
+    "search_taxpayer": {
+      "simulated": true,
+      "taxpayer": "fixture-entity"
+    }
+  },
+  "udyam": {
+    "verify_registration": {
+      "simulated": true,
+      "enterprise": "fixture-entity"
+    }
+  },
+  "udin": {
+    "verify": {
+      "simulated": true,
+      "result": "fixture_only"
+    }
+  },
+  "mca": {
+    "lookup_cin": {
+      "simulated": true,
+      "company": "fixture-entity"
+    }
+  },
+  "whatsapp_flows": {
+    "open_form": {
+      "simulated": true,
+      "state": "draft"
+    }
+  },
+  "templates": {
+    "submit": {
+      "simulated": true,
+      "status": "pending"
+    },
+    "status": {
+      "simulated": true,
+      "status": "pending"
+    }
+  },
+  "stt": {
+    "transcribe": {
+      "simulated": true,
+      "text": "do lakh"
+    }
+  },
+  "tts": {
+    "synthesise": {
+      "simulated": true,
+      "audio": null
+    }
+  },
+  "nlu": {
+    "classify": {
+      "simulated": true,
+      "amount": 200000
+    }
+  },
+  "translate": {
+    "translate": {
+      "simulated": true,
+      "text": "two lakh"
+    }
+  }
+}

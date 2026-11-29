@@ -1,0 +1,133 @@
+{
+  "personas": [
+    {
+      "id": 1,
+      "persona": "Dada ji, elderly tailor, Hindi, slow mode, noisy voice notes",
+      "inputs": "Service; machine; \"do lakh\"; never; sole proprietorship",
+      "expected": "Kishor, term loan; plan includes the quotation. ITR stage: Aadhaar, PAN, proof: Udyam certificate; `bank_set_sole_prop` → \"दूसरा नहीं है\" → W_SECOND_PROOF_MISSING stays open until we file his ITR, which then counts as the second proof. D3 \"नहीं भरा\" → W_NO_ITR. D7 \"GST नहीं है\" → skip D7, D8. D9 bill photos with voice. D11/D14 \"don't have\" → drafts. L1 quotation. We file ITR-4 (presumptive), `itr_44ad_warning`, `itr_late_fee_info`; login check \"नहीं है\" → `itr_register_guide`; simulated consent, read-back, file, Aadhaar OTP. Loan-ready → JanSamarth Mudra link",
+      "interview": "Offer AA for the original statement before handoff. Use current D4 separately from the FY statement. Obtain fresh owner approval."
+    },
+    {
+      "id": 2,
+      "persona": "Saree shop, two brothers, partnership, Gujarati",
+      "inputs": "Trading; working capital; \"aath lakh\"; repaid; partnership",
+      "expected": "Tarun. Proof: partnership deed. Bank set: firm PAN, registration certificate (not registered → `firm_not_registered`), both partners' Aadhaar and PAN. D8: CGST/SGST + some IGST read back; GST turnover 12% above ITR → W_TURNOVER_MISMATCH. Unaudited balance sheet accepted. We file ITR-5. All spoken in Gujarati",
+      "interview": "Compare FY GST exclusive of tax to same-FY ITR. The fixture assumes the firm is in the ITR-5 route."
+    },
+    {
+      "id": 3,
+      "persona": "Small manufacturer, private limited company",
+      "inputs": "Manufacturing; both; \"baara lakh\"; never; private limited",
+      "expected": "Tarun Plus without a repaid Tarun → W_TARUN_PLUS_NOT_ELIGIBLE (inform). Proof: CIN with PTC. Bank set: COI, company PAN, MOA, AOA, Board resolution (`board_resolution_help`), two directors' KYC. `itr_filer_choice` → \"मेरा CA भरेगा\" → `itr_ca_files`"
+    },
+    {
+      "id": 4,
+      "persona": "One person company, service, Tamil",
+      "inputs": "Service; working capital; \"naalu lakh\"; never; says \"one person company\"",
+      "expected": "Company + `bt_opc_note`. Proof: COI showing OPC. `itr_filer_choice` → \"आप भरिए, DSC है\" → simulated DSC e-verification. All in Tamil"
+    },
+    {
+      "id": 5,
+      "persona": "Engineering LLP, audited, Marathi",
+      "inputs": "Manufacturing; machine; \"pandhra lakh\"; never; LLP",
+      "expected": "Proof: LLPIN typed. Bank set: COI, LLP agreement, LLP PAN, designated partners' KYC. Audited → `itr_filer_choice`; \"DSC नहीं है\" → `itr_dsc_needed`"
+    },
+    {
+      "id": 6,
+      "persona": "Kirana owner with a running loan and bounces, Telugu",
+      "inputs": "Trading; working capital; \"oka lakh\"; running; sole proprietorship",
+      "expected": "`q4_running_note`. D4 shows the EMI (matches) and 2 bounces → W_BOUNCES (wait) → WAIT; fast-forward 6 months → `wait_done` → fresh statement → clear → loan-ready",
+      "interview": "Fresh D4 covers six clean months after the last bounce. Recheck all of S4 before readiness."
+    },
+    {
+      "id": 7,
+      "persona": "Crop farmer",
+      "inputs": "Agriculture; for crops; no other business",
+      "expected": "`agri_crop_kcc` → `agri_also_business` \"नहीं\" → `agri_end`; no papers collected"
+    },
+    {
+      "id": 8,
+      "persona": "Dairy farmer",
+      "inputs": "Agriculture; livestock; then machine; \"teen lakh\"",
+      "expected": "Mudra route continues (allied activity), normal flow"
+    },
+    {
+      "id": 9,
+      "persona": "Sweet shop under GST composition",
+      "inputs": "Manufacturing; working capital; \"teen lakh\"; never; sole proprietorship; proof: GST registration number",
+      "expected": "D7 shows composition → `d8_ask_composition` (CMP-08, GSTR-4)"
+    },
+    {
+      "id": 10,
+      "persona": "Judge on the browser chat",
+      "inputs": "Any",
+      "expected": "`/try` on a phone browser: records a voice note, hears the reply, taps buttons, uses the demo-paper button through the papers, reaches loan-ready"
+    }
+  ],
+  "verification_cases": [
+    {
+      "given": "Passbook cover and sequential pages with a continuous running balance",
+      "expect": [
+        "L4",
+        "draft_only",
+        "offer_aa"
+      ]
+    },
+    {
+      "given": "D7 identifies a partnership after personal D3–D6 were collected",
+      "expect": [
+        "retain_partner_documents",
+        "request_firm_pan_and_deed",
+        "collect_firm_records"
+      ]
+    },
+    {
+      "given": "Foreign citizen is an NRI partner",
+      "expect": [
+        "passport",
+        "OCI",
+        "overseas_address"
+      ]
+    },
+    {
+      "given": "CC/OD account in Dr balance with interest debits and credits",
+      "expect": [
+        "use_sanctioned_limit",
+        "no_bounce_from_negative_balance"
+      ]
+    },
+    {
+      "given": "FD sweep and reversal appear as credits",
+      "expect": [
+        "exclude_from_sales"
+      ]
+    },
+    {
+      "given": "Bank PDF running balance fails",
+      "expect": [
+        "neutral_error",
+        "exclude_figures",
+        "no_wait",
+        "no_handoff"
+      ]
+    },
+    {
+      "given": "Sahayak supplies borrower records",
+      "expect": [
+        "borrower_consent",
+        "restricted_readback",
+        "no_helper_approval"
+      ]
+    },
+    {
+      "given": "First-time filer at the two-lakh boundary",
+      "expect": [
+        "FY_ITR",
+        "FY_actual_financials",
+        "projections",
+        "current_FY_sales",
+        "second_year_inform"
+      ]
+    }
+  ]
+}

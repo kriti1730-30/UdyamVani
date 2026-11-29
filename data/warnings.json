@@ -416,6 +416,16 @@
   {"id":"W_TRADE_NAME_UNLINKED","bucket":"fix","where":"D4","trigger":"Trade name lacks a link to the borrower","why":{"en":"The account title has not been linked to the owner","hi":"खाते के कारोबारी नाम की पुष्टि बाकी है"},"fix":{"en":"Provide GST, Udyam or shop licence evidence","hi":"GST, उद्यम या दुकान के लाइसेंस से नाम की पुष्टि करें"}},
   {"id":"W_PDF_UNVERIFIED_REPRINT","bucket":"inform","where":"D4","trigger":"Reprint reconciles and passes integrity checks","why":{"en":"This statement can support a draft","hi":"इस स्टेटमेंट से ड्राफ़्ट बन सकता है"},"fix":{"en":"Provide the original bank PDF or consent to AA before handoff","hi":"बैंक को भेजने से पहले मूल PDF दें या AA की अनुमति दें"}}
  ],
+ "conditional_checks": {
+  "W_CC_OD_OUT_OF_ORDER": {
+   "where": "D4/D12",
+   "over_limit_or_drawing_power": {"warn_days": "checks.cc_od_sma1_days", "block_days": "checks.cc_od_sma2_days"},
+   "rolling_window_days": "checks.cc_od_out_of_order_days",
+   "flag_if": ["no_credits_in_window", "credits_in_window_below_interest_debited"],
+   "exclude": "Negative Dr balance alone",
+   "live_boundaries": "live_review.cc_od_sma"
+  }
+ },
  "after_rejection": {
   "message": "rejected_ask_reason",
   "classify": "Map the bank's stated reason to a bucket: missing or mismatched documents -> fix; CIBIL / bounces / past default / low bank use -> wait; anything else -> inform (W_BANK_OTHER)."

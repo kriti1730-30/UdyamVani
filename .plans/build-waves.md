@@ -32,6 +32,8 @@
 4. **Persona Fixtures:** Add fixtures covering all personas and edge cases (Dada ji passbook, partnership D7 switch, NRI partner, CC/OD account, sweep/MOD credits, tampered PDF, Sahayak helper, first-time filer).
 5. **External Kickoffs Today:** Start AA sandbox signup, Meta app + test number + spare-SIM real demo number (with `UdyamVani` business profile & permanent System User token) + draft WhatsApp Flow, 6-language `WAIT`/utility template submissions, and UIDAI OVSE application.
 
+The contract migration is in `app/contracts/migrate.py`. Adapter outcomes use `app/contracts/adapters.py` and `fixtures/integrations.json`. Persona inputs and expected outcomes are in `fixtures/personas.json`. Run `python -m pytest tests/contracts` from the repository root. A sandbox response or a local fixture does not establish provider approval. Record each external submission against its provider receipt.
+
 ---
 
 ## H3–H20: Parallel Lanes (One Agent per Worktree / Branch)
