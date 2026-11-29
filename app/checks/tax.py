@@ -167,10 +167,22 @@ def interest_and_fees(year, *, tax, total_income, filing_date, required_to_file,
     """
     rules = year_rules(year)
     fees = rules['interest_and_fees']
-    tax, total_income = _d(tax), _d(total_income)
-    tds, advance_tax_paid = _d(tds), _d(advance_tax_paid)
-    if min(tax, total_income, tds, advance_tax_paid) < 0:
+    tax, total_income, tds = _d(tax), _d(total_income), _d(tds)
+    advance_known = advance_tax_paid is not None
+    if advance_known:
+        advance_tax_paid = _d(advance_tax_paid)
+    if min(tax, total_income, tds) < 0 or (advance_known and advance_tax_paid < 0):
         raise ValueError('Negative tax input')
+    if not advance_known:
+        due = due_date or date.fromisoformat(rules['itr4_due_date'])
+        a_months = section_a = b_months = section_b = None
+        c_months = section_c = None
+        c_status = 'incomplete'
+        advance_applies = None
+        late = fees['s234f']
+        section_f, f_status = _late_fee(late, total_income, filing_date, due, required_to_file)
+        return _estimate(rules, year, section_a, a_months, section_b, b_months, section_c, c_months,
+                         c_status, section_f, f_status, advance_applies)
     assessed = max(Decimal(0), tax - tds)
     due = due_date or date.fromisoformat(rules['itr4_due_date'])
     threshold = _d(fees['advance_tax_threshold'])
@@ -207,18 +219,25 @@ def interest_and_fees(year, *, tax, total_income, filing_date, required_to_file,
             section_c = shortfall * _d(fees['s234c_44ad_rate']) * c_months
         c_status = 'computed'
 
-    late = fees['s234f']
-    if required_to_file is None:
-        section_f, f_status = None, 'incomplete'
-    elif filing_date <= due:
-        section_f, f_status = Decimal(0), 'computed'
-    elif not required_to_file:
-        section_f, f_status = _d(late['not_required_to_file']), 'computed'
-    elif total_income <= _d(late['income_breakpoint']):
-        section_f, f_status = _d(late['income_at_or_below']), 'computed'
-    else:
-        section_f, f_status = _d(late['income_above']), 'computed'
+    section_f, f_status = _late_fee(fees['s234f'], total_income, filing_date, due, required_to_file)
+    return _estimate(rules, year, section_a, a_months, section_b, b_months, section_c, c_months,
+                     c_status, section_f, f_status, advance_applies)
 
+
+def _late_fee(late, total_income, filing_date, due, required_to_file):
+    if required_to_file is None:
+        return None, 'incomplete'
+    if filing_date <= due:
+        return Decimal(0), 'computed'
+    if not required_to_file:
+        return _d(late['not_required_to_file']), 'computed'
+    if total_income <= _d(late['income_breakpoint']):
+        return _d(late['income_at_or_below']), 'computed'
+    return _d(late['income_above']), 'computed'
+
+
+def _estimate(rules, year, section_a, a_months, section_b, b_months, section_c, c_months,
+              c_status, section_f, f_status, advance_applies):
     return {
         'label': rules['estimate_label'],
         'citation': f'itr.by_tax_year.{year}.interest_and_fees',
