@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block main %}
+<main>
+  <h1>{{ product }}</h1>
+  <form method="post" action="/admin/login">
+    <label class="tap">ADMIN_PASSWORD
+      <input class="tap" type="password" name="password" autocomplete="current-password">
+    </label>
+    <button class="tap" type="submit">
+      <span class="icon" aria-hidden="true">▶</span>
+      <span>Admin</span>
+    </button>
+  </form>
+</main>
+{% endblock %}

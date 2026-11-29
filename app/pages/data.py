@@ -1,0 +1,176 @@
+"""Page copy and thresholds, read from data/*.json.
+
+Borrower-facing sentences come from the message catalogue. A control the
+catalogue does not name yet keeps the English word used in the cheap-phone
+spec, and is replaced automatically once that message id exists.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from app.content import get_content
+from app.contracts.adapters import FIXTURES
+
+# Message ids for controls that are not in the catalogue yet.
+CONTROL_MESSAGES = {
+    "record": "try_record_start",
+    "stop": "try_record_stop",
+    "cancel": "try_record_cancel",
+    "photo": "try_photo_button",
+    "send": "try_send_button",
+    "saved": "try_saved_badge",
+}
+
+# Cheap-phone spec words. Not translations, and not new sentences.
+SPEC_CONTROLS = {
+    "record": "Record",
+    "stop": "Stop",
+    "cancel": "Cancel",
+    "photo": "Photo",
+    "send": "Send",
+    "saved": "saved",
+}
+
+PAPER_MESSAGE = re.compile(r"^(d\d+|l1_|bt_|bank_set)")
+DONE_STATUSES = frozenset({"received", "verified", "demo"})
+SKIPPED_STATUSES = frozenset({"not_applicable"})
+
+
+def ui() -> dict[str, Any]:
+    return get_content().rules["ui"]
+
+
+def product_name() -> str:
+    return get_content().rules["product"]["name"]
+
+
+def languages() -> list[str]:
+    return list(get_content().languages)
+
+
+def text(message_id: str, lang: str, **values: Any) -> str:
+    return get_content().text(message_id, lang, **values)
+
+
+def control_label(key: str, lang: str) -> str:
+    """The catalogue string when it exists, otherwise the spec's English word."""
+    message_id = CONTROL_MESSAGES[key]
+    if get_content().has_message(message_id):
+        return get_content().text(message_id, lang)
+    return SPEC_CONTROLS[key]
+
+
+def language_choices() -> list[dict[str, str]]:
+    """Native-script language buttons, with the one-line description from the catalogue."""
+    menu = get_content().message("language_ask", "hi").list_menu
+    if menu is None:
+        return []
+    raw_rows = get_content().file("messages")["language_ask"]["list"]["rows"]
+    descriptions = {row["id"]: row.get("description") or row.get("hi_desc") or "" for row in raw_rows}
+    return [
+        {
+            "id": row.option,
+            "title": row.title,
+            "description": descriptions.get(row.option) or (row.description or ""),
+        }
+        for row in menu.rows
+    ]
+
+
+def native_name(lang: str) -> str:
+    for choice in language_choices():
+        if choice["id"] == lang:
+            return choice["title"]
+    return lang
+
+
+def list_button(message_id: str, lang: str) -> str:
+    menu = get_content().message(message_id, lang).list_menu
+    return "" if menu is None else menu.button
+
+
+def two_steps(message: str) -> tuple[str, str]:
+    """Split a two-sentence catalogue line into the two steps of the mic guide."""
+    if "।" in message:
+        head, _, tail = message.partition("।")
+        return f"{head}।".strip(), tail.strip()
+    if ". " in message:
+        head, tail = message.split(". ", 1)
+        return f"{head}.", tail.strip()
+    return message, ""
+
+
+def pick(values: dict[str, Any] | None, lang: str) -> str:
+    """A language string from a data file, Hindi then English when it is missing."""
+    if not isinstance(values, dict):
+        return ""
+    chosen = values.get(lang)
+    if isinstance(chosen, str) and chosen.strip():
+        return chosen
+    for code in ("hi", "en"):
+        fallback = values.get(code)
+        if isinstance(fallback, str) and fallback.strip():
+            return fallback
+    return ""
+
+
+def catalogue_documents() -> list[dict[str, Any]]:
+    rows = []
+    for item in get_content().documents["documents"]:
+        if item.get("code") and isinstance(item.get("name"), dict):
+            rows.append(item)
+    return rows
+
+
+def provenance_catalogue() -> dict[str, Any]:
+    for item in get_content().documents["documents"]:
+        if item.get("code") == "D4" and isinstance(item.get("provenance"), dict):
+            return item["provenance"]
+    return {}
+
+
+def handoff_levels() -> set[str]:
+    return set(get_content().rules["checks"]["d4_handoff_levels"])
+
+
+def warning_entry(code: str) -> dict[str, Any] | None:
+    for item in get_content().warnings["warnings"]:
+        if item.get("id") == code:
+            return item
+    return None
+
+
+def is_paper_message(message_id: str | None) -> bool:
+    return bool(message_id and PAPER_MESSAGE.match(message_id))
+
+
+def simulated_ack_label() -> str:
+    """The acknowledgement stamp from the ERI fixture. It reads SIMULATED."""
+    payload = json.loads(FIXTURES.read_text(encoding="utf-8"))
+    return str(payload["eri"]["acknowledgement"]["label"])
+
+
+def loan_page(stage: str, route: str | None) -> str | None:
+    """The JanSamarth page from intake.json, once the case is loan-ready."""
+    if stage != "S6":
+        return None
+    routes = get_content().intake["routes"]
+    if route == "other":
+        return routes["other_business_schemes"]["page"]
+    if route == "kcc":
+        return None
+    return routes["mudra"]["page"]
+
+
+def buttons_for(message_id: str | None, lang: str) -> list[dict[str, str]]:
+    """Buttons for a logged reply. Placeholder messages keep their stored text only."""
+    if not message_id or not get_content().has_message(message_id):
+        return []
+    try:
+        message = get_content().message(message_id, lang)
+    except KeyError:
+        return []
+    return [{"id": button.id, "title": button.title} for button in message.buttons]

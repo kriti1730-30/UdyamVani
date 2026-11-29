@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block main %}
+<main>
+  <h1>{{ product }}</h1>
+  {% for line in lines %}
+  <p>{{ line }}</p>
+  {% endfor %}
+  <button class="tap" id="suno" type="button" data-clips="{% for part in spoken %}/privacy/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
+    <span class="icon" aria-hidden="true">▶</span>
+    <span>{{ suno }}</span>
+  </button>
+  <audio id="suno-audio" preload="none"></audio>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/pages-static/suno.js"></script>{% endblock %}

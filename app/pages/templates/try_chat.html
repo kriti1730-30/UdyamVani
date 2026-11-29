@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block main %}
+<main id="chat">
+  <p class="banner">{{ banner }}</p>
+  <p class="trust">{{ trust }}</p>
+  <div id="thread">
+    {% for message in messages %}
+    <article class="bubble">
+      <p>{{ message.text }}</p>
+      {% if message.buttons %}
+      <form method="post" action="/try/send">
+        {% for button in message.buttons %}
+        <button class="tap" type="submit" name="reply" value="{{ button.id }}">
+          <span class="icon" aria-hidden="true">▶</span>
+          <span>{{ button.title }}</span>
+        </button>
+        {% endfor %}
+      </form>
+      {% endif %}
+      {% if message.replay %}
+      <button class="tap replay" type="button" data-replay="{{ message.replay }}">
+        <span class="icon" aria-hidden="true">▶</span>
+        <span>{{ suno }}</span>
+      </button>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  <div id="mic-help" hidden>
+    <a id="open-chrome" class="tap" href="/try">
+      <span class="icon" aria-hidden="true">1</span>
+      <span id="mic-step-1">{{ mic_step1 }}</span>
+    </a>
+    <p class="tap">
+      <span class="icon" aria-hidden="true">2</span>
+      <span id="mic-step-2">{{ mic_step2 }}</span>
+    </p>
+  </div>
+  <p id="silent" hidden>{{ silent }}</p>
+  <div id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+    <span id="progress-bar"></span>
+  </div>
+  <p id="saved" hidden>
+    <span class="icon" aria-hidden="true">✓</span>
+    <span>{{ controls.saved }}</span>
+  </p>
+  <p id="timer" aria-live="polite">0:00</p>
+  <div class="row">
+    <button class="tap" id="record" type="button">
+      <span class="icon" aria-hidden="true">●</span>
+      <span id="record-label" data-start="{{ controls.record }}" data-stop="{{ controls.stop }}">{{ controls.record }}</span>
+    </button>
+    <button class="tap" id="cancel" type="button" hidden>
+      <span class="icon" aria-hidden="true">✕</span>
+      <span>{{ controls.cancel }}</span>
+    </button>
+    <label class="tap" id="photo-label">
+      <span class="icon" aria-hidden="true">▣</span>
+      <span>{{ controls.photo }}</span>
+      <input id="photo" type="file" accept="image/*,.heic,.heif,application/pdf">
+    </label>
+  </div>
+  <form method="post" action="/try/send">
+    <input class="tap" name="text" type="text" autocomplete="off">
+    <button class="tap" type="submit">
+      <span class="icon" aria-hidden="true">➤</span>
+      <span>{{ controls.send }}</span>
+    </button>
+  </form>
+  <form method="post" action="/try/demo-paper">
+    <button class="tap" type="submit">
+      <span class="icon" aria-hidden="true">▣</span>
+      <span>{{ demo_label }}</span>
+    </button>
+  </form>
+  <details>
+    <summary class="tap">
+      <span class="icon" aria-hidden="true">▶</span>
+      <span>{{ language_button }}</span>
+    </summary>
+    {% for choice in choices %}
+    <form method="post" action="/try/language">
+      <button class="tap" type="submit" name="lang" value="{{ choice.id }}">
+        <span class="icon" aria-hidden="true">▶</span>
+        <span>{{ choice.title }}</span>
+      </button>
+    </form>
+    {% endfor %}
+  </details>
+  <audio id="reply-audio" preload="none"></audio>
+  {% include "badges.html" %}
+</main>
+<script id="try-config" type="application/json">{{ config_json | safe }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="/pages-static/try.js"></script>
+{% endblock %}
