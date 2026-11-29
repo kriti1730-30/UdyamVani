@@ -1,0 +1,63 @@
+/* Cheap-phone pages. Sizes come from rules.ui as --tap and --body-px.
+   Text uses rem so a 200% font scale grows it. Nothing uses a fixed width. */
+
+[hidden] { display: none !important; }
+
+html { font-size: 100%; }
+
+body {
+  margin: 0;
+  padding: 12px;
+  font-family: system-ui, "Nirmala UI", "Mangal", "Latha", "Gautami", "Noto Sans Devanagari", "Noto Sans Gujarati", "Noto Sans Tamil", "Noto Sans Telugu", sans-serif;
+  font-size: calc(var(--body-px) * 0.0625rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+* { box-sizing: border-box; }
+
+main, form, ul, p, h1, h2, h3, article, table { max-width: 100%; }
+
+h1, h2, h3 { font-size: inherit; font-weight: 700; }
+
+.tap, button, summary, input, a.tap, label.tap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  max-width: 100%;
+  margin: 8px 0;
+  padding: 8px 12px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 2px solid #222;
+  border-radius: 8px;
+  text-decoration: none;
+  white-space: normal;
+  touch-action: manipulation;
+}
+
+button, summary { cursor: pointer; }
+
+input { width: 100%; }
+
+label.tap input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.icon { flex: 0 0 auto; }
+
+.badges, .bubble, .banner, .trust { margin: 0 0 12px; padding: 0; list-style: none; }
+
+.badges li, table td { padding: 4px 0; }
+
+table { border-collapse: collapse; width: 100%; }
+
+#progress { height: var(--tap); border: 2px solid #222; }
+#progress-bar { display: block; height: 100%; width: 0; background: #222; }
+
+audio, img, pre { max-width: 100%; }
+
+pre { white-space: pre-wrap; }

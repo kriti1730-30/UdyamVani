@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block main %}
+<main>
+  <h1>{{ page_title }}</h1>
+  {% if view.pending %}
+  <form method="post" action="/sim/filing/approve">
+    <button class="tap" type="submit">
+      <span class="icon" aria-hidden="true">✓</span>
+      <span>Approve</span>
+    </button>
+  </form>
+  {% endif %}
+  {% if view.approved_text %}<p id="approved">{{ view.approved_text }}</p>{% endif %}
+  {% if view.ack_no %}
+  <p>{{ view.ack_label }} {{ view.ack_no }}</p>
+  {% endif %}
+  <button class="tap" id="suno" type="button" data-clips="{% for part in view.spoken %}/sim/filing/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
+    <span class="icon" aria-hidden="true">▶</span>
+    <span>{{ suno }}</span>
+  </button>
+  <audio id="suno-audio" preload="none"></audio>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/pages-static/suno.js"></script>{% endblock %}

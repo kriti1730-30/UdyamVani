@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block referrer %}{% endblock %}
+  <title>{{ title }}</title>
+  <style>:root { --tap: {{ ui.min_tap_target_px }}px; --body-px: {{ ui.min_body_font_px }}; }</style>
+  <link rel="stylesheet" href="/pages-static/pages.css">
+</head>
+<body>
+  {% block main %}{% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

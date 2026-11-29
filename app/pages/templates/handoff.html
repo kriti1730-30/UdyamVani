@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block referrer %}<meta name="referrer" content="no-referrer">{% endblock %}
+{% block main %}
+<main>
+  <h1>{{ product }}</h1>
+  <ul>
+    {% for row in view.rows %}
+    <li data-level="{{ row.level or '' }}">
+      {{ row.code }} {{ row.name }}
+      {% if row.level %}<strong class="badge-level">{{ row.level }}</strong> {{ row.meaning }}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if view.failure %}<p>{{ view.failure }}</p>{% endif %}
+  {% include "badges.html" %}
+  <button class="tap" id="suno" type="button" data-clips="{% for part in view.spoken %}/s/{{ token }}/handoff/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
+    <span class="icon" aria-hidden="true">▶</span>
+    <span>{{ suno }}</span>
+  </button>
+  <audio id="suno-audio" preload="none"></audio>
+</main>
+{% endblock %}
+{% block scripts %}<script src="/pages-static/suno.js"></script>{% endblock %}

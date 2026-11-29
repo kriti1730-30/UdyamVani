@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block main %}
+<main>
+  <h1>{{ product }}</h1>
+  <table>
+    {% for item in integrations %}
+    <tr data-service="{{ item.service }}" data-badge="{{ item.badge }}" data-contract="{{ item.contract }}">
+      <td>{{ item.service }}</td>
+      <td>{{ item.badge }}</td>
+      <td>{{ item.contract }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</main>
+{% endblock %}

@@ -15,6 +15,7 @@ from fastapi import FastAPI
 
 from app.channels import web
 from app.db import init_db
+from app.pages import router as pages_router
 
 
 @asynccontextmanager
@@ -28,6 +29,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     app = FastAPI(title="UdyamVani", lifespan=lifespan)
     app.include_router(web.router)
+    app.include_router(pages_router)
     return app
 
 
