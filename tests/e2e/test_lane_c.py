@@ -1,23 +1,38 @@
 """Lane C acceptance: Persona 2's turnover warning, and a first-time filer's package."""
+import pytest
 from sqlmodel import select
 
+from app import config
 from app.checks.drafts import draft_statements, first_time_readiness, project_statements
 from app.content import get_content
 from app.db import session_scope
+from app.engine import state as engine_state
 from app.models import Document, LoanWarning, Profile, User
 
 
-def test_persona_2_fires_turnover_mismatch(chat):
+@pytest.fixture
+def lane_a(monkeypatch):
+    monkeypatch.setenv('ENABLE_LANE_A', 'true')
+    config.get_settings.cache_clear()
+    yield
+    config.get_settings.cache_clear()
+
+
+def test_persona_2_fires_turnover_mismatch(chat, lane_a):
     """GST turnover 12% above the ITR (560000 vs 500000) on the FY window."""
     chat.ids('namaste')
+    engine_state.ensure_table()
     with session_scope() as db:
         user = db.exec(select(User).where(User.web_session == chat.session)).one()
         user.stage = 'S4'
         user.language = 'en'
-        db.add(Profile(
-            user_id=user.id, business_type='partnership', amount=800000,
-            gst_registered=True, audited=False,
-        ))
+        db.add(user)
+        profile = db.get(Profile, user.id)
+        profile.business_type = 'partnership'
+        profile.amount = 800000
+        profile.gst_registered = True
+        profile.audited = False
+        db.add(profile)
         db.add(Document(
             user_id=user.id, code='D8', status='received',
             extracted_json={'registered': True, 'fy_taxable_turnover': 560000},
@@ -26,11 +41,16 @@ def test_persona_2_fires_turnover_mismatch(chat):
             user_id=user.id, code='D3', status='received',
             extracted_json={'turnover': 500000},
         ))
-        db.add(user)
-    assert chat.ids('papers are in') == ['checks_intro', 'warn_fix']
+        row = engine_state.load(db, user.id)
+        row.step = None
+        row.data = {}
+    replies = chat.send('papers are in')
+    got = [part for reply in replies for part in reply.get('parts', [reply['id']])]
+    assert got[0] == 'checks_intro'
+    assert 'warn_fix' in got
     with session_scope() as db:
-        warning = db.exec(select(LoanWarning)).one()
-    assert warning.code == 'W_TURNOVER_MISMATCH' and warning.bucket == 'fix'
+        warning = db.exec(select(LoanWarning).where(LoanWarning.code == 'W_TURNOVER_MISMATCH')).one()
+    assert warning.bucket == 'fix' and warning.status == 'open'
 
 
 def test_first_time_filer_passes_readiness():

@@ -1,10 +1,16 @@
+"""S4 and S5 on Lane C's enter(), with the engine on."""
 from datetime import date
 
+import pytest
 from sqlmodel import select
 
+from app import config
 from app.channels.base import InboundMessage
+from app.checks.evaluate import case_facts, evaluate, itr_form
 from app.db import session_scope
-from app.engine import handle
+from app.engine import handle, s4_checks, s5_filing
+from app.engine.core import stage_module
+from app.engine.ports import Snapshot
 from app.models import Itr, Profile, User
 
 
@@ -26,6 +32,12 @@ FACTS = {
 }
 
 
+@pytest.fixture(autouse=True)
+def lane_a(monkeypatch, database):
+    monkeypatch.setenv('ENABLE_LANE_A', 'true')
+    config.get_settings.cache_clear()
+
+
 def inbound(session, **fields):
     fields.setdefault('channel', 'web')
     fields.setdefault('type', 'text')
@@ -45,32 +57,41 @@ def make_user(database, stage, session='filer-one', **profile):
     return session
 
 
-def ids(session, **fields):
-    return [reply.id for reply in handle(inbound(session, **fields))]
+def parts(session, **fields):
+    found = []
+    for reply in handle(inbound(session, **fields)):
+        found.extend(getattr(reply, 'parts', ()) or (reply.id,))
+    return found
 
 
-def test_s4_with_nothing_to_check_is_clear(database):
+def test_the_engine_uses_lane_c_stages_not_the_fixture():
+    assert stage_module('S4') is s4_checks
+    assert stage_module('S5') is s5_filing
+    assert callable(s4_checks.enter) and callable(s5_filing.enter)
+
+
+def test_s4_with_nothing_to_check_says_clear_and_opens_filing(database):
     session = make_user(database, 'S4')
-    assert ids(session, text='ready') == ['checks_intro', 'all_clear']
-
-
-def test_books_answer_selects_itr4_and_a_missing_fact_does_not(database):
-    session = make_user(database, 'S5', business_type='sole_prop', prefill=FACTS)
-    assert ids(session, text='file') == ['itr_books_ask']
-    assert ids(session, type='interactive', reply_id='itr_books_ask:no_books') == [
-        'itr_intro', 'itr_login_check',
-    ]
+    got = parts(session, text='ready')
+    assert got[:2] == ['checks_intro', 'all_clear']
+    assert got[-1] == 'itr_consent_ask'
     with session_scope() as db:
-        itr = db.exec(select(Itr)).one()
-    assert itr.form == 'ITR-4' and itr.return_json['routing']['ca_flag'] is False
+        user = db.exec(select(User).where(User.web_session == session)).one()
+    assert user.stage == 'S5'
 
-    other = make_user(database, 'S5', session='filer-gap', business_type='sole_prop', prefill={})
-    assert ids(other, text='file') == ['itr_books_ask']
-    assert ids(other, type='interactive', reply_id='itr_books_ask:no_books') == []
+
+def test_a_missing_fact_does_not_guess_a_form(database):
+    session = make_user(database, 'S5', business_type='sole_prop', prefill={})
+    replied = handle(inbound(session, text='file'))
+    text = ' '.join(reply.text for reply in replied)
+    assert 'ITR-4' not in text
+    assert '-' in text
     with session_scope() as db:
-        user = db.exec(select(User).where(User.web_session == other)).one()
+        user = db.exec(select(User).where(User.web_session == session)).one()
         gap = db.exec(select(Itr).where(Itr.user_id == user.id)).one()
-    assert gap.form is None and gap.return_json['step'] == 'needs_facts'
+        form = itr_form(Snapshot(user_id=user.id, language='en', business_type='sole_prop'))
+    assert form is None and gap.form is None
+    assert gap.return_json['routing']['status'] == 'incomplete'
 
 
 def test_commission_and_company_are_routed_without_a_guess(database):
@@ -79,37 +100,66 @@ def test_commission_and_company_are_routed_without_a_guess(database):
         prefill={'excluded_income': ['commission']},
     )
     replies = handle(inbound(commission, text='file'))
-    assert [reply.id for reply in replies] == ['itr_intro', 'itr_login_check']
     assert 'ITR-3' in replies[0].text
+    assert 'ITR-4' not in replies[0].text
     with session_scope() as db:
         user = db.exec(select(User).where(User.web_session == commission)).one()
         itr = db.exec(select(Itr).where(Itr.user_id == user.id)).one()
     assert itr.return_json['routing']['ca_flag'] is True
+    assert itr.form == 'ITR-3'
 
     company = make_user(database, 'S5', session='company', business_type='company')
-    assert ids(company, text='file') == ['itr_intro', 'itr_filer_choice']
+    assert parts(company, text='file') == ['itr_intro', 'itr_filer_choice']
+    with session_scope() as db:
+        user = db.exec(select(User).where(User.web_session == company)).one()
+        itr = db.exec(select(Itr).where(Itr.user_id == user.id)).one()
+    assert itr.form == 'ITR-6'
 
 
-def test_read_back_keeps_the_estimate_and_does_not_invent_an_acknowledgement(database, monkeypatch):
+def test_read_back_then_the_filing_port(database, monkeypatch):
     monkeypatch.setattr('app.engine.s5_filing.today', lambda: date(2026, 11, 29))
-    session = make_user(database, 'S5', session='readback', business_type='sole_prop', prefill=FACTS)
-    ids(session, text='file')
-    ids(session, type='interactive', reply_id='itr_books_ask:no_books')
-    ids(session, type='interactive', reply_id='itr_login_check:yes')
-    assert ids(session, type='interactive', reply_id='itr_consent_ask:send') == ['itr_consent_sent']
-    with session_scope() as db:
-        user = db.exec(select(User).where(User.web_session == session)).one()
-        itr = db.exec(select(Itr).where(Itr.user_id == user.id)).one()
-        itr.client_status = 'APPROVED'
-        db.add(itr)
-    replies = handle(inbound(session, text='approved'))
-    assert [reply.id for reply in replies] == [
-        'itr_consent_approved', 'itr_44ad_warning', 'itr_late_fee_info', 'itr_summary_readback',
+    session = make_user(
+        database, 'S5', session='readback', business_type='sole_prop', presumptive=True,
+        category='kishor', route='mudra', loan_type='term', prefill=FACTS,
+    )
+    assert 'itr_consent_ask' in parts(session, text='file')
+    assert parts(session, type='interactive', reply_id='itr_consent_ask:send') == [
+        'itr_consent_sent', 'itr_late_fee_info', 'itr_44ad_warning', 'itr_summary_readback',
     ]
-    assert ids(session, type='interactive', reply_id='itr_summary_readback:file') == []
     with session_scope() as db:
         user = db.exec(select(User).where(User.web_session == session)).one()
         itr = db.exec(select(Itr).where(Itr.user_id == user.id)).one()
-    assert itr.ack_no is None and itr.return_json['step'] == 'ready_to_submit'
+    assert itr.ack_no is None and itr.return_json['step'] == 'summary'
     assert itr.return_json['estimate']['s234a'] is None
     assert itr.return_json['estimate']['label'].startswith('Estimate')
+
+    filed = parts(session, type='interactive', reply_id='itr_summary_readback:file')
+    assert filed[:4] == ['itr_consent_approved', 'itr_filed', 'itr_verified', 'loan_ready']
+    with session_scope() as db:
+        user = db.exec(select(User).where(User.web_session == session)).one()
+        itr = db.exec(select(Itr).where(Itr.user_id == user.id)).one()
+    assert itr.ack_no == 'SIMULATED-ACK-0001'
+    assert user.stage == 'S6'
+
+
+def test_first_time_snapshot_keeps_the_four_catalogue_warnings():
+    snapshot = Snapshot(
+        user_id=0,
+        language='hi',
+        loan_type='term',
+        amount=200000,
+        business_type='sole_prop',
+        gst_registered=False,
+        filed_itr_before=False,
+        documents={'BANK_SET': 'dont_have', 'D11': 'dont_have', 'D3': 'dont_have'},
+    )
+    codes = [hit.code for hit in evaluate(snapshot)]
+    assert codes == [
+        'W_NO_ITR', 'W_SECOND_PROOF_MISSING', 'W_GST_NOT_REGISTERED', 'W_BALANCE_SHEET_MISSING',
+    ]
+
+
+def test_case_facts_do_not_invent_presumptive():
+    snapshot = Snapshot(user_id=0, language='en', business_type='sole_prop', amount=200000)
+    assert case_facts(snapshot)['entity'] == 'sole_prop'
+    assert 'presumptive' not in case_facts(snapshot)
