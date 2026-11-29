@@ -3,7 +3,7 @@
  "rules": {
   "identify": {
    "status": "locked",
-   "text": "Any one document from the type's list is enough to recognise the business type. It is for our reference that the business is real; it is not analysed further."
+   "text": "Any one accepted proof identifies the type. Check the taxpayer identity and the applicant’s authority separately before using papers or releasing the handoff."
   },
   "bank_set": {
    "status": "locked (28 Nov)",
@@ -15,7 +15,9 @@
   },
   "mismatch": {
    "status": "locked (28 Nov)",
-   "text": "If the document he sends belongs to a different type than he tapped, show an error that it doesn't match, say which type the document belongs to, and offer to switch to that type with a yes button (message bt_proof_wrong_type). Never switch silently."
+   "text": "If the document he sends belongs to a different type than he tapped, show an error that it doesn't match, say which type the document belongs to, and offer to switch to that type with a yes button (message bt_proof_wrong_type). Never switch silently.",
+      "same_borrower_required": true,
+      "other_borrower": "Exclude the unrelated file and its figures; offer a replacement without displaying the other person’s data."
   }
  },
  "types": [
@@ -35,7 +37,7 @@
     "status": "rule"
    },
    "itr_form": {
-    "value": "ITR-4 if presumptive (s.44AD), otherwise ITR-3",
+    "value": "ITR-4 only if eligible for this tax year, including eligible specified professionals under 44ADA; otherwise ITR-3.",
     "status": "locked"
    },
    "who_files": {
@@ -84,7 +86,9 @@
     ],
     "note": "His PAN card alone is an identity document, not a proof of business in the bank's list, so it cannot be the second proof.",
     "if_missing": "If his first proof was not Udyam, help him register on Udyam (free, online, Aadhaar + PAN at udyamregistration.gov.in). Otherwise keep W_SECOND_PROOF_MISSING open: once we file his ITR in S5, the complete ITR showing business income becomes his second proof and the warning closes."
-   }
+   },
+      "borrower_linkage": ["personal_pan", "trade_name_evidence"],
+      "trade_name": "Link PAN/Aadhaar name to GST legal and trade names, Udyam enterprise name or shop licence, then the account title. Normalize spaces, initials and Hindi/English spellings; verify GSTIN/Udyam where printed."
   },
   {
    "id": "company",
@@ -159,7 +163,8 @@
    "opc_vs_sole_prop": {
     "status": "locked",
     "en": "A one person company is not a sole proprietorship. An OPC is incorporated with the Ministry of Corporate Affairs, has its own PAN (C) and a CIN with 'OPC', files ITR-6 and is audited every year. A tailor or weaver working alone is not registered with MCA, uses his own PAN and files ITR-3/ITR-4; he can switch to a company form as the business grows."
-   }
+   },
+      "borrower_linkage": ["company_pan", "cin", "incorporation", "board_resolution_authority"]
   },
   {
    "id": "llp",
@@ -216,10 +221,16 @@
      "llp_coi",
      "llp_agreement",
      "llp_pan",
-     "designated_partners_kyc (Aadhaar + PAN of each designated partner)"
+     "designated_partners_kyc"
     ],
-    "if_missing": "Copies from his CA/CS or the MCA site's public documents."
-   }
+    "if_missing": "Copies from his CA/CS or the MCA site's public documents.",
+        "partner_kyc": {
+          "resident": ["aadhaar", "personal_pan"],
+          "nonresident": ["passport", "oci_card_if_foreign_citizen", "overseas_address_proof", "operative_personal_pan"],
+          "nonresident_aadhaar": "optional"
+        }
+   },
+      "borrower_linkage": ["llp_pan", "llpin", "agreement_or_incorporation", "authorized_representative"]
   },
   {
    "id": "partnership",
@@ -285,11 +296,21 @@
      "partnership_deed",
      "firm_pan_card",
      "firm_registration_certificate (if the firm is registered)",
-     "partners_kyc (Aadhaar + PAN of each partner)"
+     "partners_kyc"
     ],
     "note": "Registering a firm is not compulsory under the Indian Partnership Act, 1932, so many small firms have no registration certificate. If he has none, mark it 'not registered' and tell him the bank may ask.",
-    "if_missing": "Deed: drafted on stamp paper through a CA or lawyer. Firm PAN: applied for with the deed."
-   }
+    "if_missing": "Deed: drafted on stamp paper through a CA or lawyer. Firm PAN: applied for with the deed.",
+        "partner_kyc": {
+          "resident": ["aadhaar", "personal_pan"],
+          "nonresident": ["passport", "oci_card_if_foreign_citizen", "overseas_address_proof", "operative_personal_pan"],
+          "nonresident_aadhaar": "optional"
+        }
+   },
+      "borrower_linkage": ["firm_pan", "deed", "authorized_partner"],
+      "nri_partner": {
+        "filing": "Managing partner or another adult partner verifies. The presence of an NRI partner alone does not block filing.",
+        "capital": "Flag the repatriation basis for the CA."
+      }
   }
  ],
  "type_detection": {
@@ -301,6 +322,15 @@
    "CIN ownership code: PTC private limited, OPC one person company",
    "LLPIN format AAA-1234",
    "Document title: Partnership Deed, LLP Agreement, Memorandum of Association, Articles of Association, Certificate of Incorporation, Udyam Registration Certificate"
-  ]
+  ],
+    "optional_early_ids": ["gstin", "udyam_number"],
+    "stage": "S1 or D2",
+    "ambiguity": "F cannot distinguish firm from LLP; corroborate proof. H identifies HUF and cannot be silently mapped to any of the four supported borrower types.",
+    "confirmed_switch_at_d7": {
+      "eligible_case": "same applicant owns the personal papers and is a partner of the newly identified firm",
+      "retain_as_partner_personal": ["D3", "D4", "D5", "D6"],
+      "collect_for_firm": ["firm_pan_card", "partnership_deed", "firm_26as", "firm_ais", "firm_itr"],
+      "do_not_use_personal_figures_in_firm_return": true
+    }
  }
 }

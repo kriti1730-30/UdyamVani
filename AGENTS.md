@@ -2,7 +2,9 @@
 
 ## Start here
 
-Read 00_START_HERE.md, then every file in this folder. Build UdyamVani as described, one milestone at a time, starting with M1. Anything marked "locked" is Kriti's decision: do not change it without asking me. Use the files in data/ as the single source of truth for questions, documents, business types, messages, warnings and rules; do not hard-code those in the logic and do not invent rules or messages. Mark every simulated part clearly as a simulation. Keep secrets and personal data out of the repository. After each milestone, tell me what works, how to test it, and what you need from me.
+Read `00_START_HERE.md`, every root spec file, and the canonical update spec [.plans/udyamvani-canonical-spec.md](.plans/udyamvani-canonical-spec.md) (which supersedes [.plans/borrower-verification-spec.md](.plans/borrower-verification-spec.md)). Build UdyamVani to full scope as specified, starting with `H0–H3` contracts first. Anything marked "locked" is Kriti's decision: do not change it without asking me. Use the files in `data/` as the single source of truth for questions, documents, business types, messages, warnings, tax-year rules, thresholds, and limits; do not hard-code numbers or strings in code or invent rules/messages. Every external integration except Lane 0 (WhatsApp) sits behind an adapter with an on-screen `Live` / `Sandbox` / `Spec-mock` badge and automatic fixture fallback on sandbox failure. Keep secrets and personal data out of the repository. After each lane/milestone, tell me what works, how to test it, and what you need from me.
+
+Use [.plans/interview-decisions.md](.plans/interview-decisions.md) to resolve older text. Apply each selected option together with its corrections. Later answers and the Round 5 scope addendum take precedence.
 
 The Ground rules in 00_START_HERE.md apply to every task.
 
@@ -35,11 +37,11 @@ The layout follows the Architecture section of 04_WHATSAPP_VOICE_TECH.md. Each f
 
 ## Rules for parallel work
 
-1. Work only in your own worktree and branch. Do not merge into main, push or deploy unless your task says so.
-2. Edit only the paths your task owns, plus their tests. Shared paths take small, additive changes only; list every shared-path change in your report.
-3. Do not change data/*.json unless your task says so. If a message or rule seems missing, ask; do not write one.
-4. Every provider (speech, translation, understanding, WhatsApp) has a mock, and the tests run with no keys. Run pytest and get it green before you report.
-5. Only the task that owns app/channels/ runs the public tunnel and receives real WhatsApp webhooks. Every other task tests through /web/message and fixtures/webhook_samples.json.
+1. Work only in your own worktree and branch (one lane per worktree). Do not merge into main, push or deploy unless your task says so.
+2. Edit only the paths your lane/task owns, plus their tests. Shared paths take small, additive changes only behind feature flags; list every shared-path change in your report.
+3. Do not change `data/*.json` outside the `H0–H3` contracts lane or the `languages` task unless your task explicitly says so. If a message or rule seems missing, ask; do not write one.
+4. Only **Lane 0 (WhatsApp)** is never mocked in live runs (offline unit/E2E tests still use `fixtures/webhook_samples.json`). All other integrations (ERI, AA, UIDAI QR, GST, Udyam, UDIN, MCA, WhatsApp Flows, STT/TTS/NLU/Translate) run behind adapters with `Live` / `Sandbox` / `Spec-mock` badges and automatic fixture fallback. Run `pytest` and get it green before you report.
+5. Only **Lane 0** (`app/channels/` meta adapter) receives live WhatsApp webhooks on the stable public HTTPS host. Every other lane tests through `/web/message` and `fixtures/webhook_samples.json`.
 6. Start the server on a free port. Another worktree may already use the default port.
 7. Never commit .env, the database, files/ or any real document. Test documents stay outside the repository.
 8. Development runs on Windows; the live link runs in a Linux Docker container. Use pathlib for paths. Keep shell scripts and the Dockerfile with LF line endings (.gitattributes handles this).
