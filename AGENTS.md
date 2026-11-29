@@ -4,6 +4,8 @@
 
 Read `00_START_HERE.md`, every root spec file, and the canonical update spec [.plans/udyamvani-canonical-spec.md](.plans/udyamvani-canonical-spec.md) (which supersedes [.plans/borrower-verification-spec.md](.plans/borrower-verification-spec.md)). Build UdyamVani to full scope as specified, starting with `H0–H3` contracts first. Anything marked "locked" is Kriti's decision: do not change it without asking me. Use the files in `data/` as the single source of truth for questions, documents, business types, messages, warnings, tax-year rules, thresholds, and limits; do not hard-code numbers or strings in code or invent rules/messages. Every external integration except Lane 0 (WhatsApp) sits behind an adapter with an on-screen `Live` / `Sandbox` / `Spec-mock` badge and automatic fixture fallback on sandbox failure. Keep secrets and personal data out of the repository. After each lane/milestone, tell me what works, how to test it, and what you need from me.
 
+Use [.plans/interview-decisions.md](.plans/interview-decisions.md) to resolve older text. Apply each selected option together with its corrections. Later answers and the Round 5 scope addendum take precedence.
+
 The Ground rules in 00_START_HERE.md apply to every task.
 
 ## Working in parallel

@@ -43,7 +43,7 @@
   - Inbound: text, voice note (`audio/ogg`), image, document/PDF, button + list replies; download media immediately; dedupe by `message_id`; store `wa_id` AND `bsuid`.
   - Outbound: text, reply buttons, list messages, OGG/Opus voice notes (`voice: true`, within `rules.whatsapp_limits.voice_note_play_icon_max_kb`), documents (drafted ITR/BS/P&L PDFs).
   - Per-user send queue (spaced per `rules.flow.send_queue_spacing_seconds`), retry `131056` with backoff, status webhooks logged.
-  - Utility templates submitted in all 6 languages for `> 24h` outreach.
+  - Submit utility templates in all 6 languages for `> 24h` outreach.
 - **H8–H16 WhatsApp Flows:** Draft-mode RSA-encrypted Flow for bank PDF password capture (publish if Meta checks pass); optional profile/consent form.
 - **Rule:** `/try` uses the exact same engine via the `web` adapter — zero separate logic. Must pass Integration 1 (`H20`) on real WhatsApp.
 
