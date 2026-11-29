@@ -11,11 +11,11 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from cryptography.x509.oid import NameOID
 from PIL import Image
 
+from app import config
 from app.documents import aadhaar
 
 
-@pytest.fixture(scope="module")
-def keypair():
+def _keypair():
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "SIMULATED UIDAI TEST")])
     now = dt.datetime.now(dt.timezone.utc)
@@ -23,6 +23,11 @@ def keypair():
             .serial_number(1).not_valid_before(now).not_valid_after(now + dt.timedelta(days=1))
             .sign(key, hashes.SHA256()))
     return key, cert.public_bytes(serialization.Encoding.PEM)
+
+
+@pytest.fixture(scope="module")
+def keypair():
+    return _keypair()
 
 
 def make_qr(key, *, tamper=False):
@@ -39,8 +44,8 @@ def make_qr(key, *, tamper=False):
 
 def test_valid_signature_keeps_only_needed_fields(keypair):
     key, cert = keypair
-    result = aadhaar.verify_qr(make_qr(key), certificate=cert)
-    assert result.verified and result.badge == "Sandbox"
+    result = aadhaar.verify_qr(make_qr(key), certificates=[("sim-uidai.pem", cert)])
+    assert result.verified and result.badge == "Sandbox" and result.certificate == "sim-uidai.pem"
     assert set(result.fields) == set(aadhaar.KEEP)
     assert result.fields["aadhaar_last4"] == "0000"
     assert result.fields["date_or_year_of_birth"] == "07-03-1961"
@@ -49,19 +54,38 @@ def test_valid_signature_keeps_only_needed_fields(keypair):
 
 def test_altered_record_fails_verification(keypair):
     key, cert = keypair
-    result = aadhaar.verify_qr(make_qr(key, tamper=True), certificate=cert)
-    assert not result.verified and result.fields == {}
+    result = aadhaar.verify_qr(make_qr(key, tamper=True), certificates=[("sim-uidai.pem", cert)])
+    assert not result.verified and result.fields == {} and result.signature == "invalid"
 
 
-def test_without_certificate_the_fixture_never_counts_as_verified(keypair):
+def other_cert():
+    key, cert = _keypair()
+    return cert
+
+
+def test_tries_each_configured_certificate_and_records_the_one_that_verified(keypair, tmp_path, monkeypatch):
+    key, cert = keypair
+    expired = tmp_path / "expired-2020.cer"
+    expired.write_bytes(other_cert())
+    ekyc = tmp_path / "offline-ekyc.cer"
+    ekyc.write_bytes(cert)
+    monkeypatch.setenv("UIDAI_QR_CERT_PATHS", f"{expired},{tmp_path / 'missing.cer'},{ekyc}")
+    config.get_settings.cache_clear()
+    result = aadhaar.verify_qr(make_qr(key))
+    assert result.verified and result.certificate == "offline-ekyc.cer"
+
+
+def test_no_certificate_or_none_verifying_is_not_verified_and_stays_sandbox(keypair, monkeypatch):
     key, _ = keypair
-    result = aadhaar.verify_qr(make_qr(key), certificate=None)
-    assert result.badge == "Spec-mock" and not result.verified
+    result = aadhaar.verify_qr(make_qr(key))  # UIDAI_QR_CERT_PATHS is unset in tests
+    assert result.badge == "Sandbox" and not result.verified and result.signature == "no_certificate"
+    result = aadhaar.verify_qr(make_qr(key), certificates=[("other.pem", other_cert())])
+    assert result.badge == "Sandbox" and not result.verified and result.signature == "invalid"
 
 
 def test_not_a_secure_qr():
     with pytest.raises(aadhaar.QrError):
-        aadhaar.verify_qr("https://example.invalid", certificate=None)
+        aadhaar.verify_qr("https://example.invalid", certificates=[])
 
 
 class FakeLocator:

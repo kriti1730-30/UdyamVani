@@ -3,9 +3,10 @@
 Secure QR (UIDAI format, V2 and the earlier layout): the QR holds a big decimal integer. Its
 bytes are gzip data; the decompressed record is fields separated by 0xFF, then the photo and
 hashes, and the last 256 bytes are an RSA-2048 SHA-256 signature over everything before them.
-The signature is checked in process against the UIDAI public certificate through the
-"uidai_qr" adapter (badge "Sandbox": real local verification, unregistered with UIDAI). Without
-a certificate the adapter falls back to its fixture, which never counts as verified.
+The signature is checked in process against each certificate in UIDAI_QR_CERT_PATHS through the
+"uidai_qr" adapter (badge "Sandbox": real local verification, unregistered with UIDAI). The
+certificate that verified is recorded. No certificate, or none that verifies, gives "not
+verified" and the badge stays Sandbox.
 
 We keep only name, date or year of birth, gender, address, pincode and the last four digits.
 
@@ -18,6 +19,7 @@ cannot be found, the image is not safe to store and the caller must ask for a ma
 from __future__ import annotations
 
 import io
+import logging
 import re
 import zlib
 from dataclasses import dataclass, field
@@ -29,8 +31,9 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
 from app.content import get_content
-from app.contracts.adapters import ProviderUnavailable, invoke
+from app.contracts.adapters import invoke
 
+log = logging.getLogger("app.documents.aadhaar")
 SIGNATURE_BYTES = 256
 _V2_FIELDS = ("version", "email_mobile_indicator", "reference_id", "name", "dob", "gender", "care_of",
               "district", "landmark", "house", "location", "pincode", "post_office", "state", "street",
@@ -51,10 +54,13 @@ class QrError(ValueError):
 class QrResult:
     verified: bool
     badge: str
-    fields: dict[str, str]  # only the KEEP fields
+    fields: dict[str, str]  # only the KEEP fields, and only when verified
+    certificate: str | None = None  # file name of the certificate that verified
+    signature: str = ""  # valid | invalid | no_certificate
 
     def __repr__(self) -> str:
-        return f"QrResult(verified={self.verified}, badge={self.badge!r}, fields=<redacted>)"
+        return (f"QrResult(verified={self.verified}, badge={self.badge!r}, "
+                f"certificate={self.certificate!r}, fields=<redacted>)")
 
 
 def _record(qr_text: str) -> bytes:
@@ -100,25 +106,52 @@ def _public_key(certificate: bytes):
     return cert.public_key()
 
 
-def verify_qr(qr_text: str, *, certificate: bytes | None) -> QrResult:
-    """Decode, verify the UIDAI signature in process, and keep only the needed fields."""
+def _load_certificates() -> list[tuple[str, bytes]]:
+    from pathlib import Path
+
+    from app.config import get_settings
+
+    out = []
+    for raw in get_settings().uidai_qr_cert_path_list:
+        path = Path(raw).expanduser()
+        try:
+            out.append((path.name, path.read_bytes()))
+        except OSError:
+            log.warning("UIDAI certificate %s could not be read", path.name)
+    return out
+
+
+def verify_qr(qr_text: str, *, certificates: list[tuple[str, bytes]] | None = None) -> QrResult:
+    """Decode, verify the UIDAI signature in process, and keep only the needed fields.
+
+    `certificates` is [(name, PEM or DER bytes)]; by default the files in UIDAI_QR_CERT_PATHS.
+    Each is tried in turn and the one that verified is recorded. No certificate, or none that
+    verifies, gives "not verified"; the badge stays Sandbox (real local check, unregistered).
+    """
     record = _record(qr_text)
     fields = _parse(record)
+    certs = _load_certificates() if certificates is None else certificates
 
     def local_verify(operation: str, request):
-        if not certificate:
-            raise ProviderUnavailable("UIDAI certificate not configured")
-        try:
-            _public_key(certificate).verify(
-                record[-SIGNATURE_BYTES:], record[:-SIGNATURE_BYTES], padding.PKCS1v15(), hashes.SHA256()
-            )
-            return {"signature": "valid"}
-        except InvalidSignature:
-            return {"signature": "invalid"}
+        if not certs:
+            return {"signature": "no_certificate"}
+        for name, cert in certs:
+            try:
+                key = _public_key(cert)
+            except ValueError:
+                continue
+            try:
+                key.verify(record[-SIGNATURE_BYTES:], record[:-SIGNATURE_BYTES], padding.PKCS1v15(), hashes.SHA256())
+                return {"signature": "valid", "certificate": name}
+            except InvalidSignature:
+                continue
+        return {"signature": "invalid"}
 
     result = invoke("uidai_qr", "verify_signature", {}, "Sandbox", transport=local_verify)
     verified = result.badge != "Spec-mock" and result.payload.get("signature") == "valid"
-    return QrResult(verified, result.badge, fields if verified else {})
+    return QrResult(verified, result.badge, fields if verified else {},
+                    certificate=result.payload.get("certificate") if verified else None,
+                    signature=str(result.payload.get("signature")))
 
 
 # Masking
