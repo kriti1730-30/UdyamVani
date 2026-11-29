@@ -140,6 +140,6 @@ def test_sarvam_is_chosen_from_env_only_with_a_key(monkeypatch):
     monkeypatch.setenv("SARVAM_API_KEY", KEY)
     monkeypatch.setenv("SARVAM_TTS_SPEAKER", "ritu")
     config.get_settings.cache_clear()
-    stt, tts = get_stt(), get_tts()
+    stt, tts = get_stt().chains["gu"][0], get_tts().chains["te"][0]
     assert isinstance(stt, SarvamSTT) and stt.model == "saaras:v4"
     assert isinstance(tts, SarvamTTS) and tts.speaker == "ritu" and tts.model == "bulbul:v3"

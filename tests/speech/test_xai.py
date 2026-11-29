@@ -107,5 +107,7 @@ def test_xai_is_chosen_from_env_only_with_a_key(monkeypatch):
     monkeypatch.setenv("XAI_API_KEY", KEY)
     monkeypatch.setenv("XAI_TTS_VOICE", "eve")
     config.get_settings.cache_clear()
-    assert isinstance(get_stt(), XaiSTT)
-    assert isinstance(get_tts(), XaiTTS) and get_tts().voice == "eve"
+    stt, tts = get_stt(), get_tts()
+    assert isinstance(stt.chains["hi"][0], XaiSTT) and isinstance(stt.chains["en"][0], XaiSTT)
+    assert isinstance(tts.chains["hi"][0], XaiTTS) and tts.chains["hi"][0].voice == "eve"
+    assert tts.chains["gu"] == []  # xAI does not speak Gujarati and there is no other key: the mock
