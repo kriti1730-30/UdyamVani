@@ -1,8 +1,8 @@
 {
-  "_about": "Numbers and dates the code needs. Keep them here, not in code. Dates as of Nov 2026.",
+  "_about": "UdyamVani interview contracts, 29 Nov 2026. Select tax rules by financial year. A missing year parameter requires review; do not copy the preceding year's rules. Statutory conflicts identified under live_review are fixture-only until resolved.",
   "product": {"name": "UdyamVani", "name_hi": "उद्यमवाणी"},
   "flow": {
-    "trust_line": "start_of_conversation (greeting first, then the trust line; locked 28 Nov)",
+    "trust_line": "The first outbound reply on every entry path includes the greeting and trust line. The picker repeats the trust line in the chosen language.",
     "languages": ["hi", "en", "gu", "mr", "ta", "te"],
     "default_language": "hi",
     "wait_months_banking_history": 6,
@@ -14,8 +14,16 @@
     "everify_reminders_on_days": [20, 27],
     "advance_notice_days": 20,
     "max_reask_before_buttons": 2,
-    "mismatch_tolerance_percent": 10,
-    "low_bank_use_percent": 30
+    "low_bank_use_percent": 30,
+    "s0_max_messages": 2,
+    "d4_window_months": 6,
+    "bounce_wait_nudge_months": [3, 6],
+    "bank_share_monthly_requires_open_warning": "W_LOW_BANK_USE",
+    "wait_recheck": ["fresh_full_window_after_last_bounce", "running_loans", "bounces", "cc_od", "gst_returns_due", "tax_year_rollover"],
+    "wait_entry_requires_template_opt_in": true,
+    "burst_batch_silence_seconds": 20,
+    "send_queue_spacing_seconds": 6,
+    "send_queue_retry_code": 131056
   },
   "deletion": {
     "status": "locked (28 Nov)",
@@ -28,20 +36,90 @@
   "loan": {
     "document_line_amount": 200000,
     "mudra_max": 2000000,
+    "projected_years_working_capital": 1,
+    "term_projection_period": "loan_tenure",
+    "first_time_filer_package_at_or_above_document_line": ["financial_year_itr", "financial_year_pnl", "financial_year_balance_sheet", "projected_pnl", "projected_balance_sheet", "current_year_sales_to_date"],
     "categories": {"shishu": [0, 50000], "kishor": [50001, 500000], "tarun": [500001, 1000000], "tarun_plus": [1000001, 2000000]}
   },
   "itr": {
     "fy_open_for_belated": "2025-26",
-    "belated_deadline": "2026-12-31",
-    "late_fee": {"income_up_to_5_lakh": 1000, "income_above_5_lakh": 5000, "not_required_to_file": 0},
-    "itr_u_not_allowed_when_no_tax_due": true,
-    "itr4_total_income_limit": 5000000,
-    "presumptive_44ad": {"rate_digital_receipts": 0.06, "rate_other": 0.08, "turnover_limit": 20000000, "turnover_limit_if_cash_receipts_within_5_percent": 30000000, "eligible": ["resident individual", "HUF", "partnership firm (not LLP)"], "lockout_years": 5},
-    "tax_audit_44ab": {"turnover": 10000000, "turnover_if_cash_within_5_percent": 100000000},
+    "by_tax_year": {
+      "2025-26": {
+        "act_name": "Income-tax Act, 1961",
+        "assessment_year": "2026-27",
+        "fy_start_date": "2025-04-01",
+        "fy_end_date": "2026-03-31",
+        "itr4_due_date": "2026-08-31",
+        "belated_deadline": "2026-12-31",
+        "annual_tax_statement": "26AS",
+        "itr_u_not_allowed_when_no_tax_due": true,
+        "itr4_total_income_limit": 5000000,
+        "max_house_properties": 2,
+        "ltcg_112a_exempt_limit": 125000,
+        "agri_income_itr4_limit": 5000,
+        "itr4_eligibility": {
+          "residency": "resident_other_than_rnor",
+          "types": ["individual", "huf", "partnership"],
+          "qualifying_presumptive_sections": ["44AD", "44ADA", "44AE"],
+          "only_permitted_capital_gain": "112A_LTCG_within_limit",
+          "exclusions": ["foreign_assets", "company_director", "unlisted_shares", "brought_forward_losses"],
+          "validation": "Use the assessment year's CBDT validation rules before submission."
+        },
+        "mandatory_filing_triggers": {"turnover": 6000000, "tds_tcs": 25000, "current_deposits": 10000000, "savings_deposits": 5000000},
+        "mandatory_filing_operators": {"turnover": "gt", "tds_tcs": "gt", "current_deposits": "gt", "savings_deposits": "gte"},
+        "optional_filing": {
+          "borrower": "sole_prop",
+          "loan_amount_below": "loan.document_line_amount",
+          "income_test": "total income before rebate at or below applicable regime's basic exemption",
+          "requires_no_mandatory_filing_trigger": true,
+          "optional_items": ["D5", "D6", "D11", "D14", "ITR"],
+          "recommend_filing_for_history": true
+        },
+        "presumptive_44ad": {
+          "rate_digital_receipts": 0.06, "rate_other": 0.08,
+          "turnover_limit": 20000000, "cash_receipts_percent_max_for_higher_limit": 5,
+          "turnover_limit_if_cash_receipts_within_5_percent": 30000000,
+          "digital_receipt_deadline_field": "itr4_due_date",
+          "digital_receipt_modes": ["account_payee_cheque", "account_payee_draft", "NEFT", "IMPS", "RTGS", "UPI", "other_prescribed_electronic_mode"],
+          "cash_deposited_later": "rate_other",
+          "excluded_income": ["commission", "brokerage", "agency"],
+          "below_presumptive_floor": "block_presumptive_draft",
+          "lockout_years": 5
+        },
+        "presumptive_44ada": {"rate": 0.5, "eligibility": "specified profession under section 44AA(1), subject to the scheme and ITR-4 eligibility tests"},
+        "tax_audit_44ab": {"turnover": 10000000, "turnover_if_cash_within_5_percent": 100000000},
+        "regime_for_belated_business_return": {"default": "new", "check_existing_election": "10-IEA filed within time in an earlier year"},
+        "new_regime": {
+          "slabs": [[0,400000,0.0], [400000,800000,0.05], [800000,1200000,0.10], [1200000,1600000,0.15], [1600000,2000000,0.20], [2000000,2400000,0.25], [2400000,null,0.30]],
+          "basic_exemption": 400000, "old_regime_basic_exemption": 250000,
+          "rebate_87a_resident_individual_only": true, "rebate_87a_max": 60000, "rebate_87a_income_limit": 1200000,
+          "marginal_relief": true, "marginal_relief_cap_before_cess": "income above rebate_87a_income_limit for qualifying resident individuals",
+          "cess": 0.04
+        },
+        "firm_and_llp_rate": 0.30, "firm_cess": 0.04, "firm_rebate_87a": false, "partner_salary_interest_deductible_under_44ad": false,
+        "interest_and_fees": {
+          "s234a_monthly_rate": 0.01, "s234a_basis": "unpaid tax from applicable due date to filing, per month or part",
+          "s234b_monthly_rate": 0.01, "advance_tax_min_percent": 90, "s234b_from": "start of assessment year",
+          "s234c_44ad_rate": 0.01, "s234c_44ad_months": 1, "s234c_44ad_due_date": "03-15", "s234c_44ad_target_percent": 100,
+          "advance_tax_threshold": 10000,
+          "s234f": {"income_breakpoint": 500000, "income_at_or_below": 1000, "income_above": 5000, "not_required_to_file": 0, "show_before_submission": true}
+        },
+        "estimate_label": "Estimate. The portal's computation is final."
+      },
+      "2026-27": {
+        "act_name": "Income-tax Act, 2025",
+        "fy_start_date": "2026-04-01",
+        "fy_end_date": "2027-03-31",
+        "annual_tax_statement": "Form 168",
+        "presumptive_section": "58",
+        "itr4_due_date": "2027-08-31",
+        "scope": "Schedule the second-year reminder using the interview date. Calculation and filing parameters need tax-year-specific confirmation."
+      }
+    },
     "llp_audit": {"turnover_above": 4000000, "contribution_above": 2500000},
     "who_files": {"sole_prop": "we_file", "partnership": "we_file_if_unaudited_else_choice", "llp": "we_file_if_unaudited_else_choice", "company": "choice"},
-    "new_regime_fy_2025_26_individual": {"slabs": [[0, 400000, 0.0], [400000, 800000, 0.05], [800000, 1200000, 0.10], [1200000, 1600000, 0.15], [1600000, 2000000, 0.20], [2000000, 2400000, 0.25], [2400000, null, 0.30]], "rebate_87a_max": 60000, "rebate_87a_income_limit": 1200000, "cess": 0.04, "label": "Indicative only; a CA confirms."},
-    "firm_and_llp_rate": 0.30,
+    "everification_individual_order": ["aadhaar_otp", "prevalidated_bank_evc", "net_banking", "signed_itr_v_speed_post_cpc_bengaluru"],
+    "everification_clock_start": "upload_date",
     "company_tax": "From the CA; not computed in the prototype.",
     "form_168_from_tax_year": "2026-27",
     "income_tax_act_2025_from": "2026-04-01",
@@ -51,7 +129,16 @@
   "gst": {
     "tax_heads": {"intra_state": ["CGST", "SGST/UTGST"], "inter_state": ["IGST"], "extra": ["Cess"]},
     "registration_threshold_note": "Generally ₹40 lakh for goods and ₹20 lakh for services in most states (lower in some special category states); inter-state supply of goods needs registration regardless. Inform only.",
-    "composition": {"goods_turnover_limit": 15000000, "goods_limit_special_states": 7500000, "services_turnover_limit": 5000000, "returns": ["CMP-08 quarterly by the 18th after the quarter", "GSTR-4 annual by 30 April"]},
+    "composition": {"goods_turnover_limit": 15000000, "goods_limit_special_states": 7500000, "services_turnover_limit": 5000000, "returns": ["CMP-08", "GSTR-4"]},
+    "due_dates": {
+      "monthly_3b_day": 20, "qrmp_3b_days": [22, 24], "cmp08_day": 18, "gstr4_month_day": "04-30",
+      "qrmp_by_principal_place": {
+        "22": ["Chhattisgarh", "Madhya Pradesh", "Gujarat", "Maharashtra", "Karnataka", "Goa", "Kerala", "Tamil Nadu", "Telangana", "Andhra Pradesh", "Dadra and Nagar Haveli and Daman and Diu", "Puducherry", "Andaman and Nicobar Islands", "Lakshadweep"],
+        "24": ["Himachal Pradesh", "Punjab", "Uttarakhand", "Haryana", "Rajasthan", "Uttar Pradesh", "Bihar", "Sikkim", "Arunachal Pradesh", "Nagaland", "Manipur", "Mizoram", "Tripura", "Meghalaya", "Assam", "West Bengal", "Jharkhand", "Odisha", "Jammu and Kashmir", "Ladakh", "Chandigarh", "Delhi"]
+      },
+      "qrmp_source": "https://tutorial.gst.gov.in/offlineutilities/returns/QRMP_Advisory.pdf",
+      "period_rule": "Monthly: next month. Quarterly: month after the quarter. Annual: following FY. Prefer a verified period-specific extension when present; unknown applicable due date leaves the check pending."
+    },
     "qrmp_note": "Quarterly filers file GSTR-3B for the last month of the quarter."
   },
   "pdf_passwords": {
@@ -60,13 +147,59 @@
     "itr_acknowledgement": "pan_lowercase + DDMMYYYY (individual); entity: confirm on first use",
     "ais_tis": "pan_lowercase + DDMMYYYY",
     "form_26as": "DDMMYYYY",
-    "bank_statement": "varies by bank: ask once, use, never store",
-    "how_to_use": "Try the derived password first; if it fails, ask him (doc_password_ask). Never store any password."
+    "bank_formats": {"sbi_emailed_statement": "last 5 digits of mobile + DDMMYY of birth"},
+    "bank_statement": "With consent, try a known format for this issuer and product. Otherwise use the encrypted WhatsApp Flow; intercept unsolicited chat passwords before logging, use once in memory and ask the sender to delete them.",
+    "how_to_use": "Use only a file-opening password in memory. Never request or retain bank or tax-portal credentials."
   },
   "whatsapp_limits": {
     "reply_buttons_max": 3, "button_title_max_chars": 20, "body_text_max_chars": 1024,
     "list_rows_max_total": 10, "list_row_title_max_chars": 24, "list_row_description_max_chars": 72, "list_button_text_max_chars": 20,
     "audio_max_mb": 16, "voice_note_play_icon_max_kb": 512, "free_form_window_hours": 24,
-    "test_number_recipients_max": 5
+    "test_number_recipients_max": 5, "header_footer_max_chars": 60, "list_body_max_chars": 4096
+  },
+  "checks": {
+    "bank_vs_gst_warn_above_percent": 25, "bank_vs_gst_inform_below_percent": 50,
+    "gst_vs_itr_warn_tolerance_percent": 10, "pnl_vs_itr_tolerance_rupees": 100,
+    "gst_bank_table_3_1_include": ["a", "b", "c", "e"],
+    "gst_bank_basis": "taxable value plus tax; use CMP-08 turnover for composition",
+    "gst_itr_basis": "full-FY taxable value excluding GST",
+    "bank_net_credit_exclusions": ["own_account_transfer", "fd_mod_sweep", "fd_reverse_sweep", "fd_closure", "fd_interest", "loan_disbursal", "refund", "reversal_paired_to_original", "cheque_return", "capital_introduced"],
+    "bank_windows": {"current": "last full months of D4, only fully enclosed due GST periods; compare only the bank credits from those same periods", "financial_year": "full financial year bank statement collected at S5"},
+    "cc_od_sma1_days": 30, "cc_od_sma2_days": 60, "cc_od_out_of_order_days": 90,
+    "outlier_factor_low": 0.1, "outlier_factor_high": 10,
+    "min_borrower_age": 18, "confirm_elderly_age": 80,
+    "d4_handoff_levels": ["L1", "L2"],
+    "d4_provenance": {"L1": "bank_signed_aa", "L2": "original_bank_pdf", "L3": "unverified_reprint", "L4": "photo_or_passbook"},
+    "d4_hard_fail_actions": ["exclude_figures", "no_auto_advance", "no_wait_from_file", "no_lender_handoff", "request_original_or_aa", "review_repeated_failures"]
+  },
+  "speech": {"stt_confidence_threshold": 0.75, "number_words_tables": "data/number_words.json"},
+  "security": {
+    "status_session_minutes": 15, "status_token_hours": 24, "token_entropy_bits": 128,
+    "pin_digits": 4, "chat_fallback_code_digits": 6, "aadhaar_masked_prefix_digits": 8,
+    "max_unrelated_pans_unregistered": 3, "audit_log_retention_days": 365, "dpdp_effective_date": "2027-05-13"
+  },
+  "ui": {
+    "max_recording_seconds": 60, "min_recording_seconds": 1, "photo_max_long_side_px": 2000, "photo_jpeg_quality": 0.8,
+    "min_tap_target_px": 48, "min_body_font_px": 18, "min_viewport_width_px": 320, "max_font_scale_percent": 200
+  },
+  "live_review": {
+    "gstr4_annual_due_date": {
+      "affected": ["gst.due_dates.gstr4_month_day"],
+      "use": "Interview date is fixture-only. Hold live overdue decisions for this return pending resolution.",
+      "conflict": "Notification 12/2024 amends rule 62 to set 30 June for FY 2024-25 onwards.",
+      "source": "https://gstcouncil.gov.in/sites/default/files/2024-09/central-tax-12-2024-11072024.pdf"
+    },
+    "optional_filing": {
+      "affected": ["itr.by_tax_year.2025-26.optional_filing", "itr.by_tax_year.2025-26.mandatory_filing_triggers"],
+      "use": "Fixture-only eligibility screen. Obtain live confirmation before telling someone filing is optional.",
+      "conflict": "Rule 12AB includes professional receipts and applies an inclusive TDS/TCS threshold with a separate resident-senior threshold.",
+      "source": "https://incometaxindia.gov.in/communications/notification/notification-37-2022.pdf"
+    },
+    "cc_od_sma": {
+      "affected": ["checks.cc_od_sma1_days", "checks.cc_od_sma2_days"],
+      "use": "Interview inclusive boundaries are fixture-only. Hold live SMA classification pending resolution.",
+      "conflict": "RBI applies SMA-1 after thirty days and SMA-2 after sixty days of continuous excess.",
+      "source": "https://rbi.org.in/SCRIPTs/NotificationPreVersion.aspx?Histid=158&id=13145"
+    }
   }
 }

@@ -95,7 +95,7 @@
    "id": "W_TURNOVER_MISMATCH",
    "bucket": "fix",
    "where": "D4/D8/D9/D14",
-   "trigger": "GST turnover, ITR turnover, P&L revenue and bank credits differ by more than mismatch_tolerance_percent",
+   "trigger": "FY ITR below same-FY GST taxable turnover by more than checks.gst_vs_itr_warn_tolerance_percent. Apply the GST-tax-gap exception. Test P&L vs ITR separately with checks.pnl_vs_itr_tolerance_rupees; bank windows use their own directional checks.",
    "why": {
     "en": "Sales differ between GST, ITR and bank; the bank will catch it",
     "hi": "GST, ITR और बैंक में बिक्री अलग है; बैंक यह पकड़ेगा"
@@ -123,7 +123,7 @@
    "id": "W_GST_RETURNS_MISSING",
    "bucket": "fix",
    "where": "D8",
-   "trigger": "any period in the last 12 months not filed",
+   "trigger": "Applicable GST period is unfiled after its due date, accounting for filing frequency, principal place, extensions and live_review.",
    "why": {
     "en": "Banks look for regular GST filing",
     "hi": "बैंक लगातार भरे GST रिटर्न देखता है"
@@ -221,7 +221,7 @@
    "id": "W_BOUNCES",
    "bucket": "wait",
    "where": "D4",
-   "trigger": "any EMI, cheque or NACH bounce in the last 6 months",
+   "trigger": "Confirmed bounce in the D4 window from usable figures, excluding reversals, sweeps and unverified suspect data.",
    "why": {
     "en": "Bounced EMIs or cheques in the last 6 months",
     "hi": "पिछले 6 महीने में किस्त या चेक बाउंस हुए"
@@ -412,7 +412,9 @@
     "en": "Inform; registration is done with the state Registrar of Firms",
     "hi": "राज्य के रजिस्ट्रार ऑफ़ फ़र्म्स के पास रजिस्ट्रेशन होता है"
    }
-  }
+  },
+  {"id":"W_TRADE_NAME_UNLINKED","bucket":"fix","where":"D4","trigger":"Trade name lacks a link to the borrower","why":{"en":"The account title has not been linked to the owner","hi":"खाते के कारोबारी नाम की पुष्टि बाकी है"},"fix":{"en":"Provide GST, Udyam or shop licence evidence","hi":"GST, उद्यम या दुकान के लाइसेंस से नाम की पुष्टि करें"}},
+  {"id":"W_PDF_UNVERIFIED_REPRINT","bucket":"inform","where":"D4","trigger":"Reprint reconciles and passes integrity checks","why":{"en":"This statement can support a draft","hi":"इस स्टेटमेंट से ड्राफ़्ट बन सकता है"},"fix":{"en":"Provide the original bank PDF or consent to AA before handoff","hi":"बैंक को भेजने से पहले मूल PDF दें या AA की अनुमति दें"}}
  ],
  "after_rejection": {
   "message": "rejected_ask_reason",

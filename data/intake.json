@@ -49,7 +49,7 @@
         {"id": "tarun_plus", "en": "Tarun Plus", "hi": "तरुण प्लस", "min": 1000001, "max": 2000000, "condition": "Only for those who took a Tarun loan and repaid it"}
       ],
       "above_max": "Above ₹20 lakh is outside Mudra: q3_above_mudra, and continue; the papers are prepared the same way for other business loan schemes on JanSamarth.",
-      "document_line": "From ₹2 lakh banks ask for 2 years of balance sheets with ITR."
+      "document_line": "First-time filers at or above rules.loan.document_line_amount use documents.first_time_financials. A missing second historic year is inform-only on that route."
     },
     {
       "id": "q4_history",
@@ -62,7 +62,8 @@
         {"id": "running", "en": "One is running now", "hi": "अभी चल रहा है"},
         {"id": "trouble", "en": "Had trouble repaying", "hi": "चुकाने में दिक्कत आई"}
       ],
-      "decides": "repaid / running / trouble: D12 is collected. running: the bank statement EMIs are cross-checked (double verification). trouble: the banking-history check decides the wait path. never: if the bank statement shows EMIs, ask (running_loan_mismatch)."
+      "decides": "repaid / running / trouble: D12 is collected. running: the bank statement EMIs are cross-checked (double verification). trouble: the banking-history check decides the wait path. never: if the bank statement shows EMIs, ask (running_loan_mismatch).",
+      "cc_od": "Count the sanctioned CC/OD limit as an existing facility; reconcile with D12."
     },
     {
       "id": "q5_business_type",
@@ -70,13 +71,14 @@
       "message": "q5_business_type",
       "widget": "list (4 options, in Kriti's order)",
       "options": ["sole_prop", "company", "llp", "partnership"],
-      "decides": "Which proof list he gets later, which bank documents are collected with it, and the ITR form."
+      "decides": "Which proof list he gets later, which bank documents are collected with it, and the ITR form.",
+      "early_corroboration": "Optional GSTIN/Udyam number at S1/D2 corroborates the Q5 selection. Personal PAN holder-code alone cannot establish entity type."
     }
   ],
   "start_questions": {
     "language": {
       "status": "locked: Hindi, English, Gujarati, Marathi, Tamil, Telugu",
-      "how": "Detect the language of his first voice note or text; confirm with language_confirm; he can change any time (language_ask list).",
+      "how": "New user: language list with a greeting and trust_line, or a single autodetection confirmation with both. After choice send S0 in the saved profile language and repeat trust_line. Language change is available at every step.",
       "languages": [
         {"id": "hi", "name": "हिन्दी"},
         {"id": "en", "name": "English"},
@@ -84,7 +86,12 @@
         {"id": "mr", "name": "मराठी"},
         {"id": "ta", "name": "தமிழ்"},
         {"id": "te", "name": "తెలుగు"}
-      ]
+      ],
+      "entry_paths": {
+        "picker": {"compose": ["greeting", "trust_line", "language_ask"], "list": "language_ask"},
+        "auto_detect": {"compose": ["greeting", "trust_line", "lang_autodetect_confirm"], "buttons": "lang_autodetect_confirm"},
+        "post_selection": {"compose": ["trust_line", "consent_ask"], "limit": "rules.flow.s0_max_messages"}
+      }
     },
     "mode": {
       "status": "default (open question 17, unanswered: ask at start)",
@@ -95,12 +102,67 @@
         {"id": "slow", "hi": "धीरे, एक-एक कदम", "behaviour": "Voice first, one step per message, slow speech, every answer confirmed, helper offered early. Elderly users like Dada ji."}
       ],
       "auto_switch": "If he asks to repeat twice in a row, or two answers fail, offer slow mode."
+    },
+    "profile": {
+      "message": "profile_select_ask",
+      "when": ["session_start", "before_readback"],
+      "case_key": ["case_id", "taxpayer_pan"],
+      "lock": "profile_pin",
+      "reset": "profile_eri_or_aa_otp",
+      "allow_many_profiles_per_wa_id": true
     }
   },
   "routes": {
     "mudra": {"page": "https://www.jansamarth.in/business-loan-pradhan-mantri-mudra-yojana-scheme", "tell_him": "Mudra, his category (Q3), his loan type (Q2)"},
     "other_business_schemes": {"page": "https://www.jansamarth.in", "when": "amount above ₹20 lakh", "tell_him": "Mudra goes up to ₹20 lakh; JanSamarth lists other business loan schemes"},
     "kcc": {"when": "agriculture + crop", "tell_him": "Kisan Credit Card through his bank (one-page form; PM-KISAN portal or a Common Service Centre can help), or JanSamarth's KCC category; keep land records and crop details ready", "our_flow": "Our ITR and paper flow continues only if he also needs a loan for a non-crop business (agri_also_business)"},
-    "integration": "No public JanSamarth API is used. We redirect with clear spoken instructions."
+    "integration": "No public JanSamarth API is used. We redirect with clear spoken instructions.",
+    "loan_handoff": {
+      "requires": [
+        "matched_borrower",
+        "contact_linkage",
+        "authority_if_representative",
+        "applicable_readiness",
+        "eligible_d4_provenance",
+        "fresh_owner_confirmed_post"
+      ],
+      "bind": [
+        "case",
+        "borrower",
+        "entity",
+        "amount",
+        "documents_and_provenance",
+        "lender",
+        "purpose",
+        "selected_contacts",
+        "actor_wa_id",
+        "time",
+        "confirmation_method"
+      ],
+      "after": "borrower_opens_jansamarth",
+      "on_binding_change": "invalidate_approval"
+    }
+  },
+  "identity": {
+    "login": "owner_wa_id",
+    "service_email": "optional",
+    "app_password": "none",
+    "role_step": "S3A",
+    "role_message": "role_owner_or_helper_ask",
+    "roles": ["owner", "family_helper", "sahayak"],
+    "sahayak_registration": "own_pan",
+    "helper_permissions": ["upload", "answer"],
+    "owner_only": [
+      "dpdp_consent",
+      "eri_consent",
+      "aa_consent",
+      "everification_subject_to_legal_authority",
+      "handoff_approval",
+      "sensitive_readbacks_and_drafts"
+    ],
+    "link_by": ["owner_phone_confirmation", "eri_or_aa_identity_evidence"],
+    "record_contact_relationship": true,
+    "revocable": true,
+    "throttle": "Unregistered wa_id over rules.security.max_unrelated_pans_unregistered unrelated PANs or agent/approval fee talk; stop sensitive outputs and offer Sahayak registration or direct borrower contact."
   }
 }

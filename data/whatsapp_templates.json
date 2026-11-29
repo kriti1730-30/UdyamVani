@@ -64,7 +64,13 @@
      "text": "सुनिए"
     }
    ],
-   "on_tap": "send wait_countdown and bank_share_monthly"
+   "on_tap": "Send wait_countdown. Add bank_share_monthly only with W_LOW_BANK_USE open and a monthly statement available.",
+      "eligibility": {
+        "opt_in_at": "WAIT_entry",
+        "low_bank_use": "monthly while W_LOW_BANK_USE is open",
+        "bounces_only": "rules.flow.bounce_wait_nudge_months",
+        "outside_window": "approved_utility_template_in_profile_language"
+      }
   },
   {
    "name": "pending_document",
@@ -82,5 +88,11 @@
    ],
    "on_tap": "resend the pending document's ask + how"
   }
- ]
+ ],
+  "delivery": {
+    "outside_customer_service_window": "approved_utility_template_only",
+    "wait_requires_opt_in": true,
+    "submit_locales_from": "rules.flow.languages",
+    "approval_state": "requires_provider_confirmation"
+  }
 }
