@@ -163,19 +163,25 @@ def _finish(
         voice=kind == "audio",
     )
     replies = engine.handle(inbound)
+    body = turn_payload(session, replies)
+    body.update({"received": total, "total": total, "complete": True, "saved": True, "session": session})
+    return body
+
+
+def turn_payload(session: str, replies: list) -> dict[str, object]:
+    """Message ids, replay urls, and his own application link. No engine change."""
+    from app.pages import records
+
+    user = records.web_user(session)
     replay = _replay_urls(session, len(replies))
     messages = []
     for reply, url in zip(replies, replay):
-        body = reply.to_dict()
-        body["replay"] = url
-        messages.append(body)
+        item = reply.to_dict()
+        item["replay"] = url
+        messages.append(item)
     return {
-        "received": total,
-        "total": total,
-        "complete": True,
-        "saved": True,
-        "session": session,
         "messages": messages,
+        "application": f"/s/{user.status_token}" if user else "",
     }
 
 

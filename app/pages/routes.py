@@ -9,13 +9,13 @@ import secrets
 from pathlib import Path
 
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app.channels.base import InboundMessage
 from app.channels.web import SESSION
 from app.config import get_settings
-from app.pages import badges, data, records, uploads
+from app.pages import badges, data, qr, records, uploads
 from app.pages.data import control_label
 from app.speech import get_tts
 
@@ -43,7 +43,7 @@ def _render(name: str, **context: object) -> HTMLResponse:
     return HTMLResponse(html)
 
 
-def _cookies(response: RedirectResponse, request: Request, lang: str, session: str) -> None:
+def _cookies(response: Response, request: Request, lang: str, session: str) -> None:
     from app.content import get_content
 
     max_age = int(get_content().rules["deletion"]["web_demo_sessions_hours"]) * 3600
@@ -69,6 +69,57 @@ def _chat(request: Request) -> tuple[str, str] | None:
     if user is None:
         return None
     return session, user.language or lang
+
+
+def _page_lang(request: Request) -> str:
+    chosen = request.cookies.get(LANG_COOKIE, "")
+    if chosen in data.languages():
+        return chosen
+    return get_settings().default_language
+
+
+def _wants_json(request: Request) -> bool:
+    return request.headers.get("x-udyamvani") == "1"
+
+
+def _shell(request: Request, lang: str, tab: str, application: str | None = None) -> dict[str, object]:
+    """The tab bar, the orb, and the words those controls use."""
+    if application is None:
+        application = ""
+        chat = _chat(request)
+        if chat:
+            user = records.web_user(chat[0])
+            if user:
+                application = f"/s/{user.status_token}"
+    number = data.whatsapp_number()
+    wa_url = f"https://wa.me/{number}" if number else ""
+    help_text = data.text("try_mic_help_chrome_safari", lang)
+    step1, step2 = data.two_steps(help_text)
+    config = {
+        "ui": data.ui(),
+        "chunkBytes": 64 * 1024,
+        "application": application or "",
+        "micHelp": help_text,
+    }
+    return {
+        "shell": True,
+        "tab": tab,
+        "labels": {
+            key: data.site_label(key, lang)
+            for key in ("home", "talk", "application", "whatsapp", "talk_here", "done", "pending", "not_needed", "help")
+        },
+        "application_href": application or "/me",
+        "wa_url": wa_url,
+        "wa_qr": qr.svg(wa_url) if wa_url else "",
+        "mic_step1": step1,
+        "mic_step2": step2,
+        "silent": data.text("silent_audio_try", lang),
+        "controls": {
+            key: control_label(key, lang)
+            for key in ("record", "stop", "cancel", "photo", "send", "saved", "type")
+        },
+        "config_json": json.dumps(config).replace("<", "\\u003c"),
+    }
 
 
 def _wav(text: str, lang: str) -> Response:
@@ -97,21 +148,53 @@ def service_worker() -> FileResponse:
     return response
 
 
-# --- /try -----------------------------------------------------------------
+# --- Home, Talk, My application ------------------------------------------
+
+
+@router.get("/")
+def home(request: Request) -> HTMLResponse:
+    lang = _page_lang(request)
+    return _render(
+        "home.html",
+        title=data.product_name(),
+        lang=lang,
+        trust=data.text("trust_line", lang),
+        **_shell(request, lang, "home"),
+    )
+
+
+@router.get("/me")
+def my_application(request: Request) -> Response:
+    """His application, from the browser session. No search by phone, PAN, or name."""
+    chat = _chat(request)
+    if chat:
+        user = records.web_user(chat[0])
+        if user:
+            return RedirectResponse(f"/s/{user.status_token}", status_code=303)
+    lang = _page_lang(request)
+    return _render(
+        "application_gate.html",
+        title=data.product_name(),
+        lang=lang,
+        trust=data.text("trust_line", lang),
+        **_shell(request, lang, "application"),
+    )
 
 
 @router.get("/try")
 def try_page(request: Request) -> HTMLResponse:
     chat = _chat(request)
     if chat is None:
+        lang = get_settings().default_language
         return _render(
             "try_picker.html",
             title=data.product_name(),
-            ask=data.text("language_ask", get_settings().default_language),
+            ask=data.text("language_ask", lang),
             choices=data.language_choices(),
             greetings={code: data.text("greeting", code) for code in data.languages()},
             trust={code: data.text("trust_line", code) for code in data.languages()},
-            lang=get_settings().default_language,
+            lang=lang,
+            **_shell(request, lang, "talk"),
         )
     session, lang = chat
     user = records.web_user(session)
@@ -119,13 +202,6 @@ def try_page(request: Request) -> HTMLResponse:
     messages = records.thread_messages(user.id)
     for message in messages:
         message["buttons"] = data.buttons_for(message["message_id"], lang) if message["direction"] == "out" else []
-    help_text = data.text("try_mic_help_chrome_safari", lang)
-    step1, step2 = data.two_steps(help_text)
-    config = {
-        "ui": data.ui(),
-        "chunkBytes": 64 * 1024,
-        "micHelp": help_text,
-    }
     return _render(
         "try_chat.html",
         title=data.product_name(),
@@ -134,18 +210,14 @@ def try_page(request: Request) -> HTMLResponse:
         banner=data.text("web_demo_banner", lang),
         trust=data.text("trust_line", lang),
         demo_label=data.text("web_demo_paper_button", lang),
-        silent=data.text("silent_audio_try", lang),
-        mic_step1=step1,
-        mic_step2=step2,
         language_button=data.list_button("language_ask", lang),
         choices=data.language_choices(),
-        controls={key: control_label(key, lang) for key in ("record", "stop", "cancel", "photo", "send", "saved")},
-        config_json=json.dumps(config).replace("<", "\\u003c"),
+        **_shell(request, lang, "talk"),
     )
 
 
 @router.post("/try/language")
-def choose_language(request: Request, lang: str = Form()) -> RedirectResponse:
+def choose_language(request: Request, lang: str = Form()) -> Response:
     from app import engine
 
     if lang not in data.languages():
@@ -154,11 +226,12 @@ def choose_language(request: Request, lang: str = Form()) -> RedirectResponse:
     if not SESSION.match(session):
         session = secrets.token_urlsafe(16)
     user_id = records.set_web_language(session, lang)
+    replies: list = []
     if records.has_outbound(user_id):
         changed = data.text("language_changed", lang, language_name=data.native_name(lang))
         records.log_outbound(user_id, "language_changed", changed, lang)
     else:
-        engine.handle(
+        replies = engine.handle(
             InboundMessage(
                 channel="web",
                 user_key=session,
@@ -167,6 +240,10 @@ def choose_language(request: Request, lang: str = Form()) -> RedirectResponse:
                 text="",
             )
         )
+    if _wants_json(request):
+        response = JSONResponse(uploads.turn_payload(session, replies))
+        _cookies(response, request, lang, session)
+        return response
     response = RedirectResponse("/try", status_code=303)
     _cookies(response, request, lang, session)
     return response
@@ -188,7 +265,9 @@ def send_chat(request: Request, text: str = Form(""), reply: str = Form("")) -> 
         text=None if reply else text,
         reply_id=reply or None,
     )
-    engine.handle(inbound)
+    replies = engine.handle(inbound)
+    if _wants_json(request):
+        return JSONResponse(uploads.turn_payload(session, replies))
     return RedirectResponse("/try", status_code=303)
 
 
@@ -200,7 +279,7 @@ def demo_paper(request: Request) -> RedirectResponse:
     if chat is None:
         return RedirectResponse("/try", status_code=303)
     session, lang = chat
-    engine.handle(
+    replies = engine.handle(
         InboundMessage(
             channel="web",
             user_key=session,
@@ -209,6 +288,8 @@ def demo_paper(request: Request) -> RedirectResponse:
             text=data.text("web_demo_paper_button", lang),
         )
     )
+    if _wants_json(request):
+        return JSONResponse(uploads.turn_payload(session, replies))
     return RedirectResponse("/try", status_code=303)
 
 
@@ -265,7 +346,7 @@ def _borrower(token: str):
 
 
 @router.get("/s/{token}")
-def status_page(token: str) -> HTMLResponse:
+def status_page(token: str, request: Request) -> HTMLResponse:
     user, lang = _borrower(token)
     view = records.status_view(user, lang)
     response = _render(
@@ -275,6 +356,7 @@ def status_page(token: str) -> HTMLResponse:
         token=token,
         view=view,
         cache_key=f"uv-status-{token}",
+        **_shell(request, lang, "application", application=f"/s/{token}"),
     )
     response.headers["Cache-Control"] = "private"
     response.headers["Referrer-Policy"] = "no-referrer"

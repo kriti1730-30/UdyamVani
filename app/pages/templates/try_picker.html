@@ -1,19 +1,23 @@
 {% extends "base.html" %}
 {% block main %}
-<main class="picker">
+<p>{{ ask }}</p>
+<ul class="intro">
   {% for code, line in greetings.items() %}
-  <p>{{ line }}</p>
-  <p>{{ trust[code] }}</p>
+  <li>
+    <p>{{ line }}</p>
+    <p>{{ trust[code] }}</p>
+  </li>
   {% endfor %}
-  <p>{{ ask }}</p>
+</ul>
+<div class="lang-grid">
   {% for choice in choices %}
   <form method="post" action="/try/language">
-    <button class="tap" type="submit" name="lang" value="{{ choice.id }}">
-      <span class="icon" aria-hidden="true">▶</span>
+    <button class="tap pill" type="submit" name="lang" value="{{ choice.id }}">
+      <span class="icon" aria-hidden="true">○</span>
       <span>{{ choice.title }}{% if choice.description %} — {{ choice.description }}{% endif %}</span>
     </button>
   </form>
   {% endfor %}
-  {% include "badges.html" %}
-</main>
+</div>
 {% endblock %}
+{% block scripts %}<script src="/pages-static/try.js"></script>{% endblock %}

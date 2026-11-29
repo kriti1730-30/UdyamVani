@@ -8,8 +8,16 @@
   <style>:root { --tap: {{ ui.min_tap_target_px }}px; --body-px: {{ ui.min_body_font_px }}; }</style>
   <link rel="stylesheet" href="/pages-static/pages.css">
 </head>
-<body>
-  {% block main %}{% endblock %}
+<body class="{% if shell %}shell{% endif %}">
+  <main id="main">
+    {% block main %}{% endblock %}
+  </main>
+  {% if shell %}
+  {% include "dock.html" %}
+  {% include "tabs.html" %}
+  <audio id="reply-audio" preload="none"></audio>
+  <script id="try-config" type="application/json">{{ config_json | safe }}</script>
+  {% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

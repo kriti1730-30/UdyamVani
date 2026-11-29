@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>{{ product }}</h1>
+<img class="hero" src="/pages-static/shop.svg" alt="" width="320" height="220">
+<p class="trust">{{ trust }}</p>
+{% if wa_url %}
+<a class="tap" href="{{ wa_url }}">
+  <span class="icon" aria-hidden="true">☎</span>
+  <span>{{ labels.whatsapp }}</span>
+</a>
+{{ wa_qr | safe }}
+{% else %}
+<p class="tap">
+  <span class="icon" aria-hidden="true">☎</span>
+  <span>{{ labels.whatsapp }}</span>
+</p>
+{% endif %}
+<a class="tap" href="/try">
+  <span class="icon" aria-hidden="true">◉</span>
+  <span>{{ labels.talk_here }}</span>
+</a>
+<a class="tap" href="{{ application_href }}">
+  <span class="icon" aria-hidden="true">☑</span>
+  <span>{{ labels.application }}</span>
+</a>
+{% endblock %}
+{% block scripts %}<script src="/pages-static/try.js"></script>{% endblock %}

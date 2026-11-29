@@ -1,37 +1,42 @@
 {% extends "base.html" %}
 {% block referrer %}<meta name="referrer" content="no-referrer">{% endblock %}
 {% block main %}
-<main>
-  <h1>{{ product }}</h1>
-  <p>{{ view.stage }}</p>
-  <div id="sheet" data-cache-key="{{ cache_key }}">
-    <p>{{ view.summary }}</p>
-    <ul>
-      {% for paper in view.papers %}
-      <li>{{ paper.name }} {{ paper.status }}</li>
-      {% endfor %}
-    </ul>
-    <ul>
-      {% for warning in view.warnings %}
-      <li>{{ warning.where }} {{ warning.why }} {{ warning.fix }}</li>
-      {% endfor %}
-    </ul>
-    {% if view.loan_url %}
-    <a class="tap" href="{{ view.loan_url }}">
-      <span class="icon" aria-hidden="true">→</span>
-      <span>{{ view.loan_url }}</span>
-    </a>
-    {% endif %}
-  </div>
-  <button class="tap" id="suno" type="button" data-clips="{% for part in view.spoken %}/s/{{ token }}/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
-    <span class="icon" aria-hidden="true">▶</span>
-    <span>{{ suno }}</span>
-  </button>
-  <audio id="suno-audio" preload="none"></audio>
-</main>
+<h1>{{ product }}</h1>
+{% if view.first_name %}<p class="name">{{ view.first_name }}</p>{% endif %}
+<p>{{ view.stage }}</p>
+<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="{{ view.stage_max }}" aria-valuenow="{{ view.stage_now }}" aria-label="{{ view.stage }}">
+  <span style="width: {{ view.stage_pct }}%"></span>
+</div>
+<div id="sheet" data-cache-key="{{ cache_key }}">
+  <p>{{ view.summary }}</p>
+  {% for group in view.groups %}
+  <h2>{{ group.label }}</h2>
+  <ul class="checklist">
+    {% for paper in group.papers %}
+    <li>{{ paper.name }}{% if paper.help %} — {{ paper.help }}{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+  <ul class="checklist">
+    {% for warning in view.warnings %}
+    <li>{{ warning.where }} {{ warning.why }} {{ warning.fix }}</li>
+    {% endfor %}
+  </ul>
+  {% if view.loan_url %}
+  <a class="tap" href="{{ view.loan_url }}">
+    <span class="icon" aria-hidden="true">→</span>
+    <span>{{ view.loan_url }}</span>
+  </a>
+  {% endif %}
+</div>
+<button class="tap" id="suno" type="button" data-clips="{% for part in view.spoken %}/s/{{ token }}/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
+  <span class="icon" aria-hidden="true">▶</span>
+  <span>{{ suno }}</span>
+</button>
 {% endblock %}
 {% block scripts %}
 <script src="/pages-static/suno.js"></script>
+<script src="/pages-static/try.js"></script>
 <script src="/pages-static/status-cache.js"></script>
 <script>
 if ("serviceWorker" in navigator) {

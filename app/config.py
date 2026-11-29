@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     whatsapp_business_account_id: str = ""
     whatsapp_app_secret: str = ""
     whatsapp_verify_token: str = ""
+    whatsapp_display_number: str = ""
     graph_api_version: str = "v27.0"
 
     # Channels: meta, sandbox, web

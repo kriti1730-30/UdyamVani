@@ -1,0 +1,47 @@
+<div class="dock">
+  <div id="mic-help" hidden>
+    <a id="open-chrome" class="tap" href="{{ wa_url or '/try' }}">
+      <span class="icon" aria-hidden="true">1</span>
+      <span id="mic-step-1">{{ mic_step1 }}</span>
+    </a>
+    <p class="tap">
+      <span class="icon" aria-hidden="true">2</span>
+      <span id="mic-step-2">{{ mic_step2 }}</span>
+    </p>
+  </div>
+  <p id="silent" hidden>{{ silent }}</p>
+  <div id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+    <span id="progress-bar"></span>
+  </div>
+  <p id="saved" hidden>
+    <span class="icon" aria-hidden="true">✓</span>
+    <span>{{ controls.saved }}</span>
+  </p>
+  <p id="timer" aria-live="polite">0:00</p>
+  <button class="tap" id="cancel" type="button" hidden>
+    <span class="icon" aria-hidden="true">✕</span>
+    <span>{{ controls.cancel }}</span>
+  </button>
+  <div class="dock-row">
+    <label class="tap side" id="photo-label">
+      <span class="icon" aria-hidden="true">▣</span>
+      <span>{{ controls.photo }}</span>
+      <input id="photo" type="file" accept="image/*,.heic,.heif,application/pdf">
+    </label>
+    <button class="mic" id="record" type="button" aria-labelledby="record-label">
+      <span class="orb" id="orb" aria-hidden="true"></span>
+    </button>
+    <button class="tap side" id="type" type="button">
+      <span class="icon" aria-hidden="true">⌨</span>
+      <span>{{ controls.type }}</span>
+    </button>
+  </div>
+  <p id="record-label" data-start="{{ controls.record }}" data-stop="{{ controls.stop }}">{{ controls.record }}</p>
+  <form class="composer" id="composer" method="post" action="/try/send">
+    <input class="tap" name="text" type="text" autocomplete="off">
+    <button class="tap" type="submit">
+      <span class="icon" aria-hidden="true">➤</span>
+      <span>{{ controls.send }}</span>
+    </button>
+  </form>
+</div>

@@ -1,0 +1,14 @@
+<nav class="tabs">
+  <a href="/" {% if tab == "home" %}aria-current="page"{% endif %} data-tab="home">
+    <span class="icon" aria-hidden="true">⌂</span>
+    <span>{{ labels.home }}</span>
+  </a>
+  <a href="/try" {% if tab == "talk" %}aria-current="page"{% endif %} data-tab="talk">
+    <span class="icon" aria-hidden="true">◉</span>
+    <span>{{ labels.talk }}</span>
+  </a>
+  <a href="{{ application_href }}" {% if tab == "application" %}aria-current="page"{% endif %} data-tab="application">
+    <span class="icon" aria-hidden="true">☑</span>
+    <span>{{ labels.application }}</span>
+  </a>
+</nav>

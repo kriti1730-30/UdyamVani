@@ -25,12 +25,16 @@ from app.models import (
 )
 from app.pages.data import (
     DONE_STATUSES,
+    HELP_STATUSES,
     SKIPPED_STATUSES,
+    STAGE_ORDER,
     catalogue_documents,
     handoff_levels,
     loan_page,
     pick,
     provenance_catalogue,
+    safe_text,
+    site_label,
     text as message_text,
     warning_entry,
 )
@@ -45,6 +49,7 @@ class Person:
     stage: str
     deleted_at: datetime | None
     status_token: str
+    first_name: str | None
 
 
 def _person(user: User) -> Person:
@@ -54,6 +59,7 @@ def _person(user: User) -> Person:
         stage=user.stage,
         deleted_at=user.deleted_at,
         status_token=user.status_token,
+        first_name=user.first_name,
     )
 
 
@@ -172,26 +178,39 @@ def profile_route(user_id: int) -> str | None:
         return None if profile is None else profile.route
 
 
+def _bucket(status: str) -> str:
+    if status in DONE_STATUSES:
+        return "done"
+    if status in SKIPPED_STATUSES:
+        return "not_needed"
+    if status in HELP_STATUSES:
+        return "help"
+    return "pending"
+
+
 def status_view(user: User, lang: str) -> dict[str, Any]:
-    """PII-free status: no name, no PAN, no extracted fields, no file path."""
+    """Checklist for his own link. First name only: no PAN, no extracted fields, no file path."""
     stored = {row["code"]: row for row in document_rows(user.id)}
     papers = []
     done = 0
     pending_name = None
+    grouped: dict[str, list[dict[str, Any]]] = {"done": [], "pending": [], "not_needed": [], "help": []}
     for item in catalogue_documents():
         row = stored.get(item["code"])
         status = row["status"] if row else "pending"
+        bucket = _bucket(status)
         if status in DONE_STATUSES:
             done += 1
-        if pending_name is None and status not in DONE_STATUSES | SKIPPED_STATUSES:
-            pending_name = item["name"]
-        papers.append(
-            {
-                "code": item["code"],
-                "name": pick(item["name"], lang),
-                "status": status,
-            }
-        )
+        name = pick(item["name"], lang)
+        if pending_name is None and bucket == "pending":
+            pending_name = name
+        help_text = ""
+        if bucket == "help":
+            dont = item.get("dont_have") if isinstance(item.get("dont_have"), dict) else {}
+            help_text = safe_text(str(dont.get("message") or ""), lang)
+        paper = {"code": item["code"], "name": name, "status": status, "bucket": bucket, "help": help_text}
+        papers.append(paper)
+        grouped[bucket].append(paper)
     warnings = []
     for warning in open_warnings(user.id):
         entry = warning_entry(warning["code"])
@@ -216,19 +235,33 @@ def status_view(user: User, lang: str) -> dict[str, Any]:
             next=pending_name,
             warnings_count=len(warnings),
         )
-    spoken = [summary]
-    for paper in papers:
-        spoken.append(f"{paper['name']} {paper['status']}")
+    spoken = [user.first_name or "", summary]
+    groups = []
+    for key in ("done", "pending", "not_needed", "help"):
+        if not grouped[key]:
+            continue
+        label = site_label(key, lang)
+        groups.append({"key": key, "label": label, "papers": grouped[key]})
+        for paper in grouped[key]:
+            spoken.append(f"{paper['name']} {label}")
+            if paper["help"]:
+                spoken.append(paper["help"])
     for warning in warnings:
         spoken.append(warning["why"])
         spoken.append(warning["fix"])
+    stage_now = STAGE_ORDER.index(user.stage) + 1 if user.stage in STAGE_ORDER else 0
     return {
         "stage": user.stage,
+        "stage_now": stage_now,
+        "stage_max": len(STAGE_ORDER),
+        "stage_pct": round(100 * stage_now / len(STAGE_ORDER)),
+        "first_name": user.first_name or "",
         "summary": summary,
         "papers": papers,
+        "groups": groups,
         "warnings": warnings,
         "loan_url": loan_page(user.stage, profile_route(user.id)),
-        "spoken": [part for part in spoken if part.strip()],
+        "spoken": [part for part in spoken if part and str(part).strip()],
     }
 
 

@@ -1,10 +1,12 @@
 (function () {
+  document.documentElement.classList.add("js");
   var configNode = document.getElementById("try-config");
   if (!configNode) return;
   var config = JSON.parse(configNode.textContent);
   var recordButton = document.getElementById("record");
   var recordLabel = document.getElementById("record-label");
   var cancelButton = document.getElementById("cancel");
+  var typeButton = document.getElementById("type");
   var timer = document.getElementById("timer");
   var silent = document.getElementById("silent");
   var saved = document.getElementById("saved");
@@ -53,9 +55,18 @@
     (live ? live.getTracks() : []).forEach(function (track) { track.stop(); });
   }
 
+  function setOrb(state) {
+    var orb = document.getElementById("orb");
+    if (!orb) return;
+    orb.classList.toggle("is-recording", state === "recording");
+    orb.classList.toggle("is-playing", state === "playing");
+  }
+
   function setRecording(on) {
     recordLabel.textContent = on ? recordLabel.getAttribute("data-stop") : recordLabel.getAttribute("data-start");
     cancelButton.hidden = !on;
+    if (on) setOrb("recording");
+    else if (!audio || audio.paused) setOrb("");
   }
 
   function tick() {
@@ -70,7 +81,6 @@
       return;
     }
     cancelled = false;
-    var live;
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("mic");
     } catch (error) {
@@ -78,14 +88,13 @@
       return;
     }
     navigator.mediaDevices.getUserMedia({audio: true}).then(function (opened) {
-      live = opened;
       var mime = pickMime();
       if (mime === null) {
-        stopStream(live);
+        stopStream(opened);
         showMicHelp();
         return;
       }
-      stream = live;
+      stream = opened;
       pieces = [];
       recorder = new MediaRecorder(stream, {mimeType: mime});
       recorder.ondataavailable = function (event) { if (event.data && event.data.size) pieces.push(event.data); };
@@ -131,20 +140,80 @@
     progressBar.style.width = percent + "%";
   }
 
+  function idsOf(message) {
+    return [message.id].concat(message.parts || []);
+  }
+
+  function hasStatus(messages) {
+    return (messages || []).some(function (message) { return idsOf(message).indexOf("status") >= 0; });
+  }
+
+  function replays(messages) {
+    return (messages || []).map(function (message) { return message.replay; }).filter(Boolean);
+  }
+
+  function replaceMain(html) {
+    var doc = new DOMParser().parseFromString(html, "text/html");
+    var next = doc.querySelector("main");
+    var current = document.querySelector("main");
+    if (next && current) current.replaceWith(document.importNode(next, true));
+  }
+
+  function setTab(name) {
+    var links = document.querySelectorAll(".tabs a");
+    for (var i = 0; i < links.length; i += 1) {
+      if (links[i].getAttribute("data-tab") === name) links[i].setAttribute("aria-current", "page");
+      else links[i].removeAttribute("aria-current");
+    }
+  }
+
+  function showTalk() {
+    return fetch("/try", {credentials: "same-origin"}).then(function (response) { return response.text(); }).then(function (html) {
+      replaceMain(html);
+      if (location.pathname !== "/try") history.pushState({}, "", "/try");
+      setTab("talk");
+    });
+  }
+
+  function showApplication(url) {
+    return fetch(url, {credentials: "same-origin"}).then(function (response) { return response.text(); }).then(function (html) {
+      replaceMain(html);
+      history.pushState({}, "", url);
+      setTab("application");
+      var link = document.querySelector("[data-tab=application]");
+      if (link) link.href = url;
+    });
+  }
+
+  function afterTurn(payload) {
+    if (!payload || payload.saved === false) return;
+    var messages = payload.messages || [];
+    var urls = hasStatus(messages)
+      ? messages.filter(function (message) { return idsOf(message).indexOf("status") >= 0; }).map(function (message) { return message.replay; }).filter(Boolean)
+      : replays(messages);
+    var next = hasStatus(messages) && payload.application ? showApplication(payload.application) : showTalk();
+    next.then(function () { chain(urls); });
+  }
+
   function showSaved(payload) {
     if (!payload || payload.saved !== true) return;
     saved.hidden = false;
     progress.hidden = true;
-    chain((payload.messages || []).map(function (message) { return message.replay; }).filter(Boolean));
+    afterTurn(payload);
   }
 
   function chain(urls) {
     var index = 0;
+    setOrb(urls.length ? "playing" : "");
     var next = function () {
-      if (index >= urls.length) return;
+      if (index >= urls.length) {
+        setOrb("");
+        return;
+      }
       audio.src = urls[index];
       index += 1;
-      audio.play();
+      var playing = audio.play();
+      if (playing && playing.catch) playing.catch(function () { setOrb(""); });
     };
     audio.onended = next;
     next();
@@ -165,6 +234,10 @@
       body.set("filename", filename);
       body.set("chunk", piece, filename);
       return fetch("/try/upload", {method: "POST", body: body, credentials: "same-origin"}).then(function (response) {
+        if (response.status === 400) {
+          location.href = "/try";
+          throw new Error("language");
+        }
         if (!response.ok) throw new Error("upload");
         return response.json();
       });
@@ -251,6 +324,11 @@
 
   recordButton.addEventListener("click", toggleRecord);
   cancelButton.addEventListener("click", cancelRecording);
+  typeButton.addEventListener("click", function () {
+    var composer = document.getElementById("composer");
+    composer.classList.toggle("is-open");
+    if (composer.classList.contains("is-open")) composer.querySelector("input").focus();
+  });
   photo.addEventListener("change", function () {
     var file = photo.files && photo.files[0];
     photo.value = "";
@@ -259,11 +337,32 @@
       return uploadBlob(prepared.blob, prepared.mime, prepared.name);
     }).then(showSaved);
   });
-  document.querySelectorAll(".replay").forEach(function (button) {
-    button.addEventListener("click", function () {
-      audio.onended = null;
-      audio.src = button.getAttribute("data-replay");
-      audio.play();
-    });
+  document.addEventListener("click", function (event) {
+    var node = event.target;
+    while (node && node !== document) {
+      if (node.getAttribute && node.getAttribute("data-replay")) {
+        chain([node.getAttribute("data-replay")]);
+        return;
+      }
+      node = node.parentNode;
+    }
+  });
+  document.addEventListener("submit", function (event) {
+    var form = event.target;
+    if (!form || !form.action || form.getAttribute("action").indexOf("/try/") !== 0) return;
+    event.preventDefault();
+    var submitter = event.submitter;
+    if (submitter && submitter.classList) submitter.classList.add("is-on");
+    var body = new FormData(form);
+    if (submitter && submitter.name) body.set(submitter.name, submitter.value);
+    fetch(form.getAttribute("action"), {
+      method: "POST",
+      body: body,
+      credentials: "same-origin",
+      headers: {"X-UdyamVani": "1"}
+    }).then(function (response) {
+      if (!response.ok) throw new Error("send");
+      return response.json();
+    }).then(afterTurn).catch(function () { form.submit(); });
   });
 })();

@@ -22,6 +22,7 @@ CONTROL_MESSAGES = {
     "photo": "try_photo_button",
     "send": "try_send_button",
     "saved": "try_saved_badge",
+    "type": "try_type_button",
 }
 
 # Cheap-phone spec words. Not translations, and not new sentences.
@@ -32,11 +33,38 @@ SPEC_CONTROLS = {
     "photo": "Photo",
     "send": "Send",
     "saved": "saved",
+    "type": "Type",
+}
+
+# Chrome the catalogue does not name yet. The words are the ones in the page brief.
+SITE_MESSAGES = {
+    "home": "site_tab_home",
+    "talk": "site_tab_talk",
+    "application": "site_tab_application",
+    "whatsapp": "site_action_whatsapp",
+    "talk_here": "site_action_talk",
+    "done": "site_checklist_done",
+    "pending": "site_checklist_pending",
+    "not_needed": "site_checklist_not_needed",
+    "help": "site_checklist_help",
+}
+SITE_WORDS = {
+    "home": "Home",
+    "talk": "Talk",
+    "application": "My application",
+    "whatsapp": "Start on WhatsApp",
+    "talk_here": "Talk here",
+    "done": "done",
+    "pending": "pending",
+    "not_needed": "not needed",
+    "help": "help path",
 }
 
 PAPER_MESSAGE = re.compile(r"^(d\d+|l1_|bt_|bank_set)")
 DONE_STATUSES = frozenset({"received", "verified", "demo"})
 SKIPPED_STATUSES = frozenset({"not_applicable"})
+HELP_STATUSES = frozenset({"dont_have", "help_in_progress"})
+STAGE_ORDER = ("S0", "S1", "S2", "S3", "S4", "S5", "S6", "S7")
 
 
 def ui() -> dict[str, Any]:
@@ -55,12 +83,46 @@ def text(message_id: str, lang: str, **values: Any) -> str:
     return get_content().text(message_id, lang, **values)
 
 
+def safe_text(message_id: str, lang: str) -> str:
+    """Catalogue text, or empty when the id is missing or still has an unfilled placeholder."""
+    if not message_id or not get_content().has_message(message_id):
+        return ""
+    try:
+        return get_content().text(message_id, lang)
+    except KeyError:
+        return ""
+
+
 def control_label(key: str, lang: str) -> str:
     """The catalogue string when it exists, otherwise the spec's English word."""
     message_id = CONTROL_MESSAGES[key]
     if get_content().has_message(message_id):
         return get_content().text(message_id, lang)
     return SPEC_CONTROLS[key]
+
+
+def site_label(key: str, lang: str) -> str:
+    """A tab, action, or checklist word from the catalogue, or the brief's English word."""
+    message_id = SITE_MESSAGES[key]
+    if get_content().has_message(message_id):
+        return get_content().text(message_id, lang)
+    return SITE_WORDS[key]
+
+
+def whatsapp_number() -> str:
+    """Digits for wa.me. The display number in .env, otherwise the sandbox from-number."""
+    from app.config import get_settings
+
+    settings = get_settings()
+    raw = settings.whatsapp_display_number or settings.sandbox_from_number
+    return "".join(ch for ch in raw if ch.isdigit())
+
+
+def is_status_reply(message: dict[str, Any]) -> bool:
+    """True when this returned bubble is the status message. Reads ids only."""
+    ids = [message.get("id")]
+    ids.extend(message.get("parts") or [])
+    return "status" in ids
 
 
 def language_choices() -> list[dict[str, str]]:

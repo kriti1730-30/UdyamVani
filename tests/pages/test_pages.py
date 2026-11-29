@@ -31,7 +31,8 @@ def test_try_starts_on_the_language_picker(client):
     greeting = get_content().text("greeting", "ta")
     assert trust in body
     assert greeting in body
-    assert 'id="record"' not in body
+    assert 'id="record"' in body
+    assert get_content().text("web_demo_banner", "en") not in body
     ui = get_content().rules["ui"]
     assert f"--tap: {ui['min_tap_target_px']}px" in body
     assert f"--body-px: {ui['min_body_font_px']}" in body
@@ -173,11 +174,13 @@ def test_status_page_has_suno_and_no_pii(client):
     page = client.get(f"/s/{token}")
     assert page.status_code == 200
     body = page.text
-    assert "SecretName" not in body
+    assert "SecretName" in body
     assert "SECRET-PAN-VALUE" not in body
     assert "secret-file-path-value" not in body
     assert get_content().text("suno_button_label", "en") in body
-    assert 'id="suno-audio"' in body
+    assert 'id="reply-audio"' in body
+    assert "done" in body
+    assert "pending" in body
     assert "autoplay" not in body
     assert "No ITR, and banks ask for ITRs" in body
     assert "L3" not in body
@@ -298,6 +301,44 @@ def test_privacy_page_uses_only_catalogue_lines(client):
     assert "Privacy policy" not in page.text
     assert "autoplay" not in page.text
     assert client.get("/privacy/speak/0").content.startswith(b"RIFF")
+
+
+def test_home_shows_the_trust_line_and_three_actions(client, monkeypatch):
+    monkeypatch.setenv("WHATSAPP_DISPLAY_NUMBER", "+1 555 000 0000")
+    config.get_settings.cache_clear()
+    page = client.get("/")
+    assert page.status_code == 200
+    body = page.text
+    assert get_content().text("trust_line", "hi") in body
+    assert "Start on WhatsApp" in body
+    assert "Talk here" in body
+    assert "My application" in body
+    assert "https://wa.me/15550000000" in body
+    assert 'class="qr"' in body
+    assert "openai" not in body.lower()
+    assert 'name="phone"' not in body
+    assert 'name="pan"' not in body
+    gate = client.get("/me")
+    assert gate.status_code == 200
+    assert 'name="phone"' not in gate.text
+    assert "SECRET" not in gate.text
+
+
+def test_a_tap_returns_message_ids_without_a_new_route(client):
+    _choose(client, "en")
+    turned = client.post("/try/send", data={"text": "hello"}, headers={"x-udyamvani": "1"})
+    assert turned.status_code == 200
+    body = turned.json()
+    assert body["messages"][0]["id"] == "greeting"
+    assert body["application"].startswith("/s/")
+    assert data_is_status({"id": "ask", "parts": ["status", "consent_ask"]})
+    assert not data_is_status({"id": "greeting", "parts": ["greeting"]})
+
+
+def data_is_status(message):
+    from app.pages.data import is_status_reply
+
+    return is_status_reply(message)
 
 
 def test_service_worker_and_dockerfile():
