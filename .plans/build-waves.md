@@ -91,6 +91,13 @@ The contract migration is in `app/contracts/migrate.py`. Adapter outcomes use `a
 - CI gate asserting `trust_line` invariant across `entry_path × 6 languages` and WhatsApp Unicode code-point limits + staging send check.
 - Demo assets: `wa.me` link + QR on slide 1, backup recording of real WhatsApp + `/try`, judge test script.
 
+### Lane L: Languages (`data/*.json` text)
+- Owns all 6-language text in `data/*.json`, including WhatsApp template text. Must pass Lane A's code-point and label-limit check.
+
+### Shared ownership
+- Template text: Lane L. Template sending and registration code: Lane 0. Code-point and label-limit CI code: Lane A.
+- The turnover check stays in `app/contracts/turnover.py`. Lane C may move it into `app/checks/` with its tests.
+
 ---
 
 ## Merging a Lane
