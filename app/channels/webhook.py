@@ -51,7 +51,9 @@ def verify(
 ) -> str:
     expected = get_settings().whatsapp_verify_token
     if mode == "subscribe" and expected and hmac.compare_digest(token, expected):
+        log.info("webhook verified by Meta")
         return challenge
+    log.warning("webhook verification refused (mode %r, token %s)", mode, "missing" if not token else "wrong")
     raise HTTPException(status_code=403, detail="verification failed")
 
 
@@ -66,6 +68,7 @@ def signature_ok(body: bytes, header: str | None, secret: str) -> bool:
 async def receive(request: Request, background: BackgroundTasks) -> dict[str, str]:
     body = await request.body()
     if not signature_ok(body, request.headers.get("x-hub-signature-256"), get_settings().whatsapp_app_secret):
+        log.warning("webhook refused: X-Hub-Signature-256 missing or not made with WHATSAPP_APP_SECRET")
         raise HTTPException(status_code=403, detail="bad signature")
     try:
         payload = json.loads(body)
@@ -83,6 +86,7 @@ async def receive(request: Request, background: BackgroundTasks) -> dict[str, st
     fresh = []
     for inbound in sorted(channel.parse(payload), key=lambda m: m.timestamp or 0):
         if store.claim(inbound):
+            log.info("received %s %s", inbound.type, inbound.message_id)
             fresh.append(inbound)
         else:
             log.info("duplicate webhook for %s ignored", inbound.message_id)
@@ -109,6 +113,7 @@ def process_one(channel: Channel, inbound: InboundMessage) -> None:
         if mark_read and inbound.message_id:
             mark_read(inbound.message_id)
         replies = engine.handle(inbound)
+        log.info("replying to %s with %s", inbound.message_id, [reply.id for reply in replies])
         deliver(channel, inbound.user_key, replies)
         store.update(inbound.message_id, status="processed")
     except Exception as exc:  # noqa: BLE001 - log the class or Meta code only, never content
