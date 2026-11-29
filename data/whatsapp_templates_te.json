@@ -1,0 +1,85 @@
+{
+  "language": "te",
+  "templates": [
+    {
+      "name": "monthly_loan_update",
+      "category": "UTILITY",
+      "body": "నమస్కారం {{1}}, మీ రుణం గురించి ఈ నెల సమాచారం సిద్ధంగా ఉంది. వినడానికి ‘వినండి’ నొక్కండి.",
+      "example": [
+        "తాతయ్య"
+      ],
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "వినండి"
+        }
+      ],
+      "on_tap": "send monthly_update (voice + buttons)"
+    },
+    {
+      "name": "stage_change",
+      "category": "UTILITY",
+      "body": "{{1}}, మీరు తర్వాతి దశకు చేరుకున్నారు: {{2}}. వివరాలకు ‘వినండి’ నొక్కండి.",
+      "example": [
+        "తాతయ్య",
+        "ITR దాఖలు చేయడం"
+      ],
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "వినండి"
+        }
+      ],
+      "on_tap": "send stage_change + the next step's messages"
+    },
+    {
+      "name": "deadline_alert",
+      "category": "UTILITY",
+      "body": "{{1}}, ఒక ముఖ్యమైన తేదీ గుర్తుంచుకోండి: {{2}} లోపు {{3}}. వివరాలకు ‘వినండి’ నొక్కండి.",
+      "example": [
+        "తాతయ్య",
+        "డిసెంబర్ 31",
+        "గత ఏడాది ITR దాఖలు చేయాలి"
+      ],
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "వినండి"
+        }
+      ],
+      "on_tap": "send the matching reminder (itr_deadline_reminder / itr_everify_reminder / itr_consent_reminder)"
+    },
+    {
+      "name": "wait_countdown",
+      "category": "UTILITY",
+      "body": "{{1}}, బ్యాంకు లావాదేవీల రికార్డు మెరుగుపడటానికి ఇంకా {{2}} నెలలు ఉన్నాయి. ఈ రోజు సమాచారం కోసం ‘వినండి’ నొక్కండి.",
+      "example": [
+        "తాతయ్య",
+        "4"
+      ],
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "వినండి"
+        }
+      ],
+      "on_tap": "send wait_countdown and bank_share_monthly"
+    },
+    {
+      "name": "pending_document",
+      "category": "UTILITY",
+      "body": "{{1}}, మీరు తర్వాత పంపాల్సిన పత్రం ఇంకా రావాలి: {{2}}. అది ఎలా పొందాలో తెలుసుకోవడానికి ‘వినండి’ నొక్కండి.",
+      "example": [
+        "తాతయ్య",
+        "ఫారం 26AS"
+      ],
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "వినండి"
+        }
+      ],
+      "on_tap": "resend the pending document's ask + how"
+    }
+  ]
+}

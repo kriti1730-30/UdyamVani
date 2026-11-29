@@ -1,0 +1,85 @@
+{
+  "language": "mr",
+  "templates": [
+    {
+      "name": "monthly_loan_update",
+      "category": "UTILITY",
+      "body": "नमस्कार {{1}}, तुमच्या कर्जाची या महिन्याची माहिती तयार आहे. ऐकण्यासाठी 'ऐका' दाबा.",
+      "example": [
+        "आजोबा"
+      ],
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "ऐका"
+        }
+      ],
+      "on_tap": "send monthly_update (voice + buttons)"
+    },
+    {
+      "name": "stage_change",
+      "category": "UTILITY",
+      "body": "{{1}}, तुम्ही पुढच्या टप्प्यावर पोहोचला आहात: {{2}}. तपशील ऐकण्यासाठी 'ऐका' दाबा.",
+      "example": [
+        "आजोबा",
+        "ITR भरणे"
+      ],
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "ऐका"
+        }
+      ],
+      "on_tap": "send stage_change + the next step's messages"
+    },
+    {
+      "name": "deadline_alert",
+      "category": "UTILITY",
+      "body": "{{1}}, एक महत्त्वाची तारीख लक्षात ठेवा: {{2}} पर्यंत {{3}}. तपशील ऐकण्यासाठी 'ऐका' दाबा.",
+      "example": [
+        "आजोबा",
+        "31 डिसेंबर",
+        "गेल्या वर्षाचा ITR भरायचा आहे"
+      ],
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "ऐका"
+        }
+      ],
+      "on_tap": "send the matching reminder (itr_deadline_reminder / itr_everify_reminder / itr_consent_reminder)"
+    },
+    {
+      "name": "wait_countdown",
+      "category": "UTILITY",
+      "body": "{{1}}, बँकेतला व्यवहाराचा रेकॉर्ड चांगला होण्यासाठी आणखी {{2}} महिने बाकी आहेत. आजची माहिती ऐकण्यासाठी 'ऐका' दाबा.",
+      "example": [
+        "आजोबा",
+        "4"
+      ],
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "ऐका"
+        }
+      ],
+      "on_tap": "send wait_countdown and bank_share_monthly"
+    },
+    {
+      "name": "pending_document",
+      "category": "UTILITY",
+      "body": "{{1}}, तुमचा पुढचा कागद अजून द्यायचा आहे: {{2}}. तो कसा मिळवायचा हे ऐकण्यासाठी 'ऐका' दाबा.",
+      "example": [
+        "आजोबा",
+        "फॉर्म 26AS"
+      ],
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "ऐका"
+        }
+      ],
+      "on_tap": "resend the pending document's ask + how"
+    }
+  ]
+}
