@@ -150,7 +150,10 @@
     "itr_acknowledgement": "pan_lowercase + DDMMYYYY (individual); entity: confirm on first use",
     "ais_tis": "pan_lowercase + DDMMYYYY",
     "form_26as": "DDMMYYYY",
-    "bank_formats": {"sbi_emailed_statement": "last 5 digits of mobile + DDMMYY of birth"},
+    "bank_formats": {
+      "sbi_emailed_statement": {"bank": "SBI", "format": "last 5 digits of registered mobile + date of birth DDMMYY", "source": "Third-party guides; no official SBI page found: https://cleartax.in/s/sbi-statement-password, https://www.wps.com/blog/how-to-open-sbi-bank-statement-pdf-password/"},
+      "sbi_yono_statement": {"bank": "SBI", "format": "date of birth DDMM + \"@\" + last 4 digits of registered mobile", "source": "Third-party guide; no official SBI page found: https://cleartax.in/s/sbi-statement-password"}
+    },
     "bank_statement": "With consent, try a known format for this issuer and product. Otherwise use the encrypted WhatsApp Flow; intercept unsolicited chat passwords before logging, use once in memory and ask the sender to delete them.",
     "how_to_use": "Use only a file-opening password in memory. Never request or retain bank or tax-portal credentials."
   },
@@ -166,7 +169,18 @@
     "gst_bank_table_3_1_include": ["a", "b", "c", "e"],
     "gst_bank_basis": "taxable value plus tax; use CMP-08 turnover for composition",
     "gst_itr_basis": "full-FY taxable value excluding GST",
-    "bank_net_credit_exclusions": ["own_account_transfer", "fd_mod_sweep", "fd_reverse_sweep", "fd_closure", "fd_interest", "loan_disbursal", "refund", "reversal_paired_to_original", "cheque_return", "capital_introduced"],
+    "bank_net_credit_exclusions": {
+      "own_account_transfer": {"patterns": ["\\b(SELF|OWN[\\s/-]+A/?C)\\b"]},
+      "fd_mod_sweep": {"patterns": ["\\b(SWEEP|MOD|TO[\\s/-]+FD|FD[\\s/-]+BOOK\\w*|TD[\\s/-]+BOOK\\w*)\\b"]},
+      "fd_reverse_sweep": {"patterns": ["\\b(REV\\w*[\\s/-]*SWEEP|SWEEP[\\s/-]*(IN|REV\\w*|BACK)|MOD[\\s/-]*(BREAK|REDEMP\\w*|CLOS\\w*|REV\\w*)|AUTO[\\s/-]*SWEEP)\\b"]},
+      "fd_closure": {"patterns": ["\\b(FD|TD|TERM DEP\\w*)\\b.*\\b(CLOS\\w*|PREMAT\\w*|MATUR\\w*|PRE[\\s-]?CLOS\\w*)\\b"]},
+      "fd_interest": {"patterns": ["\\b(FD|TD|MOD|TERM DEP\\w*)[\\s/-]*INT\\b", "\\bINT\\w*[\\s/-]+(ON[\\s/-]+)?(FD|TD|MOD)\\b"]},
+      "loan_disbursal": {"patterns": ["\\b(LOAN[\\s/-]*DISB\\w*|DISBURSE\\w*|DISB)\\b"]},
+      "refund": {"patterns": ["\\bREFUND\\b"]},
+      "reversal_paired_to_original": {"patterns": ["\\b(REV|REVERSAL|RVSL|REVERSED)\\b"]},
+      "cheque_return": {"patterns": ["\\b(CHQ|CHEQUE|CLG)\\b.*\\b(RET\\w*|RTN)\\b", "\\b(RET\\w*|RTN)\\b.*\\b(CHQ|CHEQUE)\\b"]},
+      "capital_introduced": {"patterns": []}
+    },
     "bank_windows": {"current": "last full months of D4, only fully enclosed due GST periods; compare only the bank credits from those same periods", "financial_year": "full financial year bank statement collected at S5"},
     "cc_od_day_end": {"basis": "continuous outstanding above the lower of sanctioned limit and drawing power", "sma1": "over sma1_days through sma2_days: warn", "sma2": "over sma2_days through out_of_order_days: block", "beyond_out_of_order_days": "out of order / NPA: block", "out_of_order": "RBI defines continuous excess for 90 days as out of order. Evaluate independently at day-end, also checking no credits or credits below interest in the previous 90 days.", "sources": [{"title": "Master Circular - Prudential norms on Income Recognition, Asset Classification and Provisioning pertaining to Advances", "ref": "RBI/2024-25/12 (DOR.STR.REC.8/21.04.048/2024-25)", "date": "2024-04-02", "para": "2.2 Out of Order status"}, {"title": "Prudential norms on Income Recognition, Asset Classification and Provisioning pertaining to Advances - Clarifications", "ref": "RBI/2021-2022/125 (DOR.STR.REC.68/21.04.048/2021-22)", "date": "2021-11-12", "use": "SMA-1/SMA-2 table and day-end classification", "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12194&Mode=0"}]},
     "turnover_product": {"classification": "product rule", "gst_tax_gap_floor": 1000, "gst_tax_gap_percent": 2, "nil_gst_sales_min": 50000, "percentage_difference_min": 25000, "gst_tax_basis": "FY outward IGST + CGST + SGST/UTGST + cess from GSTR-3B 3.1, excluding inward reverse charge", "tax_gap_message": "ITR turnover seems to include GST", "precedence": ["unregistered: skip all GST comparisons", "filed nil returns: warn if established net credits or ITR turnover reaches nil_gst_sales_min", "missing or zero ITR: skip GST vs ITR", "zero bank credits: skip bank vs GST", "both zero: no comparison flag", "apply inclusive tax-gap allowance before directional FY comparison", "percentage flags require absolute difference at least percentage_difference_min"], "nil_gst_reason": "nil_gst_returns_with_sales"},

@@ -1,0 +1,211 @@
+{
+ "_about": "SIMULATED test fixture. CC/OD persona: tailor's cash-credit account in Dr balance with monthly interest and regular credits.",
+ "account_id": "SIM-CC-0001",
+ "account_type": "cash_credit",
+ "sanctioned_limit": "2,00,000.00",
+ "drawing_power": "2,00,000.00",
+ "opening": "1,50,000.00 Dr",
+ "closing": "158,700.00 Dr",
+ "period_from": "2026-05-01",
+ "period_to": "2026-10-31",
+ "rows": [
+  {
+   "date": "2026-05-03",
+   "narration": "NEFT/CUST ORDER 0",
+   "amount": "45,000.00",
+   "balance": "105,000.00 Dr",
+   "ref": "NCC0A"
+  },
+  {
+   "date": "2026-05-12",
+   "narration": "CHQ PAID SUPPLIER 0",
+   "amount": "40,000.00",
+   "balance": "145,000.00 Dr",
+   "ref": "CQ0"
+  },
+  {
+   "date": "2026-05-20",
+   "narration": "UPI/CUSTOMERS 0",
+   "amount": "20,000.00",
+   "balance": "125,000.00 Dr",
+   "ref": "UCC0"
+  },
+  {
+   "date": "2026-05-25",
+   "narration": "CASH WDL SELF",
+   "amount": "25,000.00",
+   "balance": "150,000.00 Dr"
+  },
+  {
+   "date": "2026-05-28",
+   "narration": "INT CHG CC A/C",
+   "amount": "1,450.00",
+   "balance": "151,450.00 Dr"
+  },
+  {
+   "date": "2026-06-03",
+   "narration": "NEFT/CUST ORDER 1",
+   "amount": "45,000.00",
+   "balance": "106,450.00 Dr",
+   "ref": "NCC1A"
+  },
+  {
+   "date": "2026-06-12",
+   "narration": "CHQ PAID SUPPLIER 1",
+   "amount": "40,000.00",
+   "balance": "146,450.00 Dr",
+   "ref": "CQ1"
+  },
+  {
+   "date": "2026-06-20",
+   "narration": "UPI/CUSTOMERS 1",
+   "amount": "20,000.00",
+   "balance": "126,450.00 Dr",
+   "ref": "UCC1"
+  },
+  {
+   "date": "2026-06-25",
+   "narration": "CASH WDL SELF",
+   "amount": "25,000.00",
+   "balance": "151,450.00 Dr"
+  },
+  {
+   "date": "2026-06-28",
+   "narration": "INT CHG CC A/C",
+   "amount": "1,450.00",
+   "balance": "152,900.00 Dr"
+  },
+  {
+   "date": "2026-07-03",
+   "narration": "NEFT/CUST ORDER 2",
+   "amount": "45,000.00",
+   "balance": "107,900.00 Dr",
+   "ref": "NCC2A"
+  },
+  {
+   "date": "2026-07-12",
+   "narration": "CHQ PAID SUPPLIER 2",
+   "amount": "40,000.00",
+   "balance": "147,900.00 Dr",
+   "ref": "CQ2"
+  },
+  {
+   "date": "2026-07-20",
+   "narration": "UPI/CUSTOMERS 2",
+   "amount": "20,000.00",
+   "balance": "127,900.00 Dr",
+   "ref": "UCC2"
+  },
+  {
+   "date": "2026-07-25",
+   "narration": "CASH WDL SELF",
+   "amount": "25,000.00",
+   "balance": "152,900.00 Dr"
+  },
+  {
+   "date": "2026-07-28",
+   "narration": "INT CHG CC A/C",
+   "amount": "1,450.00",
+   "balance": "154,350.00 Dr"
+  },
+  {
+   "date": "2026-08-03",
+   "narration": "NEFT/CUST ORDER 3",
+   "amount": "45,000.00",
+   "balance": "109,350.00 Dr",
+   "ref": "NCC3A"
+  },
+  {
+   "date": "2026-08-12",
+   "narration": "CHQ PAID SUPPLIER 3",
+   "amount": "40,000.00",
+   "balance": "149,350.00 Dr",
+   "ref": "CQ3"
+  },
+  {
+   "date": "2026-08-20",
+   "narration": "UPI/CUSTOMERS 3",
+   "amount": "20,000.00",
+   "balance": "129,350.00 Dr",
+   "ref": "UCC3"
+  },
+  {
+   "date": "2026-08-25",
+   "narration": "CASH WDL SELF",
+   "amount": "25,000.00",
+   "balance": "154,350.00 Dr"
+  },
+  {
+   "date": "2026-08-28",
+   "narration": "INT CHG CC A/C",
+   "amount": "1,450.00",
+   "balance": "155,800.00 Dr"
+  },
+  {
+   "date": "2026-09-03",
+   "narration": "NEFT/CUST ORDER 4",
+   "amount": "45,000.00",
+   "balance": "110,800.00 Dr",
+   "ref": "NCC4A"
+  },
+  {
+   "date": "2026-09-12",
+   "narration": "CHQ PAID SUPPLIER 4",
+   "amount": "40,000.00",
+   "balance": "150,800.00 Dr",
+   "ref": "CQ4"
+  },
+  {
+   "date": "2026-09-20",
+   "narration": "UPI/CUSTOMERS 4",
+   "amount": "20,000.00",
+   "balance": "130,800.00 Dr",
+   "ref": "UCC4"
+  },
+  {
+   "date": "2026-09-25",
+   "narration": "CASH WDL SELF",
+   "amount": "25,000.00",
+   "balance": "155,800.00 Dr"
+  },
+  {
+   "date": "2026-09-28",
+   "narration": "INT CHG CC A/C",
+   "amount": "1,450.00",
+   "balance": "157,250.00 Dr"
+  },
+  {
+   "date": "2026-10-03",
+   "narration": "NEFT/CUST ORDER 5",
+   "amount": "45,000.00",
+   "balance": "112,250.00 Dr",
+   "ref": "NCC5A"
+  },
+  {
+   "date": "2026-10-12",
+   "narration": "CHQ PAID SUPPLIER 5",
+   "amount": "40,000.00",
+   "balance": "152,250.00 Dr",
+   "ref": "CQ5"
+  },
+  {
+   "date": "2026-10-20",
+   "narration": "UPI/CUSTOMERS 5",
+   "amount": "20,000.00",
+   "balance": "132,250.00 Dr",
+   "ref": "UCC5"
+  },
+  {
+   "date": "2026-10-25",
+   "narration": "CASH WDL SELF",
+   "amount": "25,000.00",
+   "balance": "157,250.00 Dr"
+  },
+  {
+   "date": "2026-10-28",
+   "narration": "INT CHG CC A/C",
+   "amount": "1,450.00",
+   "balance": "158,700.00 Dr"
+  }
+ ]
+}

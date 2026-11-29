@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     nlu_provider: str = "rules"
     nlu_api_key: str = ""
     nlu_model: str = ""
+    nlu_base_url: str = ""  # an OpenAI-compatible API root for NLU_PROVIDER=llm, e.g. https://api.x.ai/v1
 
     # App
     public_base_url: str = ""
@@ -62,11 +63,17 @@ class Settings(BaseSettings):
     data_encryption_key: str = ""
     database_url: str = "sqlite:///./app.db"
     borrower_case_contracts: bool = False
+    # Lane B (documents): D4 wiring in S3, and UIDAI Secure QR certificates (paths, comma-separated)
+    enable_lane_b: bool = False
+    uidai_qr_cert_paths: str = ""
     files_dir: str = "./files"
     tz: str = "Asia/Kolkata"
     default_mode: str = "normal"
     trust_line: str = "start_of_conversation"
     demo_mode: bool = True
+
+    # Lanes (feature flags, build-waves.md "Safety rules")
+    enable_lane_a: bool = False  # Lane A: the conversation engine and understanding
 
     # Deletion
     delete_after_loan_approved_days: int = 7
@@ -77,6 +84,11 @@ class Settings(BaseSettings):
     def channel_list(self) -> list[str]:
         """CHANNELS as a list, for example ["meta", "web"]."""
         return _split(self.channels)
+
+    @property
+    def uidai_qr_cert_path_list(self) -> list[str]:
+        """UIDAI_QR_CERT_PATHS as a list; the certificates stay outside the repository."""
+        return _split(self.uidai_qr_cert_paths)
 
     @property
     def language_list(self) -> list[str]:
