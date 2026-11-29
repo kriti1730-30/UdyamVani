@@ -51,6 +51,8 @@ def init_db() -> None:
 
     engine = get_engine()
     SQLModel.metadata.create_all(engine)
+    if not get_settings().borrower_case_contracts:
+        return
     connection = engine.raw_connection()
     try:
         migrate(connection.driver_connection)
