@@ -12,7 +12,7 @@
       "persona": "Saree shop, two brothers, partnership, Gujarati",
       "inputs": "Trading; working capital; \"aath lakh\"; repaid; partnership",
       "expected": "Tarun. Proof: partnership deed. Bank set: firm PAN, registration certificate (not registered → `firm_not_registered`), both partners' Aadhaar and PAN. D8: CGST/SGST + some IGST read back; GST turnover 12% above ITR → W_TURNOVER_MISMATCH. Unaudited balance sheet accepted. We file ITR-5. All spoken in Gujarati",
-      "interview": "Compare FY GST exclusive of tax to same-FY ITR. The fixture assumes the firm is in the ITR-5 route."
+      "interview": "Compare full-year GST taxable turnover 560000 to ITR turnover 500000. The 60000 difference exceeds the absolute floor. The fixture assumes the firm is in the ITR-5 route."
     },
     {
       "id": 3,

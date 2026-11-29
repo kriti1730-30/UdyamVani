@@ -1,5 +1,5 @@
 {
-  "_about": "UdyamVani interview contracts, 29 Nov 2026. Select tax rules by financial year. A missing year parameter requires review; do not copy the preceding year's rules. Statutory conflicts identified under live_review are fixture-only until resolved.",
+  "_about": "UdyamVani interview contracts, 29 Nov 2026. Select tax rules by financial year. A missing year parameter requires review; do not copy the preceding year's rules. Official rules govern live checks and fixtures.",
   "product": {"name": "UdyamVani", "name_hi": "उद्यमवाणी"},
   "flow": {
     "trust_line": "The first outbound reply on every entry path includes the greeting and trust line. The picker repeats the trust line in the chosen language.",
@@ -65,8 +65,11 @@
           "exclusions": ["foreign_assets", "company_director", "unlisted_shares", "brought_forward_losses"],
           "validation": "Use the assessment year's CBDT validation rules before submission."
         },
-        "mandatory_filing_triggers": {"turnover": 6000000, "tds_tcs": 25000, "current_deposits": 10000000, "savings_deposits": 5000000},
-        "mandatory_filing_operators": {"turnover": "gt", "tds_tcs": "gt", "current_deposits": "gt", "savings_deposits": "gte"},
+        "mandatory_filing_basis": "Any one trigger, aggregated over the previous year. Combine TDS and TCS. Aggregate deposits across applicable accounts.",
+        "tds_tcs_override": {"resident_individual": true, "minimum_age_any_time_in_year": 60, "threshold": 50000, "operator": "gte"},
+        "mandatory_filing_sources": ["https://incometaxindia.gov.in/communications/notification/notification-37-2022.pdf", "https://www.incometaxindia.gov.in/documents/20117/42998/Section-139_2025-11-01_09-36-09_267008_en.pdf/10363dc3-0b9e-bbe1-d810-cdb7ebb14e6b"],
+        "mandatory_filing_triggers": {"turnover": 6000000, "professional_receipts": 1000000, "foreign_travel_self_or_others": 200000, "electricity": 100000, "tds_tcs": 25000, "current_deposits": 10000000, "savings_deposits": 5000000},
+        "mandatory_filing_operators": {"turnover": "gt", "professional_receipts": "gt", "foreign_travel_self_or_others": "gt", "electricity": "gt", "tds_tcs": "gte", "current_deposits": "gt", "savings_deposits": "gte"},
         "optional_filing": {
           "borrower": "sole_prop",
           "loan_amount_below": "loan.document_line_amount",
@@ -131,7 +134,7 @@
     "registration_threshold_note": "Generally ₹40 lakh for goods and ₹20 lakh for services in most states (lower in some special category states); inter-state supply of goods needs registration regardless. Inform only.",
     "composition": {"goods_turnover_limit": 15000000, "goods_limit_special_states": 7500000, "services_turnover_limit": 5000000, "returns": ["CMP-08", "GSTR-4"]},
     "due_dates": {
-      "monthly_3b_day": 20, "qrmp_3b_days": [22, 24], "cmp08_day": 18, "gstr4_month_day": "04-30",
+      "monthly_3b_day": 20, "qrmp_3b_days": [22, 24], "cmp08_day": 18, "gstr4_month_day": "06-30", "gstr4_effective_fy": "2024-25", "gstr4_source": "https://gstcouncil.gov.in/sites/default/files/2024-09/central-tax-12-2024-11072024.pdf",
       "qrmp_by_principal_place": {
         "22": ["Chhattisgarh", "Madhya Pradesh", "Gujarat", "Maharashtra", "Karnataka", "Goa", "Kerala", "Tamil Nadu", "Telangana", "Andhra Pradesh", "Dadra and Nagar Haveli and Daman and Diu", "Puducherry", "Andaman and Nicobar Islands", "Lakshadweep"],
         "24": ["Himachal Pradesh", "Punjab", "Uttarakhand", "Haryana", "Rajasthan", "Uttar Pradesh", "Bihar", "Sikkim", "Arunachal Pradesh", "Nagaland", "Manipur", "Mizoram", "Tripura", "Meghalaya", "Assam", "West Bengal", "Jharkhand", "Odisha", "Jammu and Kashmir", "Ladakh", "Chandigarh", "Delhi"]
@@ -165,6 +168,8 @@
     "gst_itr_basis": "full-FY taxable value excluding GST",
     "bank_net_credit_exclusions": ["own_account_transfer", "fd_mod_sweep", "fd_reverse_sweep", "fd_closure", "fd_interest", "loan_disbursal", "refund", "reversal_paired_to_original", "cheque_return", "capital_introduced"],
     "bank_windows": {"current": "last full months of D4, only fully enclosed due GST periods; compare only the bank credits from those same periods", "financial_year": "full financial year bank statement collected at S5"},
+    "cc_od_day_end": {"basis": "continuous outstanding above the lower of sanctioned limit and drawing power", "sma1": "over sma1_days through sma2_days: warn", "sma2": "over sma2_days through out_of_order_days: block", "out_of_order": "RBI defines continuous excess for 90 days as out of order. Evaluate independently at day-end, also checking no credits or credits below interest in the previous 90 days.", "sources": ["https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12194&Mode=0", "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13069&Mode=0"]},
+    "turnover_product": {"classification": "product rule", "gst_tax_gap_floor": 1000, "gst_tax_gap_percent": 2, "nil_gst_sales_min": 50000, "percentage_difference_min": 25000, "gst_tax_basis": "FY outward IGST + CGST + SGST/UTGST + cess from GSTR-3B 3.1, excluding inward reverse charge", "tax_gap_message": "ITR turnover seems to include GST", "precedence": ["unregistered: skip all GST comparisons", "filed nil returns: warn if established net credits or ITR turnover reaches nil_gst_sales_min", "missing or zero ITR: skip GST vs ITR", "zero bank credits: skip bank vs GST", "both zero: no comparison flag", "apply inclusive tax-gap allowance before directional FY comparison", "percentage flags require absolute difference at least percentage_difference_min"], "nil_gst_reason": "nil_gst_returns_with_sales"},
     "cc_od_sma1_days": 30, "cc_od_sma2_days": 60, "cc_od_out_of_order_days": 90,
     "outlier_factor_low": 0.1, "outlier_factor_high": 10,
     "min_borrower_age": 18, "confirm_elderly_age": 80,
@@ -181,25 +186,5 @@
   "ui": {
     "max_recording_seconds": 60, "min_recording_seconds": 1, "photo_max_long_side_px": 2000, "photo_jpeg_quality": 0.8,
     "min_tap_target_px": 48, "min_body_font_px": 18, "min_viewport_width_px": 320, "max_font_scale_percent": 200
-  },
-  "live_review": {
-    "gstr4_annual_due_date": {
-      "affected": ["gst.due_dates.gstr4_month_day"],
-      "use": "Interview date is fixture-only. Hold live overdue decisions for this return pending resolution.",
-      "conflict": "Notification 12/2024 amends rule 62 to set 30 June for FY 2024-25 onwards.",
-      "source": "https://gstcouncil.gov.in/sites/default/files/2024-09/central-tax-12-2024-11072024.pdf"
-    },
-    "optional_filing": {
-      "affected": ["itr.by_tax_year.2025-26.optional_filing", "itr.by_tax_year.2025-26.mandatory_filing_triggers"],
-      "use": "Fixture-only eligibility screen. Obtain live confirmation before telling someone filing is optional.",
-      "conflict": "Rule 12AB includes professional receipts and applies an inclusive TDS/TCS threshold with a separate resident-senior threshold.",
-      "source": "https://incometaxindia.gov.in/communications/notification/notification-37-2022.pdf"
-    },
-    "cc_od_sma": {
-      "affected": ["checks.cc_od_sma1_days", "checks.cc_od_sma2_days"],
-      "use": "Interview inclusive boundaries are fixture-only. Hold live SMA classification pending resolution.",
-      "conflict": "RBI applies SMA-1 after thirty days and SMA-2 after sixty days of continuous excess.",
-      "source": "https://rbi.org.in/SCRIPTs/NotificationPreVersion.aspx?Histid=158&id=13145"
-    }
   }
 }
