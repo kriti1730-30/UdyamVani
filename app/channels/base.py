@@ -35,6 +35,10 @@ class InboundMessage:
     caption: str | None = None
     voice: bool = False  # a recorded voice note
     profile_name: str | None = None  # his WhatsApp profile name
+    wa_id: str | None = None  # his phone-number id on WhatsApp (absent for some username users)
+    bsuid: str | None = None  # his business-scoped user id (webhook "user_id"), stored next to wa_id
+    timestamp: int | None = None  # when he sent it, Unix seconds, as WhatsApp reports it
+    media_sha256: str | None = None  # SHA-256 of the downloaded media, for exact-duplicate checks
 
 
 class Channel(ABC):
