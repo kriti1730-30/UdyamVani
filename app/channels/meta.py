@@ -23,6 +23,9 @@ from app.content import Message
 from app.speech.audio import to_voice_notes
 
 log = logging.getLogger("app.channels.meta")
+# The HTTP client logs every URL at INFO; Meta's media download URLs carry access parameters.
+for _name in ("httpx", "httpx2", "httpcore"):
+    logging.getLogger(_name).setLevel(logging.WARNING)
 
 GRAPH = "https://graph.facebook.com"
 
