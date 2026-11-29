@@ -1,0 +1,83 @@
+{
+ "_about": "SIMULATED test fixture, not a real statement. Sweep/MOD persona (fixtures/personas.json verification_cases: 'FD sweep and reversal appear as credits').",
+ "account_id": "SIM-SB-0001",
+ "opening": "50,000.00",
+ "closing": "162,812.00",
+ "period_from": "2026-05-01",
+ "period_to": "2026-06-30",
+ "rows": [
+  {
+   "date": "2026-05-02",
+   "narration": "UPI/RAMESH KUMAR/CUSTOMER",
+   "amount": "12,000.00",
+   "balance": "62,000.00",
+   "ref": "UPI610201"
+  },
+  {
+   "date": "2026-05-05",
+   "narration": "AUTO SWEEP TO MOD 4471",
+   "amount": "40,000.00",
+   "balance": "22,000.00"
+  },
+  {
+   "date": "2026-05-10",
+   "narration": "NEFT/SHARMA TEXTILES/ORDER 18",
+   "amount": "18,000.00",
+   "balance": "40,000.00",
+   "ref": "N130260510"
+  },
+  {
+   "date": "2026-05-20",
+   "narration": "MOD BREAK REV SWEEP 4471",
+   "amount": "40,000.00",
+   "balance": "80,000.00"
+  },
+  {
+   "date": "2026-05-31",
+   "narration": "INT ON MOD 4471",
+   "amount": "312.00",
+   "balance": "80,312.00"
+  },
+  {
+   "date": "2026-06-03",
+   "narration": "IMPS/P2A/GUPTA SUPPLIERS",
+   "amount": "5,000.00",
+   "balance": "75,312.00",
+   "ref": "IMPS7781"
+  },
+  {
+   "date": "2026-06-04",
+   "narration": "IMPS REV/GUPTA SUPPLIERS",
+   "amount": "5,000.00",
+   "balance": "80,312.00",
+   "ref": "IMPS7781"
+  },
+  {
+   "date": "2026-06-10",
+   "narration": "LOAN DISB 998877",
+   "amount": "100,000.00",
+   "balance": "180,312.00"
+  },
+  {
+   "date": "2026-06-15",
+   "narration": "CASH DEP SELF BRANCH",
+   "amount": "7,500.00",
+   "balance": "187,812.00"
+  },
+  {
+   "date": "2026-06-20",
+   "narration": "CHQ 000123 RAM TRADERS",
+   "amount": "25,000.00",
+   "balance": "162,812.00",
+   "ref": "000123"
+  }
+ ],
+ "expected": {
+  "net_credits": "37500.00",
+  "sales_credits": [
+   "UPI/RAMESH KUMAR/CUSTOMER",
+   "NEFT/SHARMA TEXTILES/ORDER 18",
+   "CASH DEP SELF BRANCH"
+  ]
+ }
+}
