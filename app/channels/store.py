@@ -8,21 +8,38 @@ encrypted. The deletion rules (app/deletion/) own removing it.
 from __future__ import annotations
 
 import hashlib
+import weakref
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import registry
 from sqlmodel import Field, Session, SQLModel, select
 
 from app.channels.base import InboundMessage
 from app.channels.cloud_api import StatusUpdate
 from app.config import get_settings
-from app.db import EncryptedString, EncryptionKeyMissing, encrypt_bytes, session_scope
+from app.db import EncryptedString, EncryptionKeyMissing, encrypt_bytes, get_engine, session_scope
 from app.models import utcnow
 
 
-class WaInbound(SQLModel, table=True):
+class LaneZeroTable(SQLModel, registry=registry()):
+    """Lane 0's own metadata: these tables stay out of the shared data model (app/models.py) and
+    are created on first use by ensure_tables()."""
+
+
+_ready: weakref.WeakSet = weakref.WeakSet()  # engines whose Lane 0 tables exist
+
+
+def ensure_tables() -> None:
+    engine = get_engine()
+    if engine not in _ready:
+        LaneZeroTable.metadata.create_all(engine)
+        _ready.add(engine)
+
+
+class WaInbound(LaneZeroTable, table=True):
     """One inbound WhatsApp message, claimed once by its message id."""
 
     __tablename__ = "wa_inbound"
@@ -43,7 +60,7 @@ class WaInbound(SQLModel, table=True):
     error: Optional[str] = None  # an error class or Meta error code, never content
 
 
-class WaContact(SQLModel, table=True):
+class WaContact(LaneZeroTable, table=True):
     """A WhatsApp user's phone-number id and business-scoped user id, seen together."""
 
     __tablename__ = "wa_contacts"
@@ -55,7 +72,7 @@ class WaContact(SQLModel, table=True):
     last_seen: datetime = Field(default_factory=utcnow)
 
 
-class WaStatus(SQLModel, table=True):
+class WaStatus(LaneZeroTable, table=True):
     """A delivery status webhook for a message we sent."""
 
     __tablename__ = "wa_statuses"
@@ -72,6 +89,7 @@ def claim(inbound: InboundMessage) -> bool:
     """Record the message; False when this message id was already seen (a webhook retry)."""
     if not inbound.message_id:
         return True
+    ensure_tables()
     try:
         with session_scope() as db:
             db.add(
@@ -130,6 +148,7 @@ def save_media(inbound: InboundMessage) -> None:
 def update(message_id: str | None, **fields: object) -> None:
     if not message_id:
         return
+    ensure_tables()
     with session_scope() as db:
         row = db.exec(select(WaInbound).where(WaInbound.message_id == message_id)).first()
         if row is None:
@@ -140,6 +159,7 @@ def update(message_id: str | None, **fields: object) -> None:
 
 
 def record_status(status: StatusUpdate) -> None:
+    ensure_tables()
     with session_scope() as db:
         db.add(
             WaStatus(
