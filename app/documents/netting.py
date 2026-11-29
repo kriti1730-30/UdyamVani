@@ -8,8 +8,8 @@ kinds are exactly rules.checks.bank_net_credit_exclusions. A tag has a status:
   own-account transfer with no traced debit in the other account). The credit stays in net
   credits, is listed with the evidence still needed, and dependent warnings can be withheld.
 
-The narration patterns below recognise how Indian banks print these entries. They describe
-statement text only; thresholds and rules stay in data/rules.json.
+The narration patterns live in data/rules.json under each tag kind. This module only decides
+precedence, which side (credit or debit) a kind applies to, and the pairing evidence.
 """
 
 from __future__ import annotations
@@ -26,18 +26,10 @@ from app.documents.balance_chain import CREDIT, DEBIT, Row
 EXCLUDED = "excluded"
 UNRESOLVED = "unresolved"
 
-# Narration patterns, upper-case text. Order matters: the first match wins.
-_CREDIT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("fd_interest", re.compile(r"\b(FD|TD|MOD|TERM DEP\w*)[\s/-]*INT\b|\bINT\w*[\s/-]+(ON[\s/-]+)?(FD|TD|MOD)\b")),
-    ("fd_closure", re.compile(r"\b(FD|TD|TERM DEP\w*)\b.*\b(CLOS\w*|PREMAT\w*|MATUR\w*|PRE[\s-]?CLOS\w*)\b")),
-    ("fd_reverse_sweep", re.compile(r"\b(REV\w*[\s/-]*SWEEP|SWEEP[\s/-]*(IN|REV\w*|BACK)|MOD[\s/-]*(BREAK|REDEMP\w*|CLOS\w*|REV\w*)|AUTO[\s/-]*SWEEP)\b")),
-    ("loan_disbursal", re.compile(r"\b(LOAN[\s/-]*DISB\w*|DISBURSE\w*|DISB)\b")),
-    ("refund", re.compile(r"\bREFUND\b")),
-)
-_REVERSAL = re.compile(r"\b(REV|REVERSAL|RVSL|REVERSED)\b")
-_CHEQUE_RETURN = re.compile(r"\b(CHQ|CHEQUE|CLG)\b.*\b(RET\w*|RTN)\b|\b(RET\w*|RTN)\b.*\b(CHQ|CHEQUE)\b")
-_DEBIT_SWEEP = re.compile(r"\b(SWEEP|MOD|TO[\s/-]+FD|FD[\s/-]+BOOK\w*|TD[\s/-]+BOOK\w*)\b")
-_SELF = re.compile(r"\b(SELF|OWN[\s/-]+A/?C)\b")
+# Which kinds are matched on credit rows, in precedence order (the first match wins). The
+# patterns themselves are rules.checks.bank_net_credit_exclusions.<kind>.patterns.
+_CREDIT_ORDER = ("fd_interest", "fd_closure", "fd_reverse_sweep", "loan_disbursal", "refund")
+_DEBIT_KIND = "fd_mod_sweep"  # the sweep out to FD/MOD, tagged on the debit side
 _CASH = re.compile(r"\b(CASH|CDM)\b")  # "CASH DEP SELF" is a cash deposit, not a transfer
 
 
@@ -70,6 +62,15 @@ class NettingResult:
 
 def exclusion_kinds() -> list[str]:
     return list(get_content().rules["checks"]["bank_net_credit_exclusions"])
+
+
+def _patterns(kind: str) -> list[re.Pattern[str]]:
+    entry = get_content().rules["checks"]["bank_net_credit_exclusions"][kind]
+    return [re.compile(p) for p in entry["patterns"]]
+
+
+def _matches(kind: str, text: str) -> bool:
+    return any(p.search(text) for p in _patterns(kind))
 
 
 def tag(row: Row, kind: str, status: str, evidence: str, needs: str | None = None) -> None:
@@ -121,15 +122,15 @@ def _tag_patterns(rows: list[Row]) -> None:
     for row in rows:
         text = row.narration.upper()
         if row.direction == CREDIT:
-            for kind, pattern in _CREDIT_PATTERNS:
-                if pattern.search(text):
+            for kind in _CREDIT_ORDER:
+                if _matches(kind, text):
                     tag(row, kind, EXCLUDED, "narration")
                     break
-            if _SELF.search(text) and not _CASH.search(text) and not row.tags:
+            if _matches("own_account_transfer", text) and not _CASH.search(text) and not row.tags:
                 tag(row, "own_account_transfer", UNRESOLVED, "narration_claim",
                     needs="traced_debit_in_other_own_account")
-        elif row.direction == DEBIT and _DEBIT_SWEEP.search(text):
-            tag(row, "fd_mod_sweep", EXCLUDED, "narration")
+        elif row.direction == DEBIT and _matches(_DEBIT_KIND, text):
+            tag(row, _DEBIT_KIND, EXCLUDED, "narration")
 
 
 def _pair_reversals(rows: list[Row]) -> None:
@@ -139,8 +140,8 @@ def _pair_reversals(rows: list[Row]) -> None:
         if row.direction != CREDIT or _is_excluded(row):
             continue
         text = row.narration.upper()
-        kind = "cheque_return" if _CHEQUE_RETURN.search(text) else (
-            "reversal_paired_to_original" if _REVERSAL.search(text) else None)
+        kind = "cheque_return" if _matches("cheque_return", text) else (
+            "reversal_paired_to_original" if _matches("reversal_paired_to_original", text) else None)
         if kind is None:
             continue
         original = next(

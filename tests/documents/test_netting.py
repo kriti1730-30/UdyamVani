@@ -69,3 +69,16 @@ def test_same_day_same_amount_without_reference_stays_unresolved():
     netting.flag_unpaired_same_amount({"personal": personal, "shop": shop})
     assert shop[0].tags[0]["status"] == UNRESOLVED
     assert netting.summarise(shop).net_credits == Decimal(30000)
+
+
+def test_narration_patterns_live_in_rules_and_compile():
+    import re
+
+    from app.content import get_content
+
+    rules = get_content().rules["checks"]["bank_net_credit_exclusions"]
+    assert set(rules) == set(netting.exclusion_kinds())
+    for kind, entry in rules.items():
+        assert set(entry) == {"patterns"}, kind
+        for pattern in entry["patterns"]:
+            re.compile(pattern)
