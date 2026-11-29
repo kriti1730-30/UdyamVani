@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     nlu_provider: str = "rules"
     nlu_api_key: str = ""
     nlu_model: str = ""
+    nlu_base_url: str = ""  # an OpenAI-compatible API root for NLU_PROVIDER=llm, e.g. https://api.x.ai/v1
 
     # App
     public_base_url: str = ""
