@@ -1,0 +1,24 @@
+{
+  "_about": "SIMULATED values for the engine's fixture ports (app/engine/ports.py), used only when Lane B (documents) or Lane C (checks, filing) is not switched on. Every value is made up and labelled SIMULATED. Never a real document or person.",
+  "documents": {
+    "D1": {},
+    "D2": {},
+    "TYPE_PROOF": {},
+    "BANK_SET": {},
+    "D3": {"itr_form": "ITR-4 (SIMULATED)", "ay": "AY 2025-26 (SIMULATED)"},
+    "D4": {"bank": "SIMULATED BANK", "period": "May-Oct 2026 (SIMULATED)"},
+    "D5": {"tds_count": "0", "tds_total": "0"},
+    "D6": {"ais_items": "0"},
+    "D7": {},
+    "D8": {"periods": "SIMULATED", "cgst": "0", "sgst": "0", "igst": "0"},
+    "D9": {},
+    "D10": {},
+    "D11": {"years": "SIMULATED"},
+    "D12": {"lender": "SIMULATED BANK", "outstanding": "0", "emi": "0"},
+    "D13": {},
+    "D14": {"revenue": "0", "net_profit": "0"},
+    "L1": {"machine": "SIMULATED MACHINE", "price": "0", "supplier": "SIMULATED SUPPLIER"}
+  },
+  "itr_form": {"sole_prop": "ITR-4", "partnership": "ITR-5", "llp": "ITR-5", "company": "ITR-6"},
+  "filing": {"acknowledgement": "SIMULATED-ACK-0001"}
+}
