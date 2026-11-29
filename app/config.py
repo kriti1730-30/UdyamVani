@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     trust_line: str = "start_of_conversation"
     demo_mode: bool = True
 
+    # Lanes (feature flags, build-waves.md "Safety rules")
+    enable_lane_a: bool = False  # Lane A: the conversation engine and understanding
+
     # Deletion
     delete_after_loan_approved_days: int = 7
     delete_after_silence_days: int = 90
