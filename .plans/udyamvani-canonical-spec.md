@@ -43,7 +43,7 @@ Every external integration runs behind a clean adapter interface. **Only Lane 0 
 | **WhatsApp Utility Templates (`> free_form_window_hours`)** | **Approval required for live sends** | Submit in all `rules.flow.languages` (`monthly_loan_update`, `stage_change`, `deadline_alert`, `wait_countdown`, `pending_document`) | Meta template approval (submission scheduled for `H0–H3`) |
 | **GST Search Taxpayer / Udyam / ICAI UDIN / MCA CIN** | **Live Public Adapter** (with automatic fixture fallback) | Deterministic HTTP/parser clients validating active registration, constitution, legal/trade names, and UDIN/CIN status | Official GSP/API commercial keys where public rate limits apply |
 | **Income Tax ERI Type 2 API** | **Spec-mock** | Exact Type 2 flow (`login`, `add_client` within `rules.flow.consent_request_window_days`, `get_prefill`, `validate`, `submit`, `everify` OTP/DSC/EVC, `acknowledgement` stamped `"SIMULATED"`) | Income Tax Department Type 2 ERI registration, undertaking, bank guarantee, audit report, Registrar approval |
-| **UIDAI Aadhaar Secure QR & Image Masking** | **Spec-mock (QR verification local; OVSE pending)** | In-process UIDAI Secure QR decode & signature verification + mandatory in-process 8-digit & QR redaction before disk/external calls | UIDAI Offline Verification Seeking Entity (OVSE) approval (application scheduled for `H0–H3`) |
+| **UIDAI Aadhaar Secure QR & Image Masking** | **Sandbox (real local signature verification; unregistered)** | In-process UIDAI Secure QR decode & signature verification + mandatory in-process 8-digit & QR redaction before disk/external calls | UIDAI Offline Verification Seeking Entity (OVSE) approval (not in the work plan) |
 | **STT / TTS / NLU / Translation** | **Live (with API keys) / Mock (keyless CI)** | Swappable provider interfaces (`stt`, `tts`, `nlu`, `translate`) with India-region zero-retention config and PII tokenisation before NLU/OCR calls | Production DPAs & provisioned regional quota |
 | **JanSamarth & KCC Routing** | **Live Link / Guidance** | Official URLs and spoken instructions (no public API exists) | Direct JanSamarth lender/partner API if opened by GoI |
 
@@ -179,7 +179,7 @@ The current extraction catalogue omits some fields this design needs, including 
 ## 6. Privacy, PII Hygiene & Logging Controls
 
 1. **Aadhaar:**
-   - Prefer e-Aadhaar / mAadhaar Secure QR: decode and verify UIDAI signature in-process; retain only `name`, `date_or_year_of_birth`, `gender`, `address`/`pincode`, and `aadhaar_last4`. Kick off OVSE registration before production launch.
+   - Prefer e-Aadhaar / mAadhaar Secure QR: decode and verify UIDAI signature in-process; retain only `name`, `date_or_year_of_birth`, `gender`, `address`/`pincode`, and `aadhaar_last4`.
    - Any uploaded Aadhaar photo/PDF: detect and **mask the first `rules.security.aadhaar_masked_prefix_digits` digits and QR code in-process** *before* writing to disk (`FILES_DIR`) or calling any external OCR/LLM API. Store only the masked file.
 2. **Bank PDF Passwords:**
    - With user consent, try the bank's known derived pattern first using data already held (`rules.pdf_passwords.bank_formats`).
@@ -222,7 +222,7 @@ The current extraction catalogue omits some fields this design needs, including 
 - **Portal Login Before D5/D6:** Move `itr_login_check` (and `itr_register_guide` / `itr_register_entity`) immediately **before** D5 (Form 26AS / Form 168) and D6 (AIS/TIS) in S3.
 - **Optional Filing Below `rules.loan.document_line_amount`:**
   - Evaluate total income **before** s.87A rebate.
-  - Filing is optional only for sole proprietors below `rules.loan.document_line_amount` whose pre-rebate income ≤ `basic_exemption` (new/old regime) **and** none of `rules.itr.by_tax_year[ty].mandatory_filing_triggers` apply (turnover, TDS+TCS, current-account deposits, savings-account deposits). Otherwise filing stays mandatory.
+  - Filing is optional only for sole proprietors below `rules.loan.document_line_amount` whose pre-rebate income ≤ `basic_exemption` (new/old regime) **and** none of `rules.itr.by_tax_year[ty].mandatory_filing_triggers` apply (including professional receipts, travel, electricity and resident senior TDS/TCS boundaries). Otherwise filing stays mandatory.
   - When optional, mark D5, D6, D11, D14 and filing optional. Present ITR filing as `"recommended"` (builds formal credit history for their next, larger loan).
 - **E-Verification Fallback Order:** `Aadhaar OTP` → `Pre-validated Bank-Account EVC` → `NetBanking` → `Signed ITR-V by speed post to CPC Bengaluru` (`messages.evc_or_itrv_fallback`). Inform user that the `rules.flow.everify_window_days` clock starts on upload date.
 - **First-Time Filers Seeking ≥ `rules.loan.document_line_amount`:**
@@ -245,7 +245,7 @@ The current extraction catalogue omits some fields this design needs, including 
 - **`W_GST_RETURNS_MISSING`:** Fires only past statutory due date (`rules.gst.due_dates`: monthly 3B, QRMP 3B by state, CMP-08, GSTR-4).
 - **`W_LOW_BANK_USE`** follows the existing warnings catalogue and `rules.flow.low_bank_use_percent`. R1 Q1 is absent from the decision record.
 - **Trade Names:** Build link chain `Aadhaar/PAN name = GST legal name → GST trade name / Udyam enterprise name / Shop licence → bank account title`; match GSTIN/Udyam number where printed; accept `"OWNER PROP TRADE_NAME"` formats; normalize spacing, initials, and Hindi/English transliterations. Unlinked trade-name account → `WARN` (`W_TRADE_NAME_UNLINKED`) and request GST/Udyam certificate.
-- **CC/OD Accounts:** Detect from `Dr` balances + monthly `"INT"` debits + Limit/DP in header (ask limit by voice if missing). Never treat negative balances as errors. Flag RBI "out of order" signals per `rules.checks`: over limit/DP (`cc_od_sma1_days` → `WARN` SMA-1; `cc_od_sma2_days` → block SMA-2), no credits for `cc_od_out_of_order_days`, or rolling-window credits < interest debited (`W_CC_OD_OUT_OF_ORDER`). Count **sanctioned limit** (not balance) as running debt in Q4/D12.
+- **CC/OD Accounts:** Detect from `Dr` balances + monthly `"INT"` debits + Limit/DP in header (ask limit by voice if missing). Never treat negative balances as errors. Flag RBI "out of order" signals per `rules.checks` at day-end (`rules.checks.cc_od_day_end`): continuous excess over the lower of limit and DP (over `cc_od_sma1_days` → `WARN` SMA-1; over `cc_od_sma2_days` → block SMA-2), no credits for `cc_od_out_of_order_days`, or rolling-window credits < interest debited (`W_CC_OD_OUT_OF_ORDER`). Count **sanctioned limit** (not balance) as running debt in Q4/D12.
 - **Passbooks:** Accept multi-photo (cover page with name, account no., branch + pages covering D4 window with continuous running balance). Any compressed/summary entry inside the window → cannot analyse → request branch-printed statement. Inform user (`messages.passbook_analysis_only_aa_offer`) passbook is for UdyamVani analysis only; banks require a bank-issued statement; offer Account Aggregator fetch with consent.
 
 ### 7.4 Entity Detection, Mid-Flow Type Switch, NRI Partners & `WAIT` Exit
@@ -327,7 +327,7 @@ The current extraction catalogue omits some fields this design needs, including 
   1. Canonical spec (this file) + `data/*.json` schema/rule/threshold updates + DB migrations (`profiles`, `cases`, `documents`, `document_files`, `consents`).
   2. Adapter interfaces & fixtures for ERI, AA, UIDAI QR, GST, Udyam, UDIN, WhatsApp Flows, and templates.
   3. Fixtures for all personas (Dada ji passbook, partnership switch, NRI partner, CC/OD, sweep/MOD, tampered PDF, Sahayak, first-time filer).
-  4. External kickoffs: AA sandbox signup, Meta test + spare-SIM demo number + draft Flow, WAIT template submissions in all languages, UIDAI OVSE application.
+  4. External kickoffs owned by Kriti: AA sandbox signup, Meta test + spare-SIM demo number + draft Flow, WAIT template submissions in all languages.
 - **H3–H20 Parallel Lanes (1 Worktree/Branch Each, Feature-Flagged):**
   - **Lane 0 (WhatsApp Cloud API — never mocked):** live webhook, media download, send queue, utility templates, WhatsApp Flow password capture, `/try` parity.
   - **Lane A (Conversation):** language-first S0 + invariant `trust_line`, financial read-backs + `"Badlo"` field picker, table-driven number parser + words TTS, burst buffer, per-user send queue, 6-language code-point CI.
@@ -365,4 +365,4 @@ The current extraction catalogue omits some fields this design needs, including 
 
 Read the [interview decisions](interview-decisions.md) in order, including the quoted options and their corrections. The last scope addendum governs all lanes. The operational catalogues are [rules](../data/rules.json), [warnings](../data/warnings.json), [intake](../data/intake.json), [documents](../data/documents.json), [business types](../data/business_types.json), [messages](../data/messages.json) and [templates](../data/whatsapp_templates.json). Resolve thresholds from the applicable tax year or named rule. An unavailable next-year rule requires confirmation before enabling that calculation.
 
-Record real WhatsApp delivery, sandbox access, template approvals, OVSE application and device rehearsals against the build plan when evidence is available. Fixture runs exercise the contract only. A failed or denied consent is a business outcome and must never be replaced by a successful authorization fixture.
+Record real WhatsApp delivery, sandbox access, template approvals and device rehearsals against the build plan when evidence is available. Fixture runs exercise the contract only. A failed or denied consent is a business outcome and must never be replaced by a successful authorization fixture.

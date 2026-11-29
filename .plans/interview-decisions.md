@@ -407,3 +407,11 @@ Spec:
 - Numbers live only in data/*.json; the spec references keys, not values.
 - AGENTS.md and build-waves.md point to the new spec.
 ```
+
+## Post-interview decisions (supersede earlier values)
+
+Use official GSTR-4 deadlines, all Rule 12AB and seventh-proviso filing triggers and RBI day-end CC/OD rules in live checks and fixtures. WARN at SMA-1 and block at SMA-2. See the official sources in data/rules.json.
+
+Product rules for comparable periods: skip GST comparisons if unregistered. For filed nil GST returns warn with nil_gst_returns_with_sales if net credits or ITR turnover reach the configured threshold. Otherwise skip a pair with a missing or zero reference; zero ITR and zero bank credits remain with W_NO_ITR and W_LOW_BANK_USE respectively. Both zero gives no comparison flag. Percentage warnings require the absolute difference floor as well. For full-year ITR minus GST taxable turnover, inform if the difference from outward GST tax is within the greater of the rupee or percentage allowance in checks.turnover_product.
+
+Kriti owns Meta number, Flow, templates and AA sandbox. Aadhaar QR uses Sandbox with real signature verification, unregistered. Remove the OVSE application from the work plan.
