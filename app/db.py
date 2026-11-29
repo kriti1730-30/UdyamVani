@@ -1,7 +1,6 @@
 """The SQLite database: engine, sessions, and encryption at rest.
 
-The tables are in app/models.py. There are no migrations: if a table changes during the build,
-delete app.db and start the server again.
+The foundation tables and the versioned borrower-case contracts share one database.
 """
 
 from __future__ import annotations
@@ -14,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from cryptography.fernet import Fernet
-from sqlalchemy import String
+from sqlalchemy import String, event
 from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.types import TypeDecorator
 from sqlmodel import Session, SQLModel, create_engine
@@ -37,6 +36,10 @@ def get_engine() -> Engine:
             if database and database != ":memory:":
                 Path(database).parent.mkdir(parents=True, exist_ok=True)
         _engine = create_engine(url, connect_args=connect_args)
+        if url.startswith("sqlite"):
+            @event.listens_for(_engine, "connect")
+            def enable_foreign_keys(connection, _record):
+                connection.execute("PRAGMA foreign_keys = ON")
     return _engine
 
 
@@ -44,7 +47,18 @@ def init_db() -> None:
     """Create every table in app/models.py that does not exist yet."""
     from app import models  # noqa: F401  (importing the models registers their tables)
 
-    SQLModel.metadata.create_all(get_engine())
+    from app.contracts.migrate import migrate
+
+    engine = get_engine()
+    SQLModel.metadata.create_all(engine)
+    if not get_settings().borrower_case_contracts:
+        return
+    connection = engine.raw_connection()
+    try:
+        migrate(connection.driver_connection)
+    finally:
+        connection.close()
+    models.BorrowerTables.prepare(engine)
 
 
 def reset_engine() -> None:

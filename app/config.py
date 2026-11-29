@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     admin_password: str = ""
     data_encryption_key: str = ""
     database_url: str = "sqlite:///./app.db"
+    borrower_case_contracts: bool = False
     files_dir: str = "./files"
     tz: str = "Asia/Kolkata"
     default_mode: str = "normal"

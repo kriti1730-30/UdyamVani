@@ -14,7 +14,16 @@ DATA_MODEL = {
     "created_at last_inbound_at loan_approved_at deleted_at",
     "profile": "user_id sector agri_purpose loan_type amount category route loan_history business_type "
     "business_pan gst_registered gst_scheme presumptive filed_itr_before audited who_files",
-    "documents": "id user_id code status file_path extracted_json checks_json received_at",
+    "documents": "id user_id code status file_path extracted_json checks_json received_at "
+    "case_id owner_type owner_id account_id period_from period_to provenance_level verification_status",
+    "contract_migrations": "revision",
+    "profiles": "id wa_id bsuid pin_hash role sahayak_pan_enc language mode created_at",
+    "cases": "id profile_id legacy_user_id pan_enc business_type stage loan_route "
+    "status_token_view status_token_approve loan_approved_at deleted_at",
+    "document_files": "id document_id account_id page_no sha256 wa_media_id source file_path_enc "
+    "received_at superseded_by provenance_level verification_status",
+    "consents": "id case_id kind docs_json provenance_snapshot lender purpose actor_wa_id role "
+    "channel confirm_method contact_relationship created_at binding_snapshot_enc approval_request_id",
     "business_docs": "id user_id kind item person_index status file_path extracted_json",
     "warnings": "id user_id code bucket where status created_at resolved_at",
     "itr": "user_id ay form who_files login_status client_status requested_at approved_at prefill_json "

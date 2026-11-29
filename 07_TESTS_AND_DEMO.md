@@ -7,6 +7,8 @@
 
 ## Personas (end to end)
 
+[Persona fixtures](fixtures/personas.json) include the interview corrections. For Dada ji, passbook pages support the draft. Handoff requires an original bank statement or consented AA fetch and fresh borrower confirmation. For the Gujarati partnership compare full-year GST taxable turnover excluding tax to ITR. After WAIT, rerun the full S4 checks against six clean months after the last bounce.
+
 | # | Persona | Answers | Expected |
 |---|---|---|---|
 | 1 | Dada ji, elderly tailor, Hindi, slow mode, noisy voice notes | Service; machine; "do lakh"; never; sole proprietorship | Kishor, term loan; plan includes the quotation. ITR stage: Aadhaar, PAN, proof: Udyam certificate; `bank_set_sole_prop` → "दूसरा नहीं है" → W_SECOND_PROOF_MISSING stays open until we file his ITR, which then counts as the second proof. D3 "नहीं भरा" → W_NO_ITR. D7 "GST नहीं है" → skip D7, D8. D9 bill photos with voice. D11/D14 "don't have" → drafts. L1 quotation. We file ITR-4 (presumptive), `itr_44ad_warning`, `itr_late_fee_info`; login check "नहीं है" → `itr_register_guide`; simulated consent, read-back, file, Aadhaar OTP. Loan-ready → JanSamarth Mudra link |

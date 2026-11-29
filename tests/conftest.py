@@ -15,6 +15,7 @@ def isolated_settings(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
     monkeypatch.setenv("FILES_DIR", str(tmp_path / "files"))
     monkeypatch.setenv("DATA_ENCRYPTION_KEY", "tests-only-key")
+    monkeypatch.setenv("BORROWER_CASE_CONTRACTS", "true")
     config.get_settings.cache_clear()
     db.reset_engine()
     yield

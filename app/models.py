@@ -12,6 +12,39 @@ from typing import Any, Optional
 from sqlmodel import JSON, Field, SQLModel
 
 from app.db import EncryptedString
+from sqlalchemy import Column
+from sqlalchemy.ext.declarative import DeferredReflection
+from sqlalchemy.orm import DeclarativeBase
+
+
+class BorrowerTables(DeferredReflection, DeclarativeBase):
+    """Map the versioned tables after the atomic migration has installed them."""
+    __abstract__ = True
+
+
+class BorrowerProfile(BorrowerTables):
+    __tablename__ = "profiles"
+    sahayak_pan_enc = Column(EncryptedString)
+
+
+class BorrowerCase(BorrowerTables):
+    __tablename__ = "cases"
+    pan_enc = Column(EncryptedString)
+
+
+class CaseDocument(BorrowerTables):
+    __tablename__ = "documents"
+    file_path = Column(EncryptedString)
+
+
+class DocumentFile(BorrowerTables):
+    __tablename__ = "document_files"
+    file_path_enc = Column(EncryptedString)
+
+
+class Consent(BorrowerTables):
+    __tablename__ = "consents"
+    binding_snapshot_enc = Column(EncryptedString)
 
 # documents.status values (04, "Data model").
 DOCUMENT_STATUSES = (
