@@ -1,7 +1,7 @@
 """Lane 0 setup steps against the real WhatsApp Cloud API. Run from the repository folder:
 
     python -m app.channels.setup_cli check
-    python -m app.channels.setup_cli register --pin 123456
+    python -m app.channels.setup_cli register            (PIN from WHATSAPP_REGISTRATION_PIN)
     python -m app.channels.setup_cli subscribe
     python -m app.channels.setup_cli gen-flow-keys --out D:/secrets/udyamvani
     python -m app.channels.setup_cli upload-flow-key --public D:/secrets/udyamvani/flow_public.pem
@@ -54,15 +54,20 @@ def _show(data: object) -> None:
 
 def check(_: argparse.Namespace) -> None:
     graph = _graph()
-    fields = "display_phone_number,verified_name,code_verification_status,quality_rating,platform_type,status"
+    fields = "display_phone_number,status,name_status,verified_name,code_verification_status,quality_rating"
     _show(graph.request("GET", f"/{graph.phone_number_id}", params={"fields": fields}))
     _show(graph.request("GET", f"/{graph.waba_id}/subscribed_apps"))
 
 
 def register(args: argparse.Namespace) -> None:
     graph = _graph()
+    pin = args.pin or get_lane_settings().whatsapp_registration_pin
+    if not pin:
+        sys.exit("Set WHATSAPP_REGISTRATION_PIN in .env first.")
     _show(graph.request("POST", f"/{graph.phone_number_id}/register",
-                        json={"messaging_product": "whatsapp", "pin": args.pin}))
+                        json={"messaging_product": "whatsapp", "pin": pin}))
+    _show(graph.request("GET", f"/{graph.phone_number_id}",
+                        params={"fields": "display_phone_number,status,name_status,code_verification_status"}))
 
 
 def subscribe(_: argparse.Namespace) -> None:
@@ -152,7 +157,7 @@ def main(argv: list[str] | None = None) -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check").set_defaults(run=check)
     p = commands.add_parser("register")
-    p.add_argument("--pin", required=True, help="the 6-digit two-step verification PIN")
+    p.add_argument("--pin", help="the 6-digit PIN; defaults to WHATSAPP_REGISTRATION_PIN")
     p.set_defaults(run=register)
     commands.add_parser("subscribe").set_defaults(run=subscribe)
     p = commands.add_parser("gen-flow-keys")

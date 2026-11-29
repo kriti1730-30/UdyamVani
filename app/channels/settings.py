@@ -21,7 +21,8 @@ class LaneZeroSettings(BaseSettings):
     enable_lane_0: bool = False  # ENABLE_LANE_0: mounts /webhook and /flows/endpoint
     flow_private_key: str = ""  # FLOW_PRIVATE_KEY: PEM text, or the path of a PEM file outside the repo
     flow_private_key_passphrase: str = ""  # FLOW_PRIVATE_KEY_PASSPHRASE
-    whatsapp_flow_id_pdf_password: str = ""  # WHATSAPP_FLOW_ID_PDF_PASSWORD: the draft Flow's id
+    whatsapp_flow_id_pdf_password: str = ""
+    whatsapp_registration_pin: str = ""  # WHATSAPP_REGISTRATION_PIN: the number's 6-digit two-step PIN  # WHATSAPP_FLOW_ID_PDF_PASSWORD: the draft Flow's id
     send_queue_max_retries: int = 5  # SEND_QUEUE_MAX_RETRIES: attempts after a 131056 rate limit
     send_queue_backoff_seconds: float = 4.0  # SEND_QUEUE_BACKOFF_SECONDS: first wait, doubled each retry
 
