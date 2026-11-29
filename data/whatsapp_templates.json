@@ -1,18 +1,48 @@
 {
- "_about": "Business-initiated messages outside the 24-hour window must be pre-approved templates (category: utility). Each has a quick-reply button (Hindi 'सुनिए' = Listen); his tap opens a new 24-hour window, and then we send the voice note and details. Submit each template in all six languages (hi, en, gu, mr, ta, te) in WhatsApp Manager; the Hindi version is below and the others are translated from it. Display name: UdyamVani.",
- "language": "hi",
+ "_about": "Business-initiated messages outside the 24-hour window must be pre-approved templates (category: utility). Each has a quick-reply button ('Listen'); his tap opens a new 24-hour window, and then we send the voice note and details. body, example and button text are keyed by language (hi, en, gu, mr, ta, te), as in messages.json. Submit each template in every language in WhatsApp Manager. Display name: UdyamVani.",
  "templates": [
   {
    "name": "monthly_loan_update",
    "category": "UTILITY",
-   "body": "नमस्ते {{1}}, आपके लोन की मासिक जानकारी तैयार है। सुनने के लिए 'सुनिए' दबाइए।",
-   "example": [
-    "दादा जी"
-   ],
+   "body": {
+    "hi": "नमस्ते {{1}}, आपके लोन की मासिक जानकारी तैयार है। सुनने के लिए 'सुनिए' दबाइए।",
+    "en": "Hello {{1}}, your monthly loan update is ready. Tap 'Listen' to hear it.",
+    "gu": "નમસ્તે {{1}}, તમારી લોનની આ મહિનાની માહિતી તૈયાર છે. સાંભળવા માટે 'સાંભળો' દબાવો.",
+    "mr": "नमस्कार {{1}}, तुमच्या कर्जाची या महिन्याची माहिती तयार आहे. ऐकण्यासाठी 'ऐका' दाबा.",
+    "ta": "வணக்கம் {{1}}, உங்கள் கடன் பற்றிய இந்த மாதத் தகவல் தயாராக உள்ளது. அதைக் கேட்க ‘கேளுங்கள்’ என்பதை அழுத்துங்கள்.",
+    "te": "నమస్కారం {{1}}, మీ రుణం గురించి ఈ నెల సమాచారం సిద్ధంగా ఉంది. వినడానికి ‘వినండి’ నొక్కండి."
+   },
+   "example": {
+    "hi": [
+     "दादा जी"
+    ],
+    "en": [
+     "Dada ji"
+    ],
+    "gu": [
+     "દાદા"
+    ],
+    "mr": [
+     "आजोबा"
+    ],
+    "ta": [
+     "தாத்தா"
+    ],
+    "te": [
+     "తాతయ్య"
+    ]
+   },
    "buttons": [
     {
      "type": "QUICK_REPLY",
-     "text": "सुनिए"
+     "text": {
+      "hi": "सुनिए",
+      "en": "Listen",
+      "gu": "સાંભળો",
+      "mr": "ऐका",
+      "ta": "கேளுங்கள்",
+      "te": "వినండి"
+     }
     }
    ],
    "on_tap": "send monthly_update (voice + buttons)"
@@ -20,15 +50,51 @@
   {
    "name": "stage_change",
    "category": "UTILITY",
-   "body": "{{1}}, आप अगले चरण में पहुँच गए हैं: {{2}}। विवरण सुनने के लिए 'सुनिए' दबाइए।",
-   "example": [
-    "दादा जी",
-    "ITR भरना"
-   ],
+   "body": {
+    "hi": "{{1}}, आप अगले चरण में पहुँच गए हैं: {{2}}। विवरण सुनने के लिए 'सुनिए' दबाइए।",
+    "en": "{{1}}, you've reached the next stage: {{2}}. Tap 'Listen' to hear the details.",
+    "gu": "{{1}}, તમે આગળના તબક્કે પહોંચ્યા છો: {{2}}. વિગત જાણવા 'સાંભળો' દબાવો.",
+    "mr": "{{1}}, तुम्ही पुढच्या टप्प्यावर पोहोचला आहात: {{2}}. तपशील ऐकण्यासाठी 'ऐका' दाबा.",
+    "ta": "{{1}}, நீங்கள் அடுத்த கட்டத்தை அடைந்துவிட்டீர்கள்: {{2}}. விவரம் அறிய ‘கேளுங்கள்’ என்பதை அழுத்துங்கள்.",
+    "te": "{{1}}, మీరు తర్వాతి దశకు చేరుకున్నారు: {{2}}. వివరాలకు ‘వినండి’ నొక్కండి."
+   },
+   "example": {
+    "hi": [
+     "दादा जी",
+     "ITR भरना"
+    ],
+    "en": [
+     "Dada ji",
+     "filing your ITR"
+    ],
+    "gu": [
+     "દાદા",
+     "ITR ભરવું"
+    ],
+    "mr": [
+     "आजोबा",
+     "ITR भरणे"
+    ],
+    "ta": [
+     "தாத்தா",
+     "ITR தாக்கல் செய்வது"
+    ],
+    "te": [
+     "తాతయ్య",
+     "ITR దాఖలు చేయడం"
+    ]
+   },
    "buttons": [
     {
      "type": "QUICK_REPLY",
-     "text": "सुनिए"
+     "text": {
+      "hi": "सुनिए",
+      "en": "Listen",
+      "gu": "સાંભળો",
+      "mr": "ऐका",
+      "ta": "கேளுங்கள்",
+      "te": "వినండి"
+     }
     }
    ],
    "on_tap": "send stage_change + the next step's messages"
@@ -36,16 +102,57 @@
   {
    "name": "deadline_alert",
    "category": "UTILITY",
-   "body": "{{1}}, ज़रूरी तारीख़: {{2}} तक {{3}}। सुनने के लिए 'सुनिए' दबाइए।",
-   "example": [
-    "दादा जी",
-    "31 दिसंबर",
-    "पिछले साल का ITR भरना है"
-   ],
+   "body": {
+    "hi": "{{1}}, ज़रूरी तारीख़: {{2}} तक {{3}}। सुनने के लिए 'सुनिए' दबाइए।",
+    "en": "{{1}}, an important deadline is coming up. By {{2}}, you need to {{3}}. Tap 'Listen' for details.",
+    "gu": "{{1}}, એક જરૂરી તારીખ યાદ રાખજો: {{2}} સુધીમાં {{3}}. વિગત જાણવા 'સાંભળો' દબાવો.",
+    "mr": "{{1}}, एक महत्त्वाची तारीख लक्षात ठेवा: {{2}} पर्यंत {{3}}. तपशील ऐकण्यासाठी 'ऐका' दाबा.",
+    "ta": "{{1}}, ஒரு முக்கியமான தேதி: {{2}}க்குள் {{3}}. விவரம் அறிய ‘கேளுங்கள்’ என்பதை அழுத்துங்கள்.",
+    "te": "{{1}}, ఒక ముఖ్యమైన తేదీ గుర్తుంచుకోండి: {{2}} లోపు {{3}}. వివరాలకు ‘వినండి’ నొక్కండి."
+   },
+   "example": {
+    "hi": [
+     "दादा जी",
+     "31 दिसंबर",
+     "पिछले साल का ITR भरना है"
+    ],
+    "en": [
+     "Dada ji",
+     "31 December",
+     "file last year's ITR"
+    ],
+    "gu": [
+     "દાદા",
+     "31 ડિસેમ્બર",
+     "ગયા વર્ષનું ITR ભરવાનું છે"
+    ],
+    "mr": [
+     "आजोबा",
+     "31 डिसेंबर",
+     "गेल्या वर्षाचा ITR भरायचा आहे"
+    ],
+    "ta": [
+     "தாத்தா",
+     "டிசம்பர் 31",
+     "கடந்த ஆண்டின் ITR தாக்கல் செய்ய வேண்டும்"
+    ],
+    "te": [
+     "తాతయ్య",
+     "డిసెంబర్ 31",
+     "గత ఏడాది ITR దాఖలు చేయాలి"
+    ]
+   },
    "buttons": [
     {
      "type": "QUICK_REPLY",
-     "text": "सुनिए"
+     "text": {
+      "hi": "सुनिए",
+      "en": "Listen",
+      "gu": "સાંભળો",
+      "mr": "ऐका",
+      "ta": "கேளுங்கள்",
+      "te": "వినండి"
+     }
     }
    ],
    "on_tap": "send the matching reminder (itr_deadline_reminder / itr_everify_reminder / itr_consent_reminder)"
@@ -53,46 +160,118 @@
   {
    "name": "wait_countdown",
    "category": "UTILITY",
-   "body": "{{1}}, बैंक में साफ़ रिकॉर्ड के लिए अब {{2}} महीने बाकी हैं। आज की जानकारी सुनने के लिए 'सुनिए' दबाइए।",
-   "example": [
-    "दादा जी",
-    "4"
-   ],
+   "body": {
+    "hi": "{{1}}, बैंक में साफ़ रिकॉर्ड के लिए अब {{2}} महीने बाकी हैं। आज की जानकारी सुनने के लिए 'सुनिए' दबाइए।",
+    "en": "{{1}}, you have {{2}} months left to build a clean bank record. Tap 'Listen' for today's update.",
+    "gu": "{{1}}, બેંકમાં ચોખ્ખો રેકોર્ડ બનાવવા માટે હજી {{2}} મહિના બાકી છે. આજની માહિતી માટે 'સાંભળો' દબાવો.",
+    "mr": "{{1}}, बँकेतला व्यवहाराचा रेकॉर्ड चांगला होण्यासाठी आणखी {{2}} महिने बाकी आहेत. आजची माहिती ऐकण्यासाठी 'ऐका' दाबा.",
+    "ta": "{{1}}, வங்கியில் நல்ல பரிவர்த்தனைப் பதிவை உருவாக்க இன்னும் {{2}} மாதங்கள் உள்ளன. இன்றைய தகவலை அறிய ‘கேளுங்கள்’ என்பதை அழுத்துங்கள்.",
+    "te": "{{1}}, బ్యాంకు లావాదేవీల రికార్డు మెరుగుపడటానికి ఇంకా {{2}} నెలలు ఉన్నాయి. ఈ రోజు సమాచారం కోసం ‘వినండి’ నొక్కండి."
+   },
+   "example": {
+    "hi": [
+     "दादा जी",
+     "4"
+    ],
+    "en": [
+     "Dada ji",
+     "4"
+    ],
+    "gu": [
+     "દાદા",
+     "4"
+    ],
+    "mr": [
+     "आजोबा",
+     "4"
+    ],
+    "ta": [
+     "தாத்தா",
+     "4"
+    ],
+    "te": [
+     "తాతయ్య",
+     "4"
+    ]
+   },
    "buttons": [
     {
      "type": "QUICK_REPLY",
-     "text": "सुनिए"
+     "text": {
+      "hi": "सुनिए",
+      "en": "Listen",
+      "gu": "સાંભળો",
+      "mr": "ऐका",
+      "ta": "கேளுங்கள்",
+      "te": "వినండి"
+     }
     }
    ],
    "on_tap": "Send wait_countdown. Add bank_share_monthly only with W_LOW_BANK_USE open and a monthly statement available.",
-      "eligibility": {
-        "opt_in_at": "WAIT_entry",
-        "low_bank_use": "monthly while W_LOW_BANK_USE is open",
-        "bounces_only": "rules.flow.bounce_wait_nudge_months",
-        "outside_window": "approved_utility_template_in_profile_language"
-      }
+   "eligibility": {
+    "opt_in_at": "WAIT_entry",
+    "low_bank_use": "monthly while W_LOW_BANK_USE is open",
+    "bounces_only": "rules.flow.bounce_wait_nudge_months",
+    "outside_window": "approved_utility_template_in_profile_language"
+   }
   },
   {
    "name": "pending_document",
    "category": "UTILITY",
-   "body": "{{1}}, आपका अगला कागज़ बाकी है: {{2}}। तरीका सुनने के लिए 'सुनिए' दबाइए।",
-   "example": [
-    "दादा जी",
-    "फ़ॉर्म 26AS"
-   ],
+   "body": {
+    "hi": "{{1}}, आपका अगला कागज़ बाकी है: {{2}}। तरीका सुनने के लिए 'सुनिए' दबाइए।",
+    "en": "{{1}}, we’re still waiting for your next document: {{2}}. Tap 'Listen' to hear how to get it.",
+    "gu": "{{1}}, તમારો હવે પછીનો કાગળ આપવાનો બાકી છે: {{2}}. એ કેવી રીતે મેળવવો તે જાણવા 'સાંભળો' દબાવો.",
+    "mr": "{{1}}, तुमचा पुढचा कागद अजून द्यायचा आहे: {{2}}. तो कसा मिळवायचा हे ऐकण्यासाठी 'ऐका' दाबा.",
+    "ta": "{{1}}, நீங்கள் அடுத்து அனுப்ப வேண்டிய ஆவணம்: {{2}}. அதை எப்படிப் பெறுவது என்று கேட்க ‘கேளுங்கள்’ என்பதை அழுத்துங்கள்.",
+    "te": "{{1}}, మీరు తర్వాత పంపాల్సిన పత్రం ఇంకా రావాలి: {{2}}. అది ఎలా పొందాలో తెలుసుకోవడానికి ‘వినండి’ నొక్కండి."
+   },
+   "example": {
+    "hi": [
+     "दादा जी",
+     "फ़ॉर्म 26AS"
+    ],
+    "en": [
+     "Dada ji",
+     "Form 26AS"
+    ],
+    "gu": [
+     "દાદા",
+     "ફોર્મ 26AS"
+    ],
+    "mr": [
+     "आजोबा",
+     "फॉर्म 26AS"
+    ],
+    "ta": [
+     "தாத்தா",
+     "படிவம் 26AS"
+    ],
+    "te": [
+     "తాతయ్య",
+     "ఫారం 26AS"
+    ]
+   },
    "buttons": [
     {
      "type": "QUICK_REPLY",
-     "text": "सुनिए"
+     "text": {
+      "hi": "सुनिए",
+      "en": "Listen",
+      "gu": "સાંભળો",
+      "mr": "ऐका",
+      "ta": "கேளுங்கள்",
+      "te": "వినండి"
+     }
     }
    ],
    "on_tap": "resend the pending document's ask + how"
   }
  ],
-  "delivery": {
-    "outside_customer_service_window": "approved_utility_template_only",
-    "wait_requires_opt_in": true,
-    "submit_locales_from": "rules.flow.languages",
-    "approval_state": "requires_provider_confirmation"
-  }
+ "delivery": {
+  "outside_customer_service_window": "approved_utility_template_only",
+  "wait_requires_opt_in": true,
+  "submit_locales_from": "rules.flow.languages",
+  "approval_state": "requires_provider_confirmation"
+ }
 }
