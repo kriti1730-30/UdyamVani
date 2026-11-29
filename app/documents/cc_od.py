@@ -8,10 +8,11 @@ Day-end checks follow rules.checks.cc_od_day_end and warnings.conditional_checks
 .W_CC_OD_OUT_OF_ORDER, evaluated at the last day-end of the statement:
 
 - continuous outstanding above the lower of sanctioned limit and drawing power:
-  over cc_od_sma1_days -> SMA-1 (WARN); over cc_od_sma2_days -> SMA-2 (BLOCK);
-  over cc_od_out_of_order_days -> out of order / NPA (BLOCK);
+  over cc_od_sma1_days -> SMA-1, W_CC_OD_SMA1 (WARN);
+  over cc_od_sma2_days -> SMA-2, W_CC_OD_OUT_OF_ORDER (BLOCK);
+  over cc_od_out_of_order_days -> out of order / NPA, W_CC_OD_OUT_OF_ORDER (BLOCK);
 - in the previous cc_od_out_of_order_days: no credits, or credits below interest debited
-  -> out of order (BLOCK).
+  -> out of order, W_CC_OD_OUT_OF_ORDER (BLOCK).
 
 The sanctioned limit, not the balance, is the running debt for Q4 / D12.
 """
@@ -27,7 +28,8 @@ from typing import Any
 from app.content import get_content
 from app.documents.balance_chain import CREDIT, DEBIT, Row
 
-WARNING_ID = "W_CC_OD_OUT_OF_ORDER"
+SMA1_WARNING = "W_CC_OD_SMA1"  # WARN
+WARNING_ID = "W_CC_OD_OUT_OF_ORDER"  # BLOCK: SMA-2, over the out-of-order days, no credits, credits < interest
 _INTEREST = re.compile(r"\b(INT|INTEREST|INT\.?\s*(COLL|CHG|DEBIT|APPLIED)?)\b")
 
 
@@ -125,7 +127,7 @@ def evaluate(
         findings.append(("BLOCK", WARNING_ID, "over_limit_sma2"))
     elif excess_days > sma1:
         stage = "SMA-1"
-        findings.append(("WARN", WARNING_ID, "over_limit_sma1"))
+        findings.append(("WARN", SMA1_WARNING, "over_limit_sma1"))
 
     window_start = period_to - timedelta(days=ooo - 1)
     credits = interest = None

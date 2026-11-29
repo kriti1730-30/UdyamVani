@@ -52,11 +52,11 @@ def test_sma_stages_follow_rules_day_counts():
     s = _over_limit(sma1)
     assert s.stage == "regular" and s.excess_days == sma1
     s = _over_limit(sma1 + 1)
-    assert s.stage == "SMA-1" and s.findings[0][0] == "WARN" and not s.blocks
+    assert s.stage == "SMA-1" and s.findings == [("WARN", "W_CC_OD_SMA1", "over_limit_sma1")] and not s.blocks
     s = _over_limit(sma2 + 1)
-    assert s.stage == "SMA-2" and s.blocks
+    assert s.stage == "SMA-2" and s.findings == [("BLOCK", "W_CC_OD_OUT_OF_ORDER", "over_limit_sma2")]
     s = _over_limit(ooo + 1)
-    assert s.stage == "out_of_order" and s.blocks
+    assert s.stage == "out_of_order" and s.findings[0][:2] == ("BLOCK", "W_CC_OD_OUT_OF_ORDER")
 
 
 def test_lower_of_limit_and_drawing_power():
