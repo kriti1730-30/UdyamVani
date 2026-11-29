@@ -65,7 +65,7 @@ DERIVERS: dict[str, Callable[[Held], str | None]] = {
     "e_aadhaar": lambda h: (
         _letters(h.name)[:4].upper() + h.dob.strftime("%Y") if len(_letters(h.name)) >= 4 and h.dob else None
     ),
-    "e_pan": lambda h: h.pan.strip().lower() + h.dob.strftime("%d%m%Y") if h.pan and h.dob else None,
+    "e_pan": lambda h: h.dob.strftime("%d%m%Y") if h.dob else None,
     "ais_tis": lambda h: h.pan.strip().lower() + h.dob.strftime("%d%m%Y") if h.pan and h.dob else None,
     "itr_acknowledgement": lambda h: h.pan.strip().lower() + h.dob.strftime("%d%m%Y") if h.pan and h.dob else None,
     "form_26as": lambda h: h.dob.strftime("%d%m%Y") if h.dob else None,

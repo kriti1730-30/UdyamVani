@@ -146,7 +146,7 @@
   },
   "pdf_passwords": {
     "e_aadhaar": "FIRST 4 LETTERS OF NAME (CAPITALS) + YEAR OF BIRTH",
-    "e_pan": "pan_lowercase + DDMMYYYY",
+    "e_pan": "DDMMYYYY (date of birth; date of incorporation for a company)",
     "itr_acknowledgement": "pan_lowercase + DDMMYYYY (individual); entity: confirm on first use",
     "ais_tis": "pan_lowercase + DDMMYYYY",
     "form_26as": "DDMMYYYY",

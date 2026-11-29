@@ -35,7 +35,7 @@
       "code": "D2", "order": 2, "name": {"en": "PAN card", "hi": "पैन कार्ड"},
       "condition": null,
       "why": "Tax identity of the person. For a sole proprietor this is also the business PAN. The 4th letter shows the holder type.",
-      "get": {"link": "https://www.incometax.gov.in", "steps": ["Photo of the PAN card, or the e-PAN PDF"], "file": "photo or PDF", "password": "e-PAN PDF: PAN in lowercase + date of birth DDMMYYYY"},
+      "get": {"link": "https://www.incometax.gov.in", "steps": ["Photo of the PAN card, or the e-PAN PDF"], "file": "photo or PDF", "password": "DDMMYYYY (date of birth; date of incorporation for a company)"},
       "extract": ["pan", "name", "date_of_birth", "pan_4th_letter"],
       "checks": [
         "pan_format",

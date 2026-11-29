@@ -104,6 +104,7 @@
     "buttons": [{"id": "dont_have", "hi": "मेरे पास नहीं है", "en": "I don't have it"}]},
   "d2_received": {"hi": "पैन मिल गया, धन्यवाद।", "en": "Got your PAN, thank you."},
   "d2_dont_have": {"hi": "पैन नहीं है तो आधार से तुरंत e-PAN मुफ़्त बनता है। incometax.gov.in पर Instant e-PAN चुनिए, आधार नंबर और OTP डालिए।", "en": "No PAN? An e-PAN is made instantly and free with Aadhaar. On incometax.gov.in choose Instant e-PAN and enter your Aadhaar number and OTP."},
+  "d2_how": {"hi": "पैन कार्ड की फ़ोटो भेजिए, या e-PAN की PDF। e-PAN का पासवर्ड जन्म की तारीख है, दिन-महीना-साल के आठ अंक (DDMMYYYY)।", "en": "Send a photo of the PAN card, or the e-PAN PDF. The e-PAN password is the date of birth as DDMMYYYY."},
 
   "bt_proof_ask_sole_prop": {"hi": "अब अपने बिज़नेस का एक कागज़ भेजिए। इनमें से कोई एक काफ़ी है: उद्यम सर्टिफ़िकेट, GST रजिस्ट्रेशन नंबर, शॉप एंड एस्टैब्लिशमेंट लाइसेंस, या बिज़नेस पैन से जुड़े रिकॉर्ड, जैसे आपका पैन या बिज़नेस की आय वाला ITR।", "en": "Now send one paper for your business. Any one of these is enough: Udyam certificate, GST registration number, shop and establishment licence, or business PAN-related records such as your PAN or an ITR showing business income.",
     "list": {"button": {"hi": "कौन-सा है?", "en": "Which one?"}, "rows": [

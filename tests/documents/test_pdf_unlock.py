@@ -89,5 +89,5 @@ def test_unencrypted_pdf_passes_through():
 
 def test_tax_document_formats():
     assert pdf_unlock.DERIVERS["e_aadhaar"](HELD) == "SIML1961"
-    assert pdf_unlock.DERIVERS["e_pan"](HELD) == "abcps1234z07031961"
+    assert pdf_unlock.DERIVERS["e_pan"](HELD) == "07031961"
     assert pdf_unlock.DERIVERS["form_26as"](HELD) == "07031961"
