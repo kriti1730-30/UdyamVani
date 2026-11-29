@@ -182,8 +182,17 @@ def _number_boxes(words: Sequence[tuple[str, Box]], prefix: int) -> tuple[list[B
     tokens = [(t.replace(" ", ""), b) for t, b in words]
     for i, (text, box) in enumerate(tokens):
         if _FULL.match(text):
+            # One OCR box for the whole number, with or without its spaces: cut after the
+            # character that ends the prefix, in proportion to the printed text.
+            original = words[i][0].strip()
+            seen = end = 0
+            for end, ch in enumerate(original, start=1):
+                if not ch.isspace():
+                    seen += 1
+                if seen == prefix:
+                    break
             left, top, right, bottom = box
-            cut = left + (right - left) * prefix // 12
+            cut = left + (right - left) * end // max(len(original), 1)
             return [(left, top, cut, bottom)], not text[:prefix].isdigit()
         if i + 2 < len(tokens) and all(_GROUP.match(tokens[i + k][0]) for k in range(3)):
             groups = tokens[i:i + 3]
@@ -205,11 +214,81 @@ def mask_image(image: bytes, locator: Locator) -> MaskResult:
         return MaskResult(False, None, "aadhaar_number_not_found")
     boxes, _already_masked = found
     boxes = list(boxes) + list(locator.qr_boxes(image))
+    from PIL import ImageOps
+
     with Image.open(io.BytesIO(image)) as src:
-        img = src.convert("RGB")
+        img = ImageOps.exif_transpose(src).convert("RGB")  # the readers see the upright image
     draw = ImageDraw.Draw(img)
     for box in boxes:
         draw.rectangle(box, fill=(0, 0, 0))
     out = io.BytesIO()
-    img.save(out, format="JPEG", quality=90)
+    img.save(out, format="JPEG", quality=90)  # no EXIF carried over
     return MaskResult(True, out.getvalue(), masked_boxes=boxes)
+
+
+# Ingest: the only way an Aadhaar image enters the system
+
+MASKED_COPY_MESSAGE = "aadhaar_masked_copy_ask"  # written by Lane L
+
+
+@dataclass
+class AadhaarIngest:
+    safe_to_store: bool
+    masked_image: bytes | None  # the only bytes that may be stored or sent anywhere
+    qr: QrResult | None  # Secure QR result, when a Secure QR was found
+    message: str | None = None  # aadhaar_masked_copy_ask when nothing safe could be made
+    reason: str | None = None
+
+    def __repr__(self) -> str:
+        return f"AadhaarIngest(safe_to_store={self.safe_to_store}, qr={self.qr!r}, reason={self.reason!r})"
+
+
+def ingest_image(image: bytes, *, locator: Locator | None = None, qr_reader=None,
+                 certificates: list[tuple[str, bytes]] | None = None) -> AadhaarIngest:
+    """Verify the Secure QR, then mask, all in memory. Returns only masked bytes.
+
+    Order (documents.json D1 privacy): verify the QR in process before masking, then mask the
+    first digits and the QR, then check no QR still decodes. Anything unsafe returns no image
+    and asks for a masked e-Aadhaar.
+    """
+    from app.documents import local_readers
+
+    locator = locator or local_readers.LocalAadhaarLocator()
+    qr_reader = qr_reader or local_readers.read_qr_codes
+    qr = None
+    for text, _box in qr_reader(image):
+        try:
+            qr = verify_qr(text, certificates=certificates)
+            break
+        except QrError:
+            continue
+    masked = mask_image(image, locator)
+    if not masked.safe_to_store:
+        return AadhaarIngest(False, None, qr, MASKED_COPY_MESSAGE, masked.reason)
+    if qr_reader(masked.image):
+        return AadhaarIngest(False, None, qr, MASKED_COPY_MESSAGE, "qr_still_readable")
+    return AadhaarIngest(True, masked.image, qr)
+
+
+def mask_file_in_place(path) -> AadhaarIngest:
+    """For a caller that already wrote the raw image: mask it, then leave no unmasked copy.
+
+    The masked image replaces the file (written beside it, then swapped in); when masking is
+    not possible the raw file is deleted. Prefer ingest_image on bytes in memory.
+    """
+    from pathlib import Path
+
+    path = Path(path)
+    raw = path.read_bytes()
+    try:
+        result = ingest_image(raw)
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+    if result.safe_to_store:
+        tmp = path.with_name(path.name + ".masking")
+        tmp.write_bytes(result.masked_image)
+        tmp.replace(path)
+    else:
+        path.unlink(missing_ok=True)
+    return result
