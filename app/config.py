@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     nlu_provider: str = "rules"
     nlu_api_key: str = ""
     nlu_model: str = ""
+    nlu_base_url: str = ""  # an OpenAI-compatible API root for NLU_PROVIDER=llm, e.g. https://api.x.ai/v1
 
     # App
     public_base_url: str = ""
@@ -66,6 +67,9 @@ class Settings(BaseSettings):
     default_mode: str = "normal"
     trust_line: str = "start_of_conversation"
     demo_mode: bool = True
+
+    # Lanes (feature flags, build-waves.md "Safety rules")
+    enable_lane_a: bool = False  # Lane A: the conversation engine and understanding
 
     # Deletion
     delete_after_loan_approved_days: int = 7
