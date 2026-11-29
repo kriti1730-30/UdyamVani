@@ -1,0 +1,11 @@
+# UdyamVani, Python 3.11. Pinned so every worktree and the container get the same versions.
+fastapi==0.165.0
+uvicorn==0.55.0
+sqlmodel==0.0.50
+APScheduler==3.11.3
+Jinja2==3.1.6
+pydantic-settings==2.16.3
+python-multipart==0.0.34
+httpx2==2.16.2
+cryptography==50.0.2
+pytest==9.2.0
