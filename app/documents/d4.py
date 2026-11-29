@@ -30,6 +30,7 @@ class D4Analysis:
     forensics: pdf_forensics.ForensicReport | None = None
     passbook: passbook.PassbookResult | None = None
     header: dict[str, Any] = field(default_factory=dict)
+    needs_reader: bool = False  # no text layer: the page images need a photo reader
 
     @property
     def findings(self) -> list[tuple[str, str, str]]:
@@ -109,6 +110,11 @@ def analyse_pdf(
 ) -> D4Analysis:
     """An opened bank PDF. `sanctioned_limit` is the borrower's spoken answer when the header lacks it."""
     report = pdf_forensics.inspect(data, ocr=ocr)
+    if not any(t.strip() for t in report.page_texts) and not report.hard_failures:
+        # A scanned PDF has no text layer. That is not tampering: it needs a photo reader.
+        unread = provenance.Assessment(None, "unverified", False, internal_reasons=["no_text_layer"],
+                                       evidence=provenance.pdf_evidence(report))
+        return D4Analysis(unread, forensics=report, needs_reader=True)
     text = statement_text.read(report.page_texts)
     items = text.rows
     rows, pre = rows_from_dicts(items)

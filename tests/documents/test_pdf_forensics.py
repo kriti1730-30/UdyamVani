@@ -143,3 +143,11 @@ def test_unsigned_extra_revision_still_drops_out_of_l2():
     result = d4.analyse_pdf(resaved)
     assert result.assessment.level == "L3"
     assert "incremental_update" in result.forensics.signals
+
+
+def test_scanned_pdf_without_text_layer_needs_a_reader_not_a_tamper_fail():
+    pdf = make_pdf([[], []], producer="SIMULATED Scanner")
+    result = d4.analyse_pdf(pdf)
+    assert result.needs_reader
+    assert result.assessment.verification_status == "unverified" and result.assessment.message is None
+    assert "neutral_error" not in result.outcomes
