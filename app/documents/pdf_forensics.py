@@ -10,12 +10,19 @@ Hard failures (any one excludes the figures):
     page_numbering         "Page X of Y" missing pages, repeats or a wrong total
     text_ocr_disagree      amounts in the text layer differ from OCR of the rendered page
     font_added_by_edit     an incremental update brings a font no other page uses
+    signature_broken       a digital signature whose signed bytes no longer match, or that
+                           cannot be read
+    changed_after_signing  a signature that does not cover the whole file (later revisions)
 Signals that stop L2 but allow L3 when every check passes:
     incremental_update     more than one revision (%%EOF / startxref beyond linearisation)
     mod_date_differs       ModDate after CreationDate
     reprint_producer       a print-to-PDF or PDF-editing tool wrote the file
-Recorded only:
-    signature_present      a digital signature exists; it is not cryptographically verified here
+
+Digital signatures are verified with pyHanko: the signed bytes must be intact and the signature
+must cover the whole file. A revision added only by a signature that verifies does not count as
+an edit, and neither does the ModDate the signing set. The signer's name is recorded for the
+lender view. The certificate chain is not validated (no trust roots are configured), so the
+report never claims the signer is trusted.
 """
 
 from __future__ import annotations
@@ -54,10 +61,70 @@ class ForensicReport:
     signals: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     ocr_checked: bool = False
+    signatures: list["SignatureCheck"] = field(default_factory=list)
+
+    @property
+    def signed_by(self) -> str | None:
+        good = [sig.signer for sig in self.signatures if sig.ok]
+        return good[-1] if good else None
 
     @property
     def clean_original(self) -> bool:
         return not self.hard_failures and not self.signals
+
+
+@dataclass(frozen=True)
+class SignatureCheck:
+    signer: str | None
+    intact: bool
+    covers_whole_file: bool
+    signed_revision: int | None
+    chain_validated: bool = False  # never True without configured trust roots
+
+    @property
+    def ok(self) -> bool:
+        return self.intact and self.covers_whole_file
+
+
+def _common_name(cert) -> str | None:
+    try:
+        return cert.subject.native.get("common_name") or cert.subject.human_friendly
+    except Exception:  # pragma: no cover - malformed subject
+        return None
+
+
+def check_signatures(data: bytes) -> list[SignatureCheck] | None:
+    """Verify every embedded signature. None when the signatures cannot be read at all."""
+    import logging
+
+    from pyhanko.pdf_utils.reader import PdfFileReader
+    from pyhanko.sign.general import CMSExtractionError, CMSStructuralError
+    from pyhanko.sign.validation import validate_pdf_signature
+    from pyhanko_certvalidator import ValidationContext
+
+    noisy = [logging.getLogger(n) for n in ("pyhanko", "pyhanko_certvalidator")]
+    levels = [lg.level for lg in noisy]
+    for lg in noisy:  # chain-building failures are expected without trust roots
+        lg.setLevel(logging.CRITICAL)
+    try:
+        reader = PdfFileReader(io.BytesIO(data), strict=False)
+        out = []
+        for sig in reader.embedded_signatures:
+            try:
+                # No trust roots: integrity and coverage are checked, chain trust is not claimed.
+                status = validate_pdf_signature(sig, ValidationContext(trust_roots=[]))
+            except (CMSExtractionError, CMSStructuralError, ValueError, KeyError):
+                out.append(SignatureCheck(None, False, False, None))
+                continue
+            whole = status.coverage is not None and status.coverage.name == "ENTIRE_FILE"
+            out.append(SignatureCheck(_common_name(status.signing_cert), bool(status.intact and status.valid),
+                                      whole, sig.signed_revision))
+        return out
+    except Exception:
+        return None
+    finally:
+        for lg, level in zip(noisy, levels):
+            lg.setLevel(level)
 
 
 def _revisions(data: bytes) -> int:
@@ -167,16 +234,29 @@ def inspect(data: bytes, *, ocr: OcrFn | None = None) -> ForensicReport:
     texts = [page.extract_text() or "" for page in reader.pages]
     report = ForensicReport(len(reader.pages), texts, producer, creator, _revisions(data))
 
-    if report.revisions > 1:
+    signed_revisions = 0
+    if b"/ByteRange" in data:
+        checks = check_signatures(data)
+        if checks is None or (not checks and b"/Sig" in data):
+            report.hard_failures.append("signature_broken")
+        else:
+            report.signatures = checks
+            if any(not sig.intact for sig in checks):
+                report.hard_failures.append("signature_broken")
+            elif any(not sig.covers_whole_file for sig in checks):
+                report.hard_failures.append("changed_after_signing")
+            signed_revisions = sum(1 for sig in checks if sig.ok and (sig.signed_revision or 0) >= 1)
+
+    # A revision added only by a signature that verifies is not an edit; nor is its ModDate.
+    only_signing = signed_revisions > 0 and report.revisions - signed_revisions <= 1
+    if report.revisions > 1 and not only_signing:
         report.signals.append("incremental_update")
     created, modified = meta.get("/CreationDate"), meta.get("/ModDate")
-    if created and modified and str(modified)[:16] != str(created)[:16]:
+    if created and modified and str(modified)[:16] != str(created)[:16] and not only_signing:
         report.signals.append("mod_date_differs")
     tool_text = f"{producer or ''} {creator or ''}".lower()
     if any(t in tool_text for t in REPRINT_TOOLS):
         report.signals.append("reprint_producer")
-    if b"/ByteRange" in data and b"/Sig" in data:
-        report.notes.append("signature_present")
 
     font_pages: Counter[str] = Counter()
     per_page_fonts = []

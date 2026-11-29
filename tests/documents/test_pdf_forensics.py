@@ -95,3 +95,51 @@ def test_cc_od_statement_with_limit_in_header():
     assert result.cc_od_detection.is_cc_od and result.cc_od_status.stage == "regular"
     assert result.running_debt == Decimal("200000.00")
     assert {"use_sanctioned_limit", "no_bounce_from_negative_balance"} <= result.outcomes
+
+
+def test_signed_bank_pdf_stays_l2_and_names_the_signer():
+    from .signing import SIGNER_NAME, sign
+
+    _, pdf = sweep_statement()
+    signed = sign(pdf)
+    report = pdf_forensics.inspect(signed)
+    assert report.revisions == 2  # the original plus the signature's own revision
+    assert report.signals == [] and report.hard_failures == []
+    result = d4.analyse_pdf(signed)
+    a = result.assessment
+    assert a.level == "L2" and a.handoff_allowed
+    assert a.lender_note == f"Signed by {SIGNER_NAME}"
+    assert a.evidence["signature_chain_validated"] is False
+    assert a.evidence["producer"].startswith("SIMULATED Bank Statement Engine")
+
+
+def test_change_after_signing_is_a_hard_fail():
+    from .signing import sign
+
+    pages, pdf = sweep_statement()
+    signed = sign(pdf)
+    edited = edit_page(signed, 0, pages[0], font="F1")  # same text, new revision after signing
+    result = d4.analyse_pdf(edited)
+    assert "changed_after_signing" in result.assessment.internal_reasons
+    assert result.assessment.verification_status == "tamper_fail"
+
+
+def test_bytes_changed_inside_the_signed_range_break_the_signature():
+    from .signing import sign
+
+    _, pdf = sweep_statement()
+    signed = sign(pdf)
+    assert b"RAMESH" in signed
+    broken = signed.replace(b"RAMESH", b"RAMESX", 1)  # same length; the balance chain still holds
+    result = d4.analyse_pdf(broken)
+    assert result.chain.ok
+    assert "signature_broken" in result.assessment.internal_reasons
+    assert result.assessment.verification_status == "tamper_fail"
+
+
+def test_unsigned_extra_revision_still_drops_out_of_l2():
+    pages, pdf = sweep_statement()
+    resaved = edit_page(pdf, 0, pages[0], font="F1", producer="SIMULATED Bank Statement Engine")
+    result = d4.analyse_pdf(resaved)
+    assert result.assessment.level == "L3"
+    assert "incremental_update" in result.forensics.signals

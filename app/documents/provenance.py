@@ -34,6 +34,15 @@ class Assessment:
     internal_reasons: list[str] = field(default_factory=list)  # for the admin log only
     manual_review: bool = False
     simulated: bool = False
+    # What the file said about itself, kept for the lender view and for building a producer
+    # allowlist from real statements: producer, creator, signed_by, signature_chain_validated.
+    evidence: dict[str, object] = field(default_factory=dict)
+
+    @property
+    def lender_note(self) -> str | None:
+        """"Signed by <signer>" for the lender view, when a signature verified."""
+        signer = self.evidence.get("signed_by")
+        return f"Signed by {signer}" if signer else None
 
     @property
     def figures_usable(self) -> bool:
@@ -69,18 +78,32 @@ def hard_fail(reasons: list[str], *, prior_failures: int = 0) -> Assessment:
     )
 
 
+def pdf_evidence(report: ForensicReport) -> dict[str, object]:
+    return {
+        "producer": report.producer,
+        "creator": report.creator,
+        "revisions": report.revisions,
+        "signed_by": report.signed_by,
+        "signature_chain_validated": any(sig.chain_validated for sig in report.signatures),
+    }
+
+
 def assess_pdf(report: ForensicReport, chain: ChainResult, *, prior_failures: int = 0) -> Assessment:
     reasons = list(report.hard_failures) + sorted({f.check for f in chain.failures})
     if not chain.rows:
         reasons.append("no_rows_read")
     if reasons:
-        return hard_fail(reasons, prior_failures=prior_failures)
+        failed = hard_fail(reasons, prior_failures=prior_failures)
+        failed.evidence = pdf_evidence(report)
+        return failed
     if report.clean_original:
-        return Assessment("L2", "verified", _handoff("L2"), internal_reasons=list(report.notes))
+        return Assessment("L2", "verified", _handoff("L2"), internal_reasons=list(report.notes),
+                          evidence=pdf_evidence(report))
     return Assessment(
         "L3", "verified", _handoff("L3"),
         findings=[("INFORM", REPRINT_WARNING, "unverified_reprint")],
         internal_reasons=list(report.signals) + list(report.notes),
+        evidence=pdf_evidence(report),
     )
 
 
