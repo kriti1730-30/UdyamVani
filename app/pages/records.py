@@ -29,6 +29,8 @@ from app.pages.data import (
     catalogue_documents,
     handoff_levels,
     loan_page,
+    paper_state,
+    paper_state_label,
     pick,
     provenance_catalogue,
     text as message_text,
@@ -128,10 +130,27 @@ def thread_messages(user_id: int) -> list[dict[str, Any]]:
                     "message_id": row.message_id,
                     "text": shown,
                     "direction": row.direction,
+                    "type": row.type,
                     "replay": f"/try/replay/{row.id}" if row.direction == "out" and row.text else "",
                 }
             )
         return thread
+
+
+def heard(session: str, message_id: str) -> dict[str, str] | None:
+    """What the page shows as his own bubble for one inbound message: his words, or what we heard."""
+    with session_scope() as db:
+        user = db.exec(select(User).where(User.web_session == session)).first()
+        if user is None:
+            return None
+        row = db.exec(
+            select(MessageLog)
+            .where(MessageLog.user_id == user.id, MessageLog.direction == "in", MessageLog.message_id == message_id)
+            .order_by(MessageLog.id.desc())
+        ).first()
+        if row is None:
+            return None
+        return {"type": row.type, "text": row.text or row.transcript or ""}
 
 
 def outbound_for_replay(session: str, log_id: int) -> tuple[str, str] | None:
@@ -218,7 +237,8 @@ def status_view(user: User, lang: str) -> dict[str, Any]:
         )
     spoken = [summary]
     for paper in papers:
-        spoken.append(f"{paper['name']} {paper['status']}")
+        state = paper_state(paper["status"])
+        spoken.append(f"{paper['name']} {paper_state_label(state, lang)}")
     for warning in warnings:
         spoken.append(warning["why"])
         spoken.append(warning["fix"])
