@@ -128,8 +128,8 @@ def test_popup_dropdown_listen_and_first_close_sets_the_language(page):
     page.click('.notice-body[data-lang="ta"] .notice-listen')
     page.wait_for_function("document.getElementById('notice-audio').src.indexOf('/try/notice/speak/ta/') > 0")
     page.keyboard.press("Escape")  # first visit: closing chooses the language shown
-    page.wait_for_url("**/try")
-    assert page.get_attribute("html", "lang") == "ta"
+    page.wait_for_function("document.documentElement.lang === 'ta'")
+    page.wait_for_selector("#composer")
     assert page.is_hidden("#notice")
 
 
@@ -292,18 +292,18 @@ def test_forms_work_without_javascript(chrome, server):
     page.goto("/try")
     page.click('.notice-body:not([hidden]) .pill-primary')  # Hindi by default
     page.wait_for_url("**/try?chosen=1")
-    page.click('.options .option[value="consent_ask:start"]')
-    page.wait_for_url("**/try?chosen=1")
+    with page.expect_navigation():
+        page.click('.options .option[value="consent_ask:start"]')
     assert ("interactive", "consent_ask:start") in _inbound()
     page.fill("#text", "namaste")
-    page.press("#text", "Enter")
-    page.wait_for_load_state()
+    with page.expect_navigation():
+        page.press("#text", "Enter")
     assert _inbound()[-1] == ("text", "namaste")
     page.click(".lang-btn")  # #notice opens through :target
     assert page.is_visible("#notice .notice-card")
     page.select_option("#notice-lang", "en")
-    page.click('.notice-body[data-lang="hi"] .pill-primary')
-    page.wait_for_url("**/try?chosen=1")
+    with page.expect_navigation():
+        page.click('.notice-body[data-lang="hi"] .pill-primary')
     assert page.get_attribute("html", "lang") == "en"
     page.click('.tab[href="/dashboard"]')
     page.wait_for_url("**/dashboard")
@@ -333,3 +333,7 @@ def test_no_sideways_scroll_and_big_tap_targets(page, width, scale):
             .map(el => [el.className, el.getBoundingClientRect().height])
             .filter(([, h]) => h < 47.5)""")
         assert small == [], f"{path}: tap targets under 48px: {small}"
+        if path.startswith("/try"):  # send and mic stay side by side, inside the composer
+            send, mic, box = (page.locator(selector).bounding_box() for selector in ("#send", "#record", "#composer"))
+            assert abs(send["y"] - mic["y"]) < 1 and mic["x"] > send["x"]
+            assert mic["x"] + mic["width"] <= box["x"] + box["width"] + 0.5

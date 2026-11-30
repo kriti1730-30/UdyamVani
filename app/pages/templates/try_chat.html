@@ -67,23 +67,26 @@
     <label class="sr" for="text">{{ controls.type }}</label>
     <input class="composer-input" id="text" name="text" type="text" autocomplete="off" placeholder="{{ controls.type }}" enterkeyhint="send">
     <div class="composer-row">
-      <label class="chip" id="photo-label">
-        <svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>
-        <span>{{ controls.photo }}</span>
-        <input id="photo" type="file" accept="image/*,.heic,.heif,application/pdf">
-      </label>
-      <button class="chip chip-demo" id="demo-paper" type="submit" form="demo-form"{% if not paper_step %} hidden{% endif %}>
-        <svg class="ic" aria-hidden="true"><use href="#i-paper"/></svg>
-        <span>{{ demo_label }}</span>
-      </button>
-      <span class="grow"></span>
-      <button class="send" id="send" type="submit" aria-label="{{ controls.send }}">
-        <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>
-      </button>
-      <button class="mic" id="record" type="button" aria-label="{{ controls.record }}" data-start="{{ controls.record }}" data-stop="{{ controls.stop }}">
-        <svg class="ic orb-mic" aria-hidden="true"><use href="#i-mic"/></svg>
-        <svg class="ic orb-stop" aria-hidden="true"><use href="#i-stop"/></svg>
-      </button>
+      <div class="composer-tools">
+        <label class="chip" id="photo-label">
+          <svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>
+          <span>{{ controls.photo }}</span>
+          <input id="photo" type="file" accept="image/*,.heic,.heif,application/pdf">
+        </label>
+        <button class="chip chip-demo" id="demo-paper" type="submit" form="demo-form"{% if not paper_step %} hidden{% endif %}>
+          <svg class="ic" aria-hidden="true"><use href="#i-paper"/></svg>
+          <span>{{ demo_label }}</span>
+        </button>
+      </div>
+      <div class="composer-actions">
+        <button class="send" id="send" type="submit" aria-label="{{ controls.send }}">
+          <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>
+        </button>
+        <button class="mic" id="record" type="button" aria-label="{{ controls.record }}" data-start="{{ controls.record }}" data-stop="{{ controls.stop }}">
+          <svg class="ic orb-mic" aria-hidden="true"><use href="#i-mic"/></svg>
+          <svg class="ic orb-stop" aria-hidden="true"><use href="#i-stop"/></svg>
+        </button>
+      </div>
     </div>
     <div id="progress" class="upload-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
       <span id="progress-bar"></span>
