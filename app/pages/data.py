@@ -338,8 +338,17 @@ def document_name(code: str | None, lang: str) -> str:
 
 
 def hero_image() -> str | None:
-    """The hero photo, once app/pages/hero.py has made static/hero.webp from hero.png or hero.jpg."""
-    return "/pages-static/hero.webp" if (STATIC_DIR / "hero.webp").is_file() else None
+    """The hero photo: static/hero.webp, made once from hero.png or hero.jpg (app/pages/hero.py)."""
+    target = STATIC_DIR / "hero.webp"
+    if not target.is_file() and any((STATIC_DIR / name).is_file() for name in ("hero.png", "hero.jpg", "hero.jpeg")):
+        try:
+            from app.pages import hero
+
+            hero.make(next(STATIC_DIR / name for name in ("hero.png", "hero.jpg", "hero.jpeg")
+                           if (STATIC_DIR / name).is_file()), target)
+        except Exception:  # an unreadable photo: keep the drawn rings
+            return None
+    return "/pages-static/hero.webp" if target.is_file() else None
 
 
 def whatsapp_href() -> str | None:

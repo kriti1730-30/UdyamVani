@@ -203,6 +203,12 @@ def test_hero_photo_is_made_small_and_shown_when_present(tmp_path, monkeypatch):
     assert data.hero_image() == "/pages-static/hero.webp"
     monkeypatch.setattr(data, "STATIC_DIR", tmp_path / "missing")
     assert data.hero_image() is None
+    dropped = tmp_path / "dropped"  # a hero.jpg dropped in later is made into hero.webp on first use
+    dropped.mkdir()
+    Image.open(source).save(dropped / "hero.jpg")
+    monkeypatch.setattr(data, "STATIC_DIR", dropped)
+    assert data.hero_image() == "/pages-static/hero.webp"
+    assert (dropped / "hero.webp").stat().st_size < 200 * 1024
 
 
 def test_no_orange_no_web_fonts_no_all_caps():
