@@ -12,6 +12,9 @@
     {% if message.direction == "card" %}
     {% set card = message.card %}{% set can_change = True %}{% set answers_class = "in-thread" %}
     {% include "_answers.html" %}
+    {% elif message.direction == "scheme" %}
+    {% set scheme = message.scheme %}{% set scheme_class = "in-thread" %}{% set scheme_open = False %}
+    {% include "_scheme.html" %}
     {% elif message.direction == "out" %}
     <article class="msg msg-bot{% if loop.first or loop.previtem.direction != 'out' %} msg-lead{% endif %}">
       <span class="msg-mark" aria-hidden="true"></span>

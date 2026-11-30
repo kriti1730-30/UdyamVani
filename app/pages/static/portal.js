@@ -4,6 +4,15 @@
 (function () {
   "use strict";
 
+  // A link to one paper (/dashboard#paper-D3, from the chat's scheme card) opens that paper.
+  function openTarget() {
+    var id = decodeURIComponent((window.location.hash || "").slice(1));
+    var target = id ? document.getElementById(id) : null;
+    if (target && target.tagName === "DETAILS") target.open = true;
+  }
+  openTarget();
+  window.addEventListener("hashchange", openTarget);
+
   // Listen: play a button's clips one after another; a second tap stops.
 
   document.querySelectorAll("button[data-clips]").forEach(function (button) {

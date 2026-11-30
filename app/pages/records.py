@@ -309,26 +309,21 @@ def paper_records(user_id: int) -> dict[str, dict[str, Any]]:
     return found
 
 
-def status_view(user: User, lang: str) -> dict[str, Any]:
-    """PII-free status: no name, no PAN, no extracted fields, no file path."""
-    stored = {row["code"]: row for row in document_rows(user.id)}
-    papers = []
-    done = 0
-    pending_name = None
-    for item in catalogue_documents():
-        row = stored.get(item["code"])
-        status = row["status"] if row else "pending"
-        if status in DONE_STATUSES:
-            done += 1
-        if pending_name is None and status not in DONE_STATUSES | SKIPPED_STATUSES:
-            pending_name = item["name"]
-        papers.append(
-            {
-                "code": item["code"],
-                "name": pick(item["name"], lang),
-                "status": status,
-            }
-        )
+def status_view(user: User, lang: str, *, helper: bool = False) -> dict[str, Any]:
+    """PII-free status: no name, no PAN, no extracted fields, no file path.
+
+    papers: his checklist in the order the chat asks for it (app.pages.case). spoken: the clips
+    the page can play, in this order: the summary, what to do now (never on a helper's link),
+    each warning's why and fix, then one clip per paper (its ask and how-to, at paper["clip"]).
+    The page's Listen plays the first main_clips of them.
+    """
+    from app.pages import case
+
+    papers = case.paper_rows(user, lang)
+    done = sum(1 for paper in papers if paper["state"] == "done")
+    upcoming = next((paper for paper in papers if paper["state"] == "current"), None) or next(
+        (paper for paper in papers if paper["state"] == "pending"), None)
+    now = None if helper else case.now_card(user, lang)
     warnings = []
     for warning in open_warnings(user.id):
         entry = warning_entry(warning["code"])
@@ -342,7 +337,7 @@ def status_view(user: User, lang: str) -> dict[str, Any]:
                 "fix": pick(entry.get("fix"), lang),
             }
         )
-    if pending_name is None:
+    if upcoming is None:
         summary = message_text("all_clear", lang)
     else:
         summary = message_text(
@@ -350,23 +345,31 @@ def status_view(user: User, lang: str) -> dict[str, Any]:
             lang,
             done=done,
             total=len(papers),
-            next=pending_name,
+            next=upcoming["name"],
             warnings_count=len(warnings),
         )
     spoken = [summary]
-    for paper in papers:
-        state = paper_state(paper["status"])
-        spoken.append(f"{paper['name']} {paper_state_label(state, lang)}")
+    if now is not None:
+        now["clip"] = len(spoken)
+        spoken.append(now["speech"])
     for warning in warnings:
-        spoken.append(warning["why"])
-        spoken.append(warning["fix"])
+        spoken.extend(part for part in (warning["why"], warning["fix"]) if part.strip())
+    main_clips = len(spoken)
+    for paper in papers:
+        paper["clip"] = None
+        if paper["speech"].strip():
+            paper["clip"] = len(spoken)
+            spoken.append(paper["speech"])
     return {
         "stage": user.stage,
         "summary": summary,
         "papers": papers,
+        "done": done,
+        "now": now,
         "warnings": warnings,
         "loan_url": loan_page(user.stage, profile_route(user.id)),
-        "spoken": [part for part in spoken if part.strip()],
+        "spoken": spoken,
+        "main_clips": main_clips,
     }
 
 

@@ -323,6 +323,8 @@
     waiting(false);
     if (!payload) return;
     if (payload.summary) addSummary(payload.summary);
+    // His loan on JanSamarth, rendered by the server (escaped there), right under his answers.
+    if (payload.scheme_html) thread.insertAdjacentHTML("beforeend", payload.scheme_html);
     var messages = payload.messages || [];
     messages.forEach(addBot);
     if (typeof payload.paper_step === "boolean") demoButton.hidden = !payload.paper_step;

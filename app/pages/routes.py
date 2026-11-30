@@ -16,7 +16,7 @@ from app.channels.base import InboundMessage
 from app.channels.web import SESSION
 from app.config import get_settings
 from app.engine.common import DEMO_MIME
-from app.pages import badges, data, links, records, uploads
+from app.pages import badges, case, data, links, records, uploads
 from app.pages.data import control_label
 from app.speech import get_tts
 
@@ -35,6 +35,11 @@ _env = Environment(
     loader=FileSystemLoader(TEMPLATES),
     autoescape=select_autoescape(["html"]),
 )
+
+
+def _partial(name: str, **context: object) -> str:
+    """A piece of a page as HTML, for the live chat to insert (the scheme card)."""
+    return _env.get_template(name).render(**context)
 
 
 def _render(name: str, **context: object) -> HTMLResponse:
@@ -210,8 +215,16 @@ def _thread(user_id: int, lang: str) -> list[dict[str, object]]:
         for index, message in enumerate(messages):
             if message["direction"] == "out" and message["message_id"] in data.PLAN_MESSAGES:
                 messages.insert(index, {"direction": "card", "card": card})
+                scheme = _scheme(user_id, lang)
+                if scheme is not None:  # his loan on JanSamarth, right under his answers
+                    messages.insert(index + 1, {"direction": "scheme", "scheme": scheme})
                 break
     return messages
+
+
+def _scheme(user_id: int, lang: str) -> dict[str, object] | None:
+    user = records.user_by_id(user_id)
+    return None if user is None else case.scheme_card(user, lang)
 
 
 def _paper_step(user_id: int) -> bool:
@@ -324,6 +337,10 @@ def _extras(user_id: int, lang: str, before: dict[str, object]) -> dict[str, obj
     changed = any(after.get(key) != before.get(key) for key in answered)
     if card["complete"] and (not data.answers_card(before, lang)["complete"] or changed):
         extras["summary"] = card
+        scheme = _scheme(user_id, lang)
+        if scheme is not None:
+            extras["scheme_html"] = _partial("_scheme.html", scheme=scheme, scheme_class="in-thread",
+                                             scheme_open=False, lang=lang)
     return extras
 
 
@@ -475,18 +492,14 @@ def _case_page(
     """The progress page for one case. view_kind: "own" (this browser's case), "owner" (his
     WhatsApp status link) or "helper" (read only: no name, no answers, no continuing here)."""
     helper = view_kind == "helper"
-    view = records.status_view(user, shown)
-    for paper in view["papers"]:
-        paper["state"] = data.paper_state(paper["status"])
-        paper["state_label"] = data.paper_state_label(paper["state"], shown)
-        paper["demo"] = paper["status"] == "demo"
+    view = records.status_view(user, shown, helper=helper)
     for warning in view["warnings"]:
         warning["where_name"] = data.document_name(warning["where"], shown) or warning["where"]
         entry = data.warning_entry(warning["code"]) or {}
         warning["bucket"] = entry.get("bucket", "")
         warning["bucket_label"] = data.bucket_label(warning["bucket"], shown) if warning["bucket"] else ""
-    counted = [paper for paper in view["papers"] if paper["state"] != "skipped"]
-    done = sum(1 for paper in counted if paper["state"] == "done")
+    counted = view["papers"]
+    done = view["done"]
     card = data.answers_card(records.answers_of(user.id), shown)
     itr_state, itr_key, itr_ack = _itr_line(user.id)
     # His first name only, and only to the browser that chats in this case; never on a shared link.
@@ -507,6 +520,10 @@ def _case_page(
         stages=data.stages(user.stage, shown),
         stage_heading=data.text("progress_stage_heading", shown),
         card=None if helper or not card["any"] else card,
+        now=view["now"],
+        scheme=None if helper else case.scheme_card(user, shown, view["papers"]),
+        scheme_open=True,
+        main_clips=view["main_clips"],
         can_change=linked and not helper,
         done=done,
         total=len(counted),
@@ -633,7 +650,7 @@ def helper_speak(key: str, index: int, lang: str = "") -> Response:
     if user is None:
         raise HTTPException(status_code=404)
     lang = lang if lang in data.languages() else (user.language or get_settings().default_language)
-    spoken = records.status_view(user, lang)["spoken"]
+    spoken = records.status_view(user, lang, helper=True)["spoken"]
     if index < 0 or index >= len(spoken):
         raise HTTPException(status_code=404)
     return _wav(spoken[index], lang)

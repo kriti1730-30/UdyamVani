@@ -284,10 +284,10 @@ a { color: var(--iris-ink); }
 .msg-lead { margin-top: 10px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .msg, .answers.in-thread { animation: rise 260ms var(--ease) both; }
+  .msg, .answers.in-thread, .scheme.in-thread { animation: rise 260ms var(--ease) both; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .msg, .answers.in-thread { animation: fade 200ms linear both; }
+  .msg, .answers.in-thread, .scheme.in-thread { animation: fade 200ms linear both; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -631,8 +631,38 @@ a { color: var(--iris-ink); }
 .meter-count strong { color: var(--ink); font-weight: 650; }
 
 .papers { list-style: none; margin-top: 14px; }
-.paper { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 11px 2px; min-height: var(--tap); }
-.paper + .paper { border-top: 1px solid var(--line); }
+.paper-item + .paper-item { border-top: 1px solid var(--line); }
+.paper > summary { list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.paper > summary::-webkit-details-marker { display: none; }
+.paper-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 11px 6px 11px 2px; min-height: var(--tap);
+  border-radius: 14px; transition-property: background-color; transition-duration: 150ms; transition-timing-function: ease-out;
+}
+.paper-chevron {
+  width: 18px; height: 18px; flex: 0 0 auto; color: var(--ink-3);
+  transition-property: rotate; transition-duration: 150ms; transition-timing-function: ease-out;
+}
+.paper[open] .paper-chevron { rotate: 180deg; }
+.paper-body { display: grid; gap: 12px; justify-items: start; padding: 2px 4px 18px 44px; }
+.paper-ask { font-weight: 600; line-height: 1.55; }
+.paper-part { display: grid; gap: 4px; width: 100%; padding: 12px 14px; border-radius: 14px; background: var(--wash); }
+.paper-part.is-missing { background: var(--rose-soft); }
+.paper-sub { font-size: var(--small); font-weight: 650; color: var(--ink-2); }
+.paper-text { line-height: 1.6; }
+.paper-when { color: var(--sage); font-weight: 600; font-variant-numeric: tabular-nums; }
+.paper-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap);
+  color: var(--iris-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere;
+}
+.paper-link .ic { width: 16px; height: 16px; flex: 0 0 auto; }
+.paper-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.paper-actions .listen { margin-top: 0; }
+.paper-current .paper-icon { background: var(--iris); color: #fff; }
+.paper-current .paper-state { color: var(--iris-ink); font-weight: 650; }
+.paper-missing .paper-icon { background: var(--rose-soft); color: var(--rose); }
+.paper-missing .paper-state { color: var(--rose); font-weight: 600; }
+@media (hover: hover) { .paper-row:hover { background: var(--wash); } }
+@media (max-width: 479px) { .paper-body { padding-left: 4px; } }
 .paper-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; border-radius: 50%; }
 .paper-icon .ic { width: 16px; height: 16px; stroke-width: 2.2; }
 .paper-done .paper-icon { background: var(--sage-soft); color: var(--sage); }
@@ -645,6 +675,55 @@ a { color: var(--iris-ink); }
 .paper-tag { padding: 2px 10px; border-radius: 999px; background: var(--iris-soft); color: var(--iris-ink); font-size: var(--tiny); font-weight: 600; white-space: nowrap; }
 
 .status-card { display: flex; gap: 14px; align-items: flex-start; }
+
+/* What to do now: the question the chat waits on, with its answers. */
+.now-card { background: linear-gradient(160deg, #f6f4ff 0%, #ffffff 70%); box-shadow: 0 0 0 1px #e4e0fb, 0 10px 28px -14px rgba(29, 27, 54, 0.16); }
+.now-text { margin-top: 10px; font-size: 1.12rem; line-height: 1.55; white-space: pre-wrap; }
+.now-options { margin-top: 16px; }
+.now-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.now-foot .listen { margin-top: 0; }
+
+/* His loan on JanSamarth, in the chat and on My progress. */
+.scheme { display: grid; gap: 12px; justify-items: start; }
+.scheme.in-thread {
+  margin: 8px 0 4px 42px; padding: 20px; border-radius: 24px; background: var(--paper);
+  border: 1px solid transparent; box-shadow: var(--lift);
+}
+.scheme-head { display: flex; align-items: center; gap: 12px; }
+.scheme-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.scheme-tag { padding: 2px 10px; border-radius: 999px; background: var(--sage-soft); color: var(--sage); font-size: var(--tiny); font-weight: 600; }
+.scheme-summary { line-height: 1.6; }
+.scheme-status { color: var(--ink-2); font-size: var(--small); line-height: 1.5; }
+.scheme-status.is-ready { color: var(--sage); font-weight: 600; }
+.scheme-sub { margin-top: 4px; font-size: var(--small); font-weight: 650; color: var(--ink-2); }
+.scheme-papers { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.scheme-paper a {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 10px;
+  border-radius: 999px; border: 1px solid var(--line); color: var(--ink); font-size: var(--small); text-decoration: none;
+  transition-property: background-color, border-color; transition-duration: 150ms; transition-timing-function: ease-out;
+}
+.scheme-paper a::after { content: ""; position: absolute; inset: -4px; }
+.scheme-paper .ic { width: 16px; height: 16px; color: var(--ink-3); }
+.scheme-paper.is-done .ic { color: var(--sage); }
+.scheme-paper.is-current a { border-color: #cfcbf6; background: var(--iris-soft); }
+.scheme-paper.is-current .ic { color: var(--iris); }
+.scheme-paper.is-missing .ic { color: var(--rose); }
+.scheme-steps { width: 100%; border-radius: 16px; background: var(--wash); }
+.scheme-steps > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--tap); padding: 0 14px;
+  font-weight: 650; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent;
+}
+.scheme-steps > summary::-webkit-details-marker { display: none; }
+.scheme-steps > summary .ic {
+  width: 18px; height: 18px; flex: 0 0 auto; color: var(--ink-3);
+  transition-property: rotate; transition-duration: 150ms; transition-timing-function: ease-out;
+}
+.scheme-steps[open] > summary .ic { rotate: 180deg; }
+.scheme-steps ol { margin: 0; padding: 0 16px 14px 36px; display: grid; gap: 8px; line-height: 1.55; }
+.scheme-safety { display: flex; gap: 10px; align-items: flex-start; color: var(--ink-2); font-size: var(--small); line-height: 1.5; }
+.scheme-safety .ic { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 0.15em; color: var(--sage); }
+@media (hover: hover) { .scheme-paper a:hover { border-color: var(--line-2); background: var(--wash); } }
+@media (max-width: 479px) { .scheme.in-thread { margin-left: 0; } }
 .status-line { margin-top: 4px; color: var(--ink-2); line-height: 1.5; }
 .status-done .status-line { color: var(--sage); font-weight: 600; }
 .status-meta { margin-top: 6px; color: var(--ink-3); font-size: var(--tiny); font-variant-numeric: tabular-nums; }

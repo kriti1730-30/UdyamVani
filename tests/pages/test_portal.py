@@ -151,7 +151,11 @@ def test_status_link_shows_the_whole_case_without_pii(client):
     assert get_content().text("progress_warning_fix", "en") in body
     assert get_content().text("progress_itr_requested", "en") in body
     assert '<strong>2</strong> / ' in body
-    assert get_content().text("progress_loan_not_yet", "en") in body
+    # His loan on JanSamarth: the Mudra page, how to apply there, and to apply once ready.
+    assert get_content().text("scheme_when", "en") in body
+    assert get_content().intake["routes"]["mudra"]["page"] in body
+    assert get_content().text("scheme_step_eligibility", "en") in body
+    assert get_content().text("scheme_no_payment", "en") in body
 
 
 def test_own_dashboard_greets_by_first_name_and_shows_loan_link_when_ready(client, lane_a):
