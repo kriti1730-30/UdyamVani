@@ -64,6 +64,18 @@ class Settings(BaseSettings):
     nlu_api_key: str = ""
     nlu_model: str = ""
     nlu_base_url: str = ""  # an OpenAI-compatible API root for NLU_PROVIDER=llm, e.g. https://api.x.ai/v1
+    # One Sarvam key for speech-to-text, text-to-speech, translation and chat. Empty model and
+    # speaker lines mean the defaults in app/speech/sarvam.py.
+    sarvam_api_key: str = ""
+    sarvam_stt_model: str = ""
+    sarvam_tts_model: str = ""
+    sarvam_translate_model: str = ""
+    sarvam_tts_speaker_hi: str = ""
+    sarvam_tts_speaker_en: str = ""
+    sarvam_tts_speaker_gu: str = ""
+    sarvam_tts_speaker_mr: str = ""
+    sarvam_tts_speaker_ta: str = ""
+    sarvam_tts_speaker_te: str = ""
 
     # Speech providers per language: "hi=xai,en=xai,gu=sarvam". A language not named uses
     # STT_PROVIDER / TTS_PROVIDER. A provider that does not speak the language is skipped.

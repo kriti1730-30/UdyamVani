@@ -30,6 +30,7 @@ STT_PROVIDERS["sarvam"] = sarvam.make_stt
 TTS_PROVIDERS["sarvam"] = sarvam.make_tts
 STT_PROVIDERS["xai"] = xai.make_stt
 TTS_PROVIDERS["xai"] = xai.make_tts
+TRANSLATE_PROVIDERS["sarvam"] = sarvam.make_translator
 
 
 def get_stt(settings: Settings | None = None) -> SpeechToText:

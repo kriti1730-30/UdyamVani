@@ -38,7 +38,32 @@ def test_the_model_maps_a_mixed_sentence_to_an_expected_answer():
     assert request.headers["authorization"] == "Bearer test-key"
     body = json.loads(request.content)
     assert body["model"] == "test-model" and body["response_format"] == {"type": "json_object"}
+    assert "reasoning_effort" not in body and "max_tokens" not in body
     assert json.loads(body["messages"][1]["content"])["expected"][0]["id"] == "term"
+
+
+def test_sarvam_turns_thinking_off_and_still_reads_json_wrapped_in_prose():
+    seen = []
+    nlu = fake({"answer_id": "term", "confidence": 0.7}, seen)
+    nlu.url = "https://api.sarvam.ai/v1/chat/completions"
+    match = nlu.match("q2_purpose", PURPOSE, "silai machine", "hi")
+    body = json.loads(seen[0].content)
+    assert body["reasoning_effort"] is None and body["max_tokens"] == 256
+    assert seen[0].headers["authorization"] == "Bearer test-key"
+    assert match.answer_id == "term"
+
+    fenced = "```json\n" + json.dumps({"answer_id": "working_capital", "confidence": 0.6}) + "\n```"
+
+    def fenced_reply(request):
+        return httpx2.Response(200, json={"choices": [{"message": {"content": fenced, "reasoning_content": "thinking"}}]})
+
+    wrapped = LLMNLU(
+        "https://api.sarvam.ai/v1",
+        "sarvam-105b",
+        "test-key",
+        client=httpx2.Client(transport=httpx2.MockTransport(fenced_reply)),
+    )
+    assert wrapped.match("q2_purpose", PURPOSE, "maal ke liye", "hi").answer_id == "working_capital"
 
 
 def test_an_exact_title_needs_no_call():
