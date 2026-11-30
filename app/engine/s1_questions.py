@@ -4,6 +4,10 @@ The questions, options and categories are in data/intake.json; the amount limits
 rules.loan. A voice or typed answer is read back before saving where 02 says so: q2 and q3
 always (q2_readback, q3_readback), q1, q4 and q5 when he spoke or typed (readback_value). A tap
 is saved at once.
+
+Changing one answer later (the answers card in the browser chat and on his progress page): the
+tap "badlo_field_ask:<question>" asks that one question again, with its read-back, saves only
+that answer and returns him to the step he was at. It never starts the five questions again.
 """
 
 from __future__ import annotations
@@ -17,9 +21,59 @@ if TYPE_CHECKING:
     from app.engine.core import Turn
 
 
+QUESTIONS = ("q1_sector", "q2_purpose", "q3_amount", "q4_history", "q5_business_type")
+CHANGE = "badlo_field_ask"  # the change-a-field flow; a tap "badlo_field_ask:q3_amount" changes Q3
+
+
 def enter(turn: Turn) -> None:
     turn.say("lang_note")
     turn.ask("q1_sector")
+
+
+# Changing one answer
+
+
+def changing(turn: Turn) -> bool:
+    return bool(turn.data.get("change"))
+
+
+def start_change(turn: Turn, question: str) -> None:
+    """Ask one of the five questions again; remember where he was (the first change wins)."""
+    if not changing(turn):
+        turn.data["change"] = {"stage": turn.user.stage, "step": turn.step, "pending": turn.data.get("pending"),
+                               "values": turn.data.get("ask_values", {}), "lang": turn.data.get("ask_lang")}
+    turn.data.pop("pending", None)
+    turn.ask(question)
+
+
+def _next(turn: Turn, question: str) -> None:
+    """Ask the next question, or, while he changes one answer, return to where he was."""
+    if changing(turn):
+        _finish_change(turn)
+    else:
+        turn.ask(question)
+
+
+def _finish_change(turn: Turn) -> None:
+    from app.engine.common import restore
+    from app.engine.core import stage_module
+
+    saved = turn.data.pop("change")
+    turn.user.stage = saved.get("stage") or turn.user.stage
+    if turn.user.stage == "S2":  # the plan depends on the answers: tell it again
+        turn.state.step = None
+        stage_module("S2").enter(turn)
+        return
+    turn.state.step = saved.get("step")
+    if saved.get("pending"):
+        turn.data["pending"] = saved["pending"]  # a read-back was waiting when he asked to change
+    turn.data["ask_values"] = saved.get("values", {})
+    turn.data["ask_lang"] = saved.get("lang")
+    turn.data["misses"] = 0
+    if turn.state.step:
+        turn.say(turn.state.step, saved.get("lang"), **restore(saved.get("values", {})))
+    else:
+        stage_module(turn.user.stage).enter(turn)
 
 
 def handle(turn: Turn) -> None:
@@ -67,7 +121,7 @@ def _apply_q1(turn: Turn, sector: str) -> None:
     if sector == "agriculture":
         turn.ask("q2_purpose_agri")
     else:
-        turn.ask("q2_purpose")
+        _next(turn, "q2_purpose")
 
 
 def _q2_agri(turn: Turn) -> None:
@@ -82,9 +136,9 @@ def _q2_agri(turn: Turn) -> None:
         turn.ask("agri_also_business")
     elif match.answer_id == "both":
         turn.say("agri_crop_kcc")
-        turn.ask("q2_purpose")
+        _next(turn, "q2_purpose")
     else:  # allied: Mudra covers it
-        turn.ask("q2_purpose")
+        _next(turn, "q2_purpose")
 
 
 def _agri_also(turn: Turn) -> None:
@@ -92,8 +146,10 @@ def _agri_also(turn: Turn) -> None:
     if match is None:
         return
     if match.answer_id == "yes":
-        turn.ask("q2_purpose")
+        _next(turn, "q2_purpose")
     else:
+        if turn.data.pop("change", None):
+            turn.user.stage = "S1"  # crop only: the case ends here, as it does the first time
         turn.say("agri_end")
         turn.event("route_decided", "kcc")
         turn.state.step = "agri_end"  # any later message starts the questions again
@@ -121,7 +177,7 @@ def _q2(turn: Turn) -> None:
 def _apply_q2(turn: Turn, loan_type: str) -> None:
     turn.profile.loan_type = loan_type
     turn.event("question_answered", "q2_purpose")
-    turn.ask("q3_amount")
+    _next(turn, "q3_amount")
 
 
 # Q3
@@ -174,7 +230,7 @@ def _apply_q3(turn: Turn, category: str, amount: int | None) -> None:
         turn.say("q3_above_mudra")
     elif category == "tarun_plus":
         turn.say("q3_tarun_plus_info")
-    turn.ask("q4_history")
+    _next(turn, "q4_history")
 
 
 # Q4, Q5
@@ -197,7 +253,7 @@ def _apply_q4(turn: Turn, history: str) -> None:
         turn.say("q4_running_note")
     elif history == "trouble":
         turn.say("q4_trouble_followup")
-    turn.ask("q5_business_type")
+    _next(turn, "q5_business_type")
 
 
 def _q5(turn: Turn) -> None:
@@ -217,7 +273,10 @@ def _apply_q5(turn: Turn, business_type: str, opc: bool = False) -> None:
     turn.event("question_answered", "q5_business_type")
     if opc:
         turn.say("bt_opc_note")
-    turn.go("S2")
+    if changing(turn):
+        _finish_change(turn)
+    else:
+        turn.go("S2")
 
 
 # Read-backs

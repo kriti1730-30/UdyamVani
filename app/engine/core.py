@@ -321,11 +321,17 @@ def _run(turn: Turn) -> None:
         return
     if _global_command(turn):
         return
+    if s1_questions.changing(turn):  # he is changing one of the five answers
+        s1_questions.handle(turn)
+        return
     _stage_handler(turn.user.stage)(turn)
 
 
 def _global_command(turn: Turn) -> bool:
     tap = turn.tapped()
+    if tap and tap[0] == s1_questions.CHANGE and tap[1] in s1_questions.QUESTIONS and turn.user.stage != "S0":
+        s1_questions.start_change(turn, tap[1])
+        return True
     if tap and tap[0] == "language_ask":
         turn.data["return"] = {"step": turn.step, "values": turn.data.get("ask_values", {}),
                                "lang": turn.data.get("ask_lang")}
