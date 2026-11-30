@@ -86,3 +86,29 @@ def to_wav(audio: bytes) -> bytes:
         return audio
     # Raw samples wrapped here, so the WAV header has the real length (a piped WAV would not).
     return wavtools.from_pcm(done.stdout, RATE)
+
+
+def wav_to_ogg(wav: bytes) -> bytes:
+    """Ogg/Opus voice note: mono, 48 kHz, 24 kbit/s. Raises RuntimeError when ffmpeg cannot do it."""
+    binary = ffmpeg()
+    if binary is None:
+        raise RuntimeError("ffmpeg is not on PATH")
+    with tempfile.TemporaryDirectory(prefix="uv-voice-") as folder:
+        source = Path(folder) / "note.wav"
+        target = Path(folder) / "note.ogg"
+        source.write_bytes(wav)
+        command = [
+            binary, "-y", "-nostdin", "-hide_banner", "-loglevel", "error", "-i", str(source),
+            "-ac", "1", "-ar", "48000", "-c:a", "libopus", "-b:a", "24k", "-application", "voip",
+            str(target),
+        ]
+        try:
+            done = subprocess.run(command, capture_output=True, timeout=TIMEOUT_SECONDS, check=False)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise RuntimeError("ffmpeg failed") from error
+        if done.returncode != 0 or not target.is_file() or target.stat().st_size == 0:
+            raise RuntimeError("ffmpeg failed")
+        audio = target.read_bytes()
+    if not audio.startswith(b"OggS"):
+        raise RuntimeError("ffmpeg failed")
+    return audio

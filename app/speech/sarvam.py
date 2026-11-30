@@ -174,3 +174,10 @@ def make_tts(settings: Settings) -> SarvamTTS | None:
     return SarvamTTS(settings.sarvam_api_key, settings.sarvam_tts_model or DEFAULT_TTS_MODEL,
                      settings.sarvam_tts_speaker, settings.sarvam_tts_preprocess,
                      settings.speech_timeout_seconds, speakers=speakers)
+
+
+def make_translator(settings: Settings):
+    """Build-time translation. None when there is no key, and then the mock is used."""
+    from app.speech.sarvam_translate import sarvam_translator
+
+    return sarvam_translator(settings)

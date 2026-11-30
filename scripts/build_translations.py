@@ -19,7 +19,7 @@ if str(ROOT) not in sys.path:
 
 from app.config import get_settings  # noqa: E402
 from app.content import Content  # noqa: E402
-from app.speech.sarvam import SarvamTranslator, limits_from_rules  # noqa: E402
+from app.speech.sarvam_translate import SarvamTranslator, limits_from_rules  # noqa: E402
 
 DATA = ROOT / "data"
 LANGS = ("gu", "mr", "ta", "te")

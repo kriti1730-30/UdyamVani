@@ -20,9 +20,9 @@ from app.speech.mock import MockSTT, MockTranslator, MockTTS
 from app.speech.router import RoutedSTT, RoutedTTS, build_chains, parse_by_language
 from app.speech.router import tts_rate as _tts_rate
 
-STT_PROVIDERS: dict[str, Callable[[Settings], SpeechToText | None]] = {"sarvam": sarvam_stt}
-TTS_PROVIDERS: dict[str, Callable[[Settings], TextToSpeech | None]] = {"sarvam": sarvam_tts}
-TRANSLATE_PROVIDERS: dict[str, Callable[[Settings], Translator | None]] = {"sarvam": sarvam_translator}
+STT_PROVIDERS: dict[str, Callable[[Settings], SpeechToText | None]] = {}
+TTS_PROVIDERS: dict[str, Callable[[Settings], TextToSpeech | None]] = {}
+TRANSLATE_PROVIDERS: dict[str, Callable[[Settings], Translator | None]] = {}
 
 from app.speech import sarvam, xai  # noqa: E402  (after the registries they fill)
 
@@ -30,6 +30,7 @@ STT_PROVIDERS["sarvam"] = sarvam.make_stt
 TTS_PROVIDERS["sarvam"] = sarvam.make_tts
 STT_PROVIDERS["xai"] = xai.make_stt
 TTS_PROVIDERS["xai"] = xai.make_tts
+TRANSLATE_PROVIDERS["sarvam"] = sarvam.make_translator
 
 
 def get_stt(settings: Settings | None = None) -> SpeechToText:

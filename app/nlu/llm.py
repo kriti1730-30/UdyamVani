@@ -157,6 +157,10 @@ class LLMNLU:
                     {"step": step, "language": lang, "expected": answers, "said": said}, ensure_ascii=False)},
             ],
         }
+        if is_sarvam_url(self.url):
+            # Thinking is on by default and can spend the whole reply before the JSON.
+            payload["reasoning_effort"] = None
+            payload["max_tokens"] = 256
         response = self.client.post(self.url, json=payload, headers=self._headers())
         response.raise_for_status()
         message = response.json()["choices"][0]["message"]
