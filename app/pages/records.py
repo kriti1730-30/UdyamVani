@@ -33,6 +33,7 @@ from app.pages.data import (
     loan_page,
     pick,
     provenance_catalogue,
+    reply_label,
     safe_text,
     site_label,
     text as message_text,
@@ -117,7 +118,7 @@ def log_outbound(user_id: int, message_id: str, body: str, lang: str) -> None:
         )
 
 
-def thread_messages(user_id: int) -> list[dict[str, Any]]:
+def thread_messages(user_id: int, lang: str) -> list[dict[str, Any]]:
     """The chat, oldest first. Empty rows (the language post) are left out."""
     with session_scope() as db:
         rows = db.exec(
@@ -126,6 +127,8 @@ def thread_messages(user_id: int) -> list[dict[str, Any]]:
         thread = []
         for row in rows:
             shown = row.text or row.transcript or ""
+            if row.direction == "in":
+                shown = reply_label(shown, lang)
             if not shown.strip():
                 continue
             thread.append(

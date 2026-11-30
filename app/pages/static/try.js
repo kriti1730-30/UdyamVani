@@ -160,6 +160,8 @@
     var next = doc.querySelector("main");
     var current = document.querySelector("main");
     if (next && current) current.replaceWith(document.importNode(next, true));
+    var scrolled = document.querySelector("main");
+    if (scrolled) scrolled.scrollTop = scrolled.scrollHeight;
   }
 
   function setTab(name) {

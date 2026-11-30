@@ -288,6 +288,25 @@ def loan_page(stage: str, route: str | None) -> str | None:
     return routes["mudra"]["page"]
 
 
+def reply_label(stored: str, lang: str) -> str:
+    """The button title for a tapped id. The stored id stays in the log."""
+    message_id, separator, _option = stored.partition(":")
+    if not separator or not get_content().has_message(message_id):
+        return stored
+    for button in buttons_for(message_id, lang):
+        if button["id"] == stored:
+            return button["title"]
+    try:
+        menu = get_content().message(message_id, lang).list_menu
+    except KeyError:
+        menu = None
+    if menu is not None:
+        for row in menu.rows:
+            if row.id == stored:
+                return row.title
+    return stored
+
+
 def buttons_for(message_id: str | None, lang: str) -> list[dict[str, str]]:
     """Buttons for a logged reply. Placeholder messages keep their stored text only."""
     if not message_id or not get_content().has_message(message_id):

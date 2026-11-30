@@ -263,7 +263,7 @@ def try_page(request: Request) -> HTMLResponse:
         lang = get_settings().default_language
         return _render(
             "try_picker.html",
-            title=data.product_name(),
+            title=data.product_name(lang),
             ask=data.text("language_ask", lang),
             choices=data.language_choices(),
             greetings={code: data.text("greeting", code) for code in data.languages()},
@@ -274,12 +274,12 @@ def try_page(request: Request) -> HTMLResponse:
     session, lang = chat
     user = records.web_user(session)
     assert user is not None
-    messages = records.thread_messages(user.id)
+    messages = records.thread_messages(user.id, lang)
     for message in messages:
         message["buttons"] = data.buttons_for(message["message_id"], lang) if message["direction"] == "out" else []
     return _render(
         "try_chat.html",
-        title=data.product_name(),
+        title=data.product_name(lang),
         lang=lang,
         messages=messages,
         banner=data.text("web_demo_banner", lang),

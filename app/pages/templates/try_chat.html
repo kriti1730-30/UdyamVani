@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "icons.html" import icon %}
 {% block main %}
 <p class="banner">{{ banner }}</p>
 <p class="trust">{{ trust }}</p>
@@ -10,7 +11,7 @@
     <form class="options" method="post" action="/try/send">
       {% for button in message.buttons %}
       <button class="pill" type="submit" name="reply" value="{{ button.id }}">
-        <span class="icon" aria-hidden="true">○</span>
+        {{ icon("talk") }}
         <span>{{ button.title }}</span>
       </button>
       {% endfor %}
@@ -18,7 +19,7 @@
     {% endif %}
     {% if message.replay %}
     <button class="tap replay" type="button" data-replay="{{ message.replay }}">
-      <span class="icon" aria-hidden="true">▶</span>
+      {{ icon("play") }}
       <span>{{ suno }}</span>
     </button>
     {% endif %}
@@ -27,13 +28,13 @@
 </div>
 <form method="post" action="/try/demo-paper">
   <button class="tap" type="submit">
-    <span class="icon" aria-hidden="true">▣</span>
+    {{ icon("papers") }}
     <span>{{ demo_label }}</span>
   </button>
 </form>
 <details>
   <summary class="tap">
-    <span class="icon" aria-hidden="true">○</span>
+    {{ icon("talk") }}
     <span>{{ language_button }}</span>
   </summary>
   {% for choice in choices %}
