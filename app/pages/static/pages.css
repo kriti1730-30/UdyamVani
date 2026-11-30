@@ -274,7 +274,7 @@ body.shell main {
   flex: 1 1 auto;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 12px;
+  padding: 12px 12px 24px;
 }
 
 .dock, .tabs { flex: 0 0 auto; background: var(--card); }
@@ -450,6 +450,10 @@ body.shell main {
 
   .steps { flex-direction: row; align-items: stretch; }
   .step { flex: 1 1 0; }
+
+  .stepper { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .stepper li { flex: 1 1 auto; }
+  .stepper li + li::before { content: "›"; margin-right: 4px; }
 
   .split { display: flex; gap: 16px; align-items: flex-start; }
   .split > * { flex: 1 1 0; min-width: 0; }

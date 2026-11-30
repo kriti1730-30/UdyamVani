@@ -31,11 +31,13 @@ from app.pages.data import (
     catalogue_documents,
     handoff_levels,
     loan_page,
+    mudra_category,
     pick,
     provenance_catalogue,
     reply_label,
     safe_text,
     site_label,
+    stage_label,
     text as message_text,
     warning_entry,
 )
@@ -191,27 +193,59 @@ def _bucket(status: str) -> str:
     return "pending"
 
 
+def _outside_badge(code: str, provenance: str | None) -> str:
+    """A badge only when the paper was fetched from outside. An upload he sent has none."""
+    if code != "D4" or provenance != "L1":
+        return ""
+    from app.pages.badges import integration_status
+
+    for item in integration_status():
+        if item["service"] == "aa":
+            return str(item["badge"])
+    return ""
+
+
 def status_view(user: User, lang: str) -> dict[str, Any]:
     """Checklist for his own link. First name only: no PAN, no extracted fields, no file path."""
     stored = {row["code"]: row for row in document_rows(user.id)}
+    names = {item["code"]: pick(item.get("name"), lang) for item in catalogue_documents()}
     papers = []
     done = 0
     pending_name = None
     grouped: dict[str, list[dict[str, Any]]] = {"done": [], "pending": [], "not_needed": [], "help": []}
+    spoken: list[str] = []
+
+    def clip(*parts: object) -> list[int]:
+        indexes = []
+        for part in parts:
+            text = str(part or "").strip()
+            if text:
+                indexes.append(len(spoken))
+                spoken.append(text)
+        return indexes
+
     for item in catalogue_documents():
         row = stored.get(item["code"])
         status = row["status"] if row else "pending"
         bucket = _bucket(status)
         if status in DONE_STATUSES:
             done += 1
-        name = pick(item["name"], lang)
+        name = names.get(item["code"], "")
         if pending_name is None and bucket == "pending":
             pending_name = name
         help_text = ""
         if bucket == "help":
             dont = item.get("dont_have") if isinstance(item.get("dont_have"), dict) else {}
             help_text = safe_text(str(dont.get("message") or ""), lang)
-        paper = {"code": item["code"], "name": name, "status": status, "bucket": bucket, "help": help_text}
+        provenance = row.get("provenance_level") if row else None
+        paper = {
+            "code": item["code"],
+            "name": name,
+            "status": status,
+            "bucket": bucket,
+            "help": help_text,
+            "badge": _outside_badge(item["code"], provenance),
+        }
         papers.append(paper)
         grouped[bucket].append(paper)
     warnings = []
@@ -219,10 +253,12 @@ def status_view(user: User, lang: str) -> dict[str, Any]:
         entry = warning_entry(warning["code"])
         if entry is None:
             continue
+        where = entry.get("where") or warning["where"] or ""
         warnings.append(
             {
                 "code": warning["code"],
-                "where": entry.get("where") or warning["where"] or "",
+                "where": where,
+                "where_name": names.get(where, where),
                 "why": pick(entry.get("why"), lang),
                 "fix": pick(entry.get("fix"), lang),
             }
@@ -238,34 +274,63 @@ def status_view(user: User, lang: str) -> dict[str, Any]:
             next=pending_name,
             warnings_count=len(warnings),
         )
-    spoken = [user.first_name or "", summary]
+    route, category = _profile_bits(user.id)
+    category_label = mudra_category(category, lang)
+    first_name = user.first_name or ""
+    header_speak = clip(first_name, category_label)
+    stage_ids = list(STAGE_ORDER)
+    if user.stage == "WAIT":
+        stage_ids.append("WAIT")
+    current_index = stage_ids.index(user.stage) if user.stage in stage_ids else -1
+    stages = []
+    for index, stage in enumerate(stage_ids):
+        if index == current_index:
+            state = "current"
+        elif current_index >= 0 and index < current_index:
+            state = "done"
+        else:
+            state = "upcoming"
+        label = stage_label(stage, lang)
+        stages.append({"id": stage, "label": label, "state": state})
+    stage_speak = clip(*(stage["label"] for stage in stages))
     groups = []
     for key in ("done", "pending", "not_needed", "help"):
         if not grouped[key]:
             continue
         label = site_label(key, lang)
-        groups.append({"key": key, "label": label, "papers": grouped[key]})
         for paper in grouped[key]:
-            spoken.append(f"{paper['name']} {label}")
-            if paper["help"]:
-                spoken.append(paper["help"])
+            paper["speak"] = clip(paper["name"], label, paper["help"])
+        groups.append({"key": key, "label": label, "papers": grouped[key]})
     for warning in warnings:
-        spoken.append(warning["why"])
-        spoken.append(warning["fix"])
+        warning["speak"] = clip(warning["where_name"], warning["why"], warning["fix"])
+    next_speak = clip(summary)
     stage_now = STAGE_ORDER.index(user.stage) + 1 if user.stage in STAGE_ORDER else 0
     return {
         "stage": user.stage,
         "stage_now": stage_now,
         "stage_max": len(STAGE_ORDER),
         "stage_pct": round(100 * stage_now / len(STAGE_ORDER)),
-        "first_name": user.first_name or "",
+        "first_name": first_name,
+        "category": category_label,
         "summary": summary,
         "papers": papers,
         "groups": groups,
         "warnings": warnings,
-        "loan_url": loan_page(user.stage, profile_route(user.id)),
-        "spoken": [part for part in spoken if part and str(part).strip()],
+        "stages": stages,
+        "header_speak": header_speak,
+        "stage_speak": stage_speak,
+        "next_speak": next_speak,
+        "loan_url": loan_page(user.stage, route),
+        "spoken": spoken,
     }
+
+
+def _profile_bits(user_id: int) -> tuple[str | None, str | None]:
+    with session_scope() as db:
+        profile = db.get(Profile, user_id)
+        if profile is None:
+            return None, None
+        return profile.route, profile.category
 
 
 def handoff_view(user: User, lang: str) -> dict[str, Any]:

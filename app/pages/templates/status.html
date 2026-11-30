@@ -1,38 +1,68 @@
 {% extends "base.html" %}
+{% from "icons.html" import icon, listen %}
 {% block referrer %}<meta name="referrer" content="no-referrer">{% endblock %}
+{% macro clips(indexes) -%}
+{%- for index in indexes -%}/s/{{ token }}/speak/{{ index }}{% if not loop.last %},{% endif %}{%- endfor -%}
+{%- endmacro %}
 {% block main %}
-<h1>{{ product }}</h1>
-{% if view.first_name %}<p class="name">{{ view.first_name }}</p>{% endif %}
-<p>{{ view.stage }}</p>
-<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="{{ view.stage_max }}" aria-valuenow="{{ view.stage_now }}" aria-label="{{ view.stage }}">
-  <span style="width: {{ view.stage_pct }}%"></span>
-</div>
 <div id="sheet" data-cache-key="{{ cache_key }}">
-  <p>{{ view.summary }}</p>
-  {% for group in view.groups %}
-  <h2>{{ group.label }}</h2>
-  <ul class="checklist">
-    {% for paper in group.papers %}
-    <li>{{ paper.name }}{% if paper.help %} — {{ paper.help }}{% endif %}</li>
+  <section class="card">
+    {% if view.first_name %}<p class="name">{{ view.first_name }}</p>{% endif %}
+    {% if view.category %}<p>{{ view.category }}</p>{% endif %}
+    {{ listen(clips(view.header_speak), suno) }}
+  </section>
+  <ol class="stepper">
+    {% for stage in view.stages %}
+    <li data-state="{{ stage.state }}" {% if stage.state == "current" %}aria-current="step"{% endif %}>
+      <span class="mark" aria-hidden="true"></span>
+      <span>{{ stage.label }}</span>
+    </li>
     {% endfor %}
-  </ul>
-  {% endfor %}
-  <ul class="checklist">
-    {% for warning in view.warnings %}
-    <li>{{ warning.where }} {{ warning.why }} {{ warning.fix }}</li>
-    {% endfor %}
-  </ul>
+  </ol>
+  {{ listen(clips(view.stage_speak), suno) }}
+  <section class="card">
+    <h2>{{ labels.next }}</h2>
+    <p>{{ view.summary }}</p>
+    {{ listen(clips(view.next_speak), suno) }}
+  </section>
+  <div class="split">
+    <div>
+      {% for group in view.groups %}
+      <h2>{{ group.label }}</h2>
+      {% for paper in group.papers %}
+      <article class="paper">
+        <h3>{{ paper.name }}</h3>
+        <p class="chip {{ group.key }}">
+          {{ icon("papers") }}
+          <span>{{ group.label }}</span>
+        </p>
+        {% if paper.badge %}<p class="badge">{{ paper.badge }}</p>{% endif %}
+        {% if paper.help %}<p>{{ paper.help }}</p>{% endif %}
+        {{ listen(clips(paper.speak), suno) }}
+      </article>
+      {% endfor %}
+      {% endfor %}
+    </div>
+    {% if view.warnings %}
+    <aside class="warning-panel">
+      {% for warning in view.warnings %}
+      <article>
+        <h3>{{ warning.where_name }}</h3>
+        <p>{{ warning.why }}</p>
+        <p>{{ warning.fix }}</p>
+        {{ listen(clips(warning.speak), suno) }}
+      </article>
+      {% endfor %}
+    </aside>
+    {% endif %}
+  </div>
   {% if view.loan_url %}
   <a class="tap" href="{{ view.loan_url }}">
-    <span class="icon" aria-hidden="true">→</span>
+    {{ icon("send") }}
     <span>{{ view.loan_url }}</span>
   </a>
   {% endif %}
 </div>
-<button class="tap" id="suno" type="button" data-clips="{% for part in view.spoken %}/s/{{ token }}/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
-  <span class="icon" aria-hidden="true">▶</span>
-  <span>{{ suno }}</span>
-</button>
 {% endblock %}
 {% block scripts %}
 <script src="/pages-static/suno.js"></script>
