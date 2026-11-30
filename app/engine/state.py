@@ -7,6 +7,7 @@ answer waiting for a read-back). The stage itself stays in users.stage.
 
 from __future__ import annotations
 
+import weakref
 from datetime import datetime
 from typing import Any, Optional
 
@@ -32,15 +33,17 @@ class EngineState(_EngineTables, table=True):
     updated_at: datetime = Field(default_factory=utcnow)
 
 
-_ready: set[int] = set()
+# Engines that already have the table. Held weakly: a disposed engine's id() can be reused by a
+# new engine on another database (tests reset the engine), which must still get its table.
+_ready: "weakref.WeakSet[Engine]" = weakref.WeakSet()
 
 
 def ensure_table(engine: Engine | None = None) -> None:
     """Create engine_state if this database does not have it yet (once per engine)."""
     engine = engine or get_engine()
-    if id(engine) not in _ready:
+    if engine not in _ready:
         EngineState.__table__.create(bind=engine, checkfirst=True)
-        _ready.add(id(engine))
+        _ready.add(engine)
 
 
 def load(db: Session, user_id: int) -> EngineState:
