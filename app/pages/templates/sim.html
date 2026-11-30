@@ -17,7 +17,7 @@
     <p class="sheet-stamp">{{ view.ack_label }} {{ view.ack_no }}</p>
     {% endif %}
     <button class="listen" id="suno" type="button" data-player="suno-audio" data-clips="{% for part in view.spoken %}/sim/filing/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
-      <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
+      <span class="ic-swap" aria-hidden="true"><svg class="ic ic-a"><use href="#i-play"/></svg><svg class="ic ic-b"><use href="#i-stop"/></svg></span>
       <span>{{ suno }}</span>
     </button>
   </section>

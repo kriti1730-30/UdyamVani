@@ -22,13 +22,13 @@
       </a>
       <nav class="tabs" aria-label="{{ brand }}">
         <a class="tab" href="/try"{% if section == "talk" %} aria-current="page"{% endif %}>
-          <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>{{ nav.talk }}</span>
+          <svg class="ic" aria-hidden="true"><use href="#i-talk"/></svg><span>{{ nav.talk }}</span>
         </a>
         <a class="tab" href="{{ progress_href }}"{% if section == "progress" %} aria-current="page"{% endif %}>
           <svg class="ic" aria-hidden="true"><use href="#i-steps"/></svg><span>{{ nav.progress }}</span>
         </a>
         <a class="tab" href="/loan"{% if section == "loan" %} aria-current="page"{% endif %}>
-          <svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>{{ nav.loan }}</span>
+          <svg class="ic" aria-hidden="true"><use href="#i-loan"/></svg><span>{{ nav.loan }}</span>
         </a>
       </nav>
       <a class="lang-btn" href="#notice" data-open-notice aria-haspopup="dialog" aria-label="{{ language_button }}: {{ current_language }}">

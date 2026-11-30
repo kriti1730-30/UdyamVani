@@ -71,7 +71,31 @@ a { color: var(--iris-ink); }
 
 .ic {
   width: 1.25em; height: 1.25em; flex: 0 0 auto;
-  fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+  fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+/* Stroke widths are screen pixels (the sprite draws non-scaling strokes) and follow the label
+   beside the icon: 1.5px by regular text, 2px by medium or semibold labels, 2.5px standing alone. */
+.tab .ic, .pill-primary .ic, .pill-quiet .ic, .chip .ic, .lang-btn .ic, .listen .ic, .answer-change .ic,
+.paper-link .ic, .sent-view .ic, .answer-icon .ic, .tile .ic, .notice-mark .ic, .sent-icon .ic,
+.paper-icon .ic, .paper-chevron, .scheme-steps > summary .ic { stroke-width: 2; }
+.orb .ic-orb, .mic .ic, .send .ic, .step-dot .ic { stroke-width: 2.5; }
+/* The open tab's icon is filled lightly: outline at rest, fill when active. */
+.tab[aria-current="page"] .ic { fill: currentColor; fill-opacity: 0.16; }
+
+/* Two icons in one control, cross-faded on an infrequent change: Listen and Stop while a clip
+   plays, Mic and Stop while he records. Under reduced motion only the opacity fades. */
+.ic-swap { display: inline-grid; flex: 0 0 auto; }
+.ic-swap > .ic, .orb > .ic-orb, .mic > .ic { grid-area: 1 / 1; }
+.ic-a, .ic-b, .orb-mic, .orb-stop {
+  transition-property: opacity; transition-duration: 300ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+.ic-b, .is-playing .ic-a, .orb-stop, .is-recording .orb-mic { opacity: 0; }
+.is-playing .ic-b, .is-recording .orb-stop { opacity: 1; }
+.ic-b { fill: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .ic-a, .ic-b, .orb-mic, .orb-stop { transition-property: opacity, scale, filter; }
+  .ic-b, .is-playing .ic-a, .orb-stop, .is-recording .orb-mic { scale: 0.25; filter: blur(4px); }
+  .is-playing .ic-b, .is-recording .orb-stop { scale: 1; filter: blur(0); }
 }
 .ic-sm { width: 1em; height: 1em; }
 .ic-inline { width: 1em; height: 1em; margin-right: 6px; vertical-align: -0.12em; color: var(--ink-3); }
@@ -213,7 +237,7 @@ a { color: var(--iris-ink); }
   box-shadow: 0 24px 48px -18px rgba(156, 44, 80, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.4);
   transition-property: opacity; transition-duration: 200ms; transition-timing-function: ease-out; z-index: 1;
 }
-.orb .ic-orb { position: relative; z-index: 2; width: 38px; height: 38px; stroke-width: 1.8; }
+.orb .ic-orb { position: relative; z-index: 2; width: 38px; height: 38px; }
 .orb:active .orb-core { opacity: 0.88; }
 
 .orb-halo, .orb-halo::after {
@@ -223,10 +247,19 @@ a { color: var(--iris-ink); }
 }
 .orb-halo::after { content: ""; inset: -1.5px; }
 
+.halo-set {
+  position: absolute; inset: 0; border-radius: 50%;
+  transition-property: opacity; transition-duration: 300ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+.halo-rec, .is-recording .halo-set:not(.halo-rec) { opacity: 0; }
+.is-recording .halo-rec { opacity: 1; }
+.halo-rec .orb-halo, .halo-rec .orb-halo::after { border-color: rgba(217, 96, 127, 0.45); }
+
 @media (prefers-reduced-motion: no-preference) {
   .orb-halo, .orb-halo::after { animation: halo 3.6s ease-out infinite; }
   .orb-halo::after { animation-delay: 1.8s; }
-  .is-recording .orb-halo, .is-recording .orb-halo::after { animation-duration: 1.4s; }
+  .halo-rec .orb-halo, .halo-rec .orb-halo::after { animation-duration: 1.4s; }
+  .halo-rec .orb-halo::after { animation-delay: 0.7s; }
 }
 @media (prefers-reduced-motion: reduce) {
   .orb-halo { opacity: 0.6; }
@@ -237,10 +270,7 @@ a { color: var(--iris-ink); }
   100% { transform: scale(1.38); opacity: 0; }
 }
 
-.orb-stop, .is-recording .orb-mic { display: none; }
-.is-recording .orb-stop { display: block; }
 .is-recording .orb::before { opacity: 1; }
-.is-recording .orb-halo, .is-recording .orb-halo::after { border-color: rgba(217, 96, 127, 0.45); }
 
 .orb-caption { display: flex; justify-content: center; gap: 10px; margin-top: 4px; color: var(--ink-2); font-size: var(--small); }
 .orb-timer { font-variant-numeric: tabular-nums; color: #9c2c50; font-weight: 600; }
@@ -272,7 +302,7 @@ a { color: var(--iris-ink); }
   width: 48px; height: 48px; border-radius: 14px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -10px 18px rgba(255, 255, 255, 0.3), 0 1px 2px rgba(29, 27, 54, 0.06);
 }
-.tile .ic { width: 24px; height: 24px; stroke-width: 1.6; }
+.tile .ic { width: 24px; height: 24px; }
 .tile-1 { background: linear-gradient(150deg, #ebe8ff 0%, #c9c3fb 100%); color: var(--iris-ink); }
 .tile-2 { background: linear-gradient(150deg, #ffe9ec 0%, #f5bfcb 100%); color: var(--rose); }
 .tile-3 { background: linear-gradient(150deg, #ebf6e6 0%, #c3e0b8 100%); color: var(--sage); }
@@ -449,7 +479,7 @@ a { color: var(--iris-ink); }
 }
 .send { background: var(--ink); color: #fff; }
 .send:disabled { background: var(--wash); color: #b3b1c4; }
-.send .ic { width: 20px; height: 20px; stroke-width: 2; }
+.send .ic { width: 20px; height: 20px; }
 .mic { position: relative; background: var(--orb); color: #fff; box-shadow: 0 8px 18px -8px rgba(43, 38, 120, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 .mic::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--orb-rec); opacity: 0; transition-property: opacity; transition-duration: 200ms; transition-timing-function: ease-out; }
 .mic .ic { position: relative; width: 22px; height: 22px; }
@@ -508,7 +538,7 @@ a { color: var(--iris-ink); }
   background: linear-gradient(150deg, #ebf6e6 0%, #c3e0b8 100%); color: var(--sage);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -10px 18px rgba(255, 255, 255, 0.3);
 }
-.notice-mark .ic { width: 24px; height: 24px; stroke-width: 1.6; }
+.notice-mark .ic { width: 24px; height: 24px; }
 
 .lang-select {
   position: relative; display: inline-flex; align-items: center; gap: 8px;
@@ -594,7 +624,7 @@ a { color: var(--iris-ink); }
   background: var(--wash); color: var(--ink-3); font-size: 0.82rem; font-weight: 650; font-variant-numeric: tabular-nums;
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.step-dot .ic { width: 16px; height: 16px; stroke-width: 2.4; }
+.step-dot .ic { width: 16px; height: 16px; }
 .step-name { font-size: var(--tiny); line-height: 1.3; color: var(--ink-2); }
 .step-done .step-dot { background: var(--sage-soft); color: var(--sage); box-shadow: inset 0 0 0 1px #cfe5c6; }
 .step-current .step-dot { background: var(--iris); color: #fff; box-shadow: 0 0 0 4px var(--iris-soft); }
@@ -668,7 +698,7 @@ a { color: var(--iris-ink); }
 @media (hover: hover) { .paper-row:hover { background: var(--wash); } }
 @media (max-width: 479px) { .paper-body { padding-left: 4px; } }
 .paper-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; border-radius: 50%; }
-.paper-icon .ic { width: 16px; height: 16px; stroke-width: 2.2; }
+.paper-icon .ic { width: 16px; height: 16px; }
 .paper-done .paper-icon { background: var(--sage-soft); color: var(--sage); }
 .paper-pending .paper-icon { background: var(--wash); color: var(--ink-3); }
 .paper-skipped .paper-icon { color: #b4b2c4; }
@@ -838,8 +868,25 @@ a { color: var(--iris-ink); }
 .admin-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 719px) { .admin-grid { grid-template-columns: minmax(0, 1fr); } }
 
+/* Pressed controls scale to 0.96 over 150ms; disabled ones never do. Motion only when allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  .pill-primary, .pill-quiet { transition-property: background-color, border-color, color, box-shadow, scale; }
+  .option { transition-property: background-color, border-color, color, opacity, scale; }
+  .chip { transition-property: background-color, border-color, color, scale; }
+  .listen { transition-property: color, background-color, border-color, scale; }
+  .answer-change { transition-property: background-color, border-color, scale; }
+  .icon-btn { transition-property: background-color, color, scale; }
+  .send, .mic { transition-property: background-color, color, opacity, scale; }
+  .lang-btn { transition-property: border-color, background-color, scale; }
+  .orb { transition-property: scale; transition-duration: 150ms; transition-timing-function: ease-out; }
+  :is(.pill-primary, .pill-quiet, .option, .chip, .listen, .answer-change, .icon-btn, .send, .mic, .lang-btn, .orb):not(:disabled):active {
+    scale: 0.96;
+  }
+}
+
+/* Reduced motion: chevrons turn at once; colours and opacity still fade (no movement). */
 @media (prefers-reduced-motion: reduce) {
-  * { transition-duration: 0ms !important; }
+  .paper-chevron, .scheme-steps > summary .ic { transition-duration: 0ms; }
 }
 
 @media (forced-colors: active) {

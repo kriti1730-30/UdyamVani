@@ -36,7 +36,7 @@
       {% endif %}
       {% if notice.clips %}
       <button class="listen notice-listen" type="button" data-clips="{{ notice.clips }}" data-player="notice-audio">
-        <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ notice.suno }}</span>
+        <span class="ic-swap" aria-hidden="true"><svg class="ic ic-a"><use href="#i-play"/></svg><svg class="ic ic-b"><use href="#i-stop"/></svg></span><span>{{ notice.suno }}</span>
       </button>
       {% endif %}
       <button class="pill-primary pill-block" type="submit">

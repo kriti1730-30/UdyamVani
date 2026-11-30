@@ -48,7 +48,7 @@
       {% if not linked %}<p class="continue-note">{{ continue_note }}</p>{% endif %}
       {% endif %}
       <button class="listen" id="suno" type="button" data-player="suno-audio" data-clips="{% for index in range(main_clips) %}{{ speak_base }}/speak/{{ index }}{{ speak_query }}{% if not loop.last %},{% endif %}{% endfor %}">
-        <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ suno }}</span>
+        <span class="ic-swap" aria-hidden="true"><svg class="ic ic-a"><use href="#i-play"/></svg><svg class="ic ic-b"><use href="#i-stop"/></svg></span><span>{{ suno }}</span>
       </button>
     </div>
   </section>
@@ -80,7 +80,7 @@
         {% endif %}
         <div class="now-foot">
           <button class="listen" type="button" data-player="suno-audio" data-clips="{{ speak_base }}/speak/{{ now.clip }}{{ speak_query }}">
-            <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ suno }}</span>
+            <span class="ic-swap" aria-hidden="true"><svg class="ic ic-a"><use href="#i-play"/></svg><svg class="ic ic-b"><use href="#i-stop"/></svg></span><span>{{ suno }}</span>
           </button>
           {% if linked %}
           <a class="pill-quiet now-chat" href="/try?chosen=1">
@@ -212,7 +212,7 @@
                 <div class="paper-actions">
                   {% if paper.clip is not none %}
                   <button class="listen" type="button" data-player="suno-audio" data-clips="{{ speak_base }}/speak/{{ paper.clip }}{{ speak_query }}">
-                    <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ suno }}</span>
+                    <span class="ic-swap" aria-hidden="true"><svg class="ic ic-a"><use href="#i-play"/></svg><svg class="ic ic-b"><use href="#i-stop"/></svg></span><span>{{ suno }}</span>
                   </button>
                   {% endif %}
                   {% if paper.state == "current" and linked and not helper %}
@@ -252,7 +252,7 @@
 
       {% if not scheme %}
       <section class="card status-card status-{{ 'done' if view.loan_url else 'todo' }}" aria-labelledby="loan-title">
-        <span class="tile tile-3 tile-sm" aria-hidden="true"><svg class="ic"><use href="#i-flag"/></svg></span>
+        <span class="tile tile-3 tile-sm" aria-hidden="true"><svg class="ic"><use href="#i-loan"/></svg></span>
         <div>
           <h2 class="card-title" id="loan-title">{{ loan_heading }}</h2>
           <p class="status-line">{{ labels.loan_ready if view.loan_url else labels.loan_not_yet }}</p>

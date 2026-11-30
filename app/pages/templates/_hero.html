@@ -40,7 +40,8 @@
     </svg>
     {% endif %}
     <button class="orb" type="button" {% if record_id %}data-record{% else %}data-open-notice{% endif %} aria-label="{{ record_label }}" aria-describedby="orb-caption">
-      <span class="orb-halo" aria-hidden="true"></span>
+      <span class="halo-set" aria-hidden="true"><span class="orb-halo"></span></span>
+      <span class="halo-set halo-rec" aria-hidden="true"><span class="orb-halo"></span></span>
       <span class="orb-core" aria-hidden="true"></span>
       <svg class="ic ic-orb orb-mic" aria-hidden="true"><use href="#i-mic"/></svg>
       <svg class="ic ic-orb orb-stop" aria-hidden="true"><use href="#i-stop"/></svg>

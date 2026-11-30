@@ -22,7 +22,7 @@
         <p class="msg-text">{{ message.text }}</p>
         {% if message.replay %}
         <button class="listen replay" type="button" data-replay="{{ message.replay }}">
-          <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ suno }}</span>
+          <span class="ic-swap" aria-hidden="true"><svg class="ic ic-a"><use href="#i-play"/></svg><svg class="ic ic-b"><use href="#i-stop"/></svg></span><span>{{ suno }}</span>
         </button>
         {% endif %}
         {% if message.options %}
@@ -105,7 +105,7 @@
     <div class="msg-body">
       <p class="msg-text"></p>
       <button class="listen replay" type="button" hidden>
-        <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ suno }}</span>
+        <span class="ic-swap" aria-hidden="true"><svg class="ic ic-a"><use href="#i-play"/></svg><svg class="ic ic-b"><use href="#i-stop"/></svg></span><span>{{ suno }}</span>
       </button>
     </div>
   </article>
