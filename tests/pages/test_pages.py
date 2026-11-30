@@ -180,7 +180,10 @@ def test_status_page_has_suno_and_no_pii(client):
     assert 'id="suno-audio"' in body
     assert "autoplay" not in body
     assert "No ITR, and banks ask for ITRs" in body
-    assert "L3" not in body
+    # The provenance level is not shown (random tokens in attribute values may contain any letters).
+    import re
+
+    assert "L3" not in re.sub(r'(value|data-copy|data-clips|data-cache-key)="[^"]*"', "", body)
     assert "Things to look at" in body
     speak = client.get(f"/s/{token}/speak/0")
     assert speak.content.startswith(b"RIFF")

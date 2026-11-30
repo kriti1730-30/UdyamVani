@@ -6,6 +6,7 @@
   {% set record_id = True %}
   {% set record_label = controls.record %}
   {% include "_hero.html" %}
+  {% set badges_class = "badges-hero" %}{% include "badges.html" %}
   <section id="thread" class="thread" aria-live="polite">
     {% for message in messages %}
     {% if message.direction == "card" %}
@@ -52,7 +53,6 @@
     </p>
   </div>
   <p id="silent" class="help-card" hidden>{{ silent }}</p>
-  {% include "badges.html" %}
 </main>
 <div class="dock">
   <form class="composer" id="composer" method="post" action="/try/send">

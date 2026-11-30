@@ -660,6 +660,7 @@ a { color: var(--iris-ink); }
 .badges li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #cfcdda; }
 .badges li[data-badge="Live"]::before { background: #7fbf72; }
 .badges li[data-badge="Sandbox"]::before { background: #a49df7; }
+.badges-hero { justify-content: center; margin-top: 32px; }
 
 /* Secondary pages: filing simulation, privacy, handoff, integrations, admin. */
 
