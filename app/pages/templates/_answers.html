@@ -1,0 +1,24 @@
+{# The five answers, each with a change tap (badlo_field_ask:<question>). `card` from data.answers_card. #}
+{% set answer_icons = {'q1_sector': 'briefcase', 'q2_purpose': 'target', 'q3_amount': 'rupee', 'q4_history': 'history', 'q5_business_type': 'building'} %}
+<section class="answers{% if answers_class %} {{ answers_class }}{% endif %}" aria-label="{{ card.heading }}">
+  <header class="answers-head">
+    <span class="tile tile-1 tile-sm" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+    <h2 class="answers-title">{{ card.heading }}</h2>
+  </header>
+  <form class="answers-list" method="post" action="/try/send">
+    {% for row in card.rows %}
+    <div class="answer">
+      <span class="answer-icon" aria-hidden="true"><svg class="ic"><use href="#i-{{ answer_icons[row.question] }}"/></svg></span>
+      <span class="answer-text">
+        <span class="answer-label">{{ row.label }}</span>
+        <span class="answer-value{% if not row.value %} is-empty{% endif %}">{{ row.value or card.pending }}{% if row.detail %} <span class="answer-detail">{{ row.detail }}</span>{% endif %}</span>
+      </span>
+      {% if can_change and row.value %}
+      <button class="answer-change" type="submit" name="reply" value="{{ row.reply }}" aria-label="{{ card.change }}: {{ row.label }}">
+        <svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg><span>{{ card.change }}</span>
+      </button>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </form>
+</section>

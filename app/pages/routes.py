@@ -15,7 +15,8 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from app.channels.base import InboundMessage
 from app.channels.web import SESSION
 from app.config import get_settings
-from app.pages import badges, data, records, uploads
+from app.engine.common import DEMO_MIME
+from app.pages import badges, data, links, records, uploads
 from app.pages.data import control_label
 from app.speech import get_tts
 
@@ -26,7 +27,9 @@ LANG_COOKIE = "uv_lang"
 SESSION_COOKIE = "uv_session"
 ADMIN_COOKIE = "uv_admin"
 CASE_COOKIE = "uv_case"  # the status token of the case opened from his WhatsApp link
+CSRF_COOKIE = "uv_csrf"  # double-submit token for "continue this case here"
 NOTICE_LINES = ("trust_line", "scam_guard_notice", "never_password")
+RETURN_PAGES = ("/try", "/dashboard", "/sim/filing", "/privacy")  # where the language popup may go back to
 
 _env = Environment(
     loader=FileSystemLoader(TEMPLATES),
@@ -46,8 +49,10 @@ def _render(name: str, **context: object) -> HTMLResponse:
     context.setdefault("current_language", data.native_name(lang))
     context.setdefault("language_button", data.list_button("language_ask", lang))
     context.setdefault("nav", {key: control_label(key, lang) for key in ("talk", "progress", "close", "continue")})
-    context.setdefault("progress_href", None)
+    context.setdefault("progress_href", "/dashboard")
     context.setdefault("language_href", None)
+    context.setdefault("return_to", "/try")
+    context.setdefault("hero_image", data.hero_image())
     context.setdefault("section", "")
     context.setdefault("shell", False)
     context.setdefault("open_notice", False)
@@ -56,8 +61,9 @@ def _render(name: str, **context: object) -> HTMLResponse:
     return HTMLResponse(html)
 
 
-def _notices() -> list[dict[str, object]]:
-    """The first-open notice in every language, so the popup can switch language in place."""
+def _notices(plain: bool = False) -> list[dict[str, object]]:
+    """The first-open notice in every language, so the popup can switch language in place.
+    plain: only the language choice (the filing simulation names no scheme or department)."""
     notices = []
     for choice in data.language_choices():
         code = choice["id"]
@@ -65,13 +71,15 @@ def _notices() -> list[dict[str, object]]:
             {
                 "code": code,
                 "title": choice["title"],
-                "heading": data.text("greeting", code),
+                "heading": data.list_button("language_ask", code) if plain else data.text("greeting", code),
                 "ask": data.text("language_ask", code),
-                "lines": [data.text(message_id, code) for message_id in NOTICE_LINES],
+                "lines": [] if plain else [data.text(message_id, code) for message_id in NOTICE_LINES],
                 "suno": data.text("suno_button_label", code),
                 "continue": control_label("continue", code),
                 "close": control_label("close", code),
-                "clips": ",".join(f"/try/notice/speak/{code}/{index}" for index in range(len(NOTICE_LINES))),
+                "clips": "" if plain else ",".join(
+                    f"/try/notice/speak/{code}/{index}" for index in range(len(NOTICE_LINES))
+                ),
             }
         )
     return notices
@@ -88,17 +96,15 @@ def _case_token(request: Request) -> str | None:
     return token
 
 
-def _progress_href(request: Request) -> str | None:
-    """My progress: the WhatsApp case when he opened its link here, else this browser chat's case."""
-    token = _case_token(request)
-    if token is not None:
-        return f"/s/{token}"
+def _session_user(request: Request):
+    """The case this browser chats in: its own, or the WhatsApp case it continued."""
     session = request.cookies.get(SESSION_COOKIE, "")
-    if SESSION.match(session):
-        user = records.web_user(session)
-        if user is not None and user.deleted_at is None:
-            return f"/s/{user.status_token}"
-    return None
+    if not SESSION.match(session):
+        return None
+    user = records.web_user(session)
+    if user is None or user.deleted_at is not None:
+        return None
+    return user
 
 
 def _wants_json(request: Request) -> bool:
@@ -107,6 +113,9 @@ def _wants_json(request: Request) -> bool:
 
 def _tapped_title(reply_id: str, lang: str) -> str:
     """The button title he tapped, for his own bubble, instead of the reply id."""
+    changed = data.change_title(reply_id, lang)
+    if changed:
+        return changed
     message_id, _, _option = reply_id.partition(":")
     for option in data.buttons_for(message_id, lang):
         if option["id"] == reply_id:
@@ -176,6 +185,39 @@ def home() -> RedirectResponse:
     return RedirectResponse("/try", status_code=307)
 
 
+def _thread(user_id: int, lang: str) -> list[dict[str, object]]:
+    """The chat as the page shows it: his taps by their titles, every reply's options (only the
+    last reply's are live; the one he chose is marked), and the answers card where the plan begins."""
+    messages = records.thread_messages(user_id)
+    last_in = max((index for index, message in enumerate(messages) if message["direction"] == "in"), default=-1)
+    last_out = max((index for index, message in enumerate(messages) if message["direction"] == "out"), default=-1)
+    for index, message in enumerate(messages):
+        message["options"] = []
+        message["live"] = False
+        message["chosen"] = ""
+        if message["direction"] == "in" and message["type"] == "interactive":
+            message["text"] = _tapped_title(message["text"], lang)
+    for index, message in enumerate(messages):
+        if message["direction"] != "out":
+            continue
+        message["options"] = data.buttons_for(message["message_id"], lang)
+        message["live"] = index == last_out and last_out > last_in
+        following = messages[index + 1] if index + 1 < len(messages) else None
+        if following and following["direction"] == "in" and following["type"] == "interactive":
+            message["chosen"] = following["text"]
+    card = data.answers_card(records.answers_of(user_id), lang)
+    if card["complete"]:
+        for index, message in enumerate(messages):
+            if message["direction"] == "out" and message["message_id"] in data.PLAN_MESSAGES:
+                messages.insert(index, {"direction": "card", "card": card})
+                break
+    return messages
+
+
+def _paper_step(user_id: int) -> bool:
+    return data.is_paper_message(records.current_step(user_id))
+
+
 @router.get("/try")
 def try_page(request: Request, chosen: str = "") -> HTMLResponse:
     chat = _chat(request)
@@ -194,20 +236,10 @@ def try_page(request: Request, chosen: str = "") -> HTMLResponse:
             must_choose=True,
             shell=True,
             section="talk",
-            progress_href=_progress_href(request),
         )
     session, lang = chat
     user = records.web_user(session)
     assert user is not None
-    messages = records.thread_messages(user.id)
-    last_in = max((index for index, message in enumerate(messages) if message["direction"] == "in"), default=-1)
-    last_out = max((index for index, message in enumerate(messages) if message["direction"] == "out"), default=-1)
-    for index, message in enumerate(messages):
-        message["options"] = []
-        if message["direction"] == "in" and message["type"] == "interactive":
-            message["text"] = _tapped_title(message["text"], lang)
-        if message["direction"] == "out" and index == last_out and last_out > last_in:
-            message["options"] = data.buttons_for(message["message_id"], lang)
     help_text = data.text("try_mic_help_chrome_safari", lang)
     step1, step2 = data.two_steps(help_text)
     controls = {key: control_label(key, lang) for key in ("record", "stop", "cancel", "photo", "send", "type")}
@@ -221,13 +253,14 @@ def try_page(request: Request, chosen: str = "") -> HTMLResponse:
         "try_chat.html",
         title=data.product_name(),
         lang=lang,
-        messages=messages,
+        messages=_thread(user.id, lang),
         banner=data.text("web_demo_banner", lang),
         trust=data.text("trust_line", lang),
         greeting=data.text("greeting", lang),
         welcome=data.text("welcome", lang),
         features=data.features(lang),
         demo_label=data.text("web_demo_paper_button", lang),
+        paper_step=_paper_step(user.id),
         silent=data.text("silent_audio_try", lang),
         mic_step1=step1,
         mic_step2=step2,
@@ -236,7 +269,6 @@ def try_page(request: Request, chosen: str = "") -> HTMLResponse:
         shell=True,
         controls=controls,
         section="talk",
-        progress_href=_progress_href(request),
         config_json=json.dumps(config).replace("<", "\\u003c"),
     )
 
@@ -248,9 +280,14 @@ def notice_speak(lang: str, index: int) -> Response:
     return _wav(data.text(NOTICE_LINES[index], lang), lang)
 
 
+def _inbound(session: str, **fields: object) -> InboundMessage:
+    return InboundMessage(channel="web", user_key=session, message_id=f"web.{secrets.token_hex(8)}", **fields)
+
+
 @router.post("/try/language")
-def choose_language(request: Request, lang: str = Form()) -> RedirectResponse:
+def choose_language(request: Request, lang: str = Form(), next: str = Form("/try")) -> RedirectResponse:
     from app import engine
+    from app.engine.common import enabled
 
     if lang not in data.languages():
         raise HTTPException(status_code=400, detail="unknown language")
@@ -258,31 +295,47 @@ def choose_language(request: Request, lang: str = Form()) -> RedirectResponse:
     if not SESSION.match(session):
         session = secrets.token_urlsafe(16)
     existing = records.web_user(session)
-    user_id = records.set_web_language(session, lang)
-    if records.has_outbound(user_id):
-        if existing is None or existing.language != lang:
-            changed = data.text("language_changed", lang, language_name=data.native_name(lang))
-            records.log_outbound(user_id, "language_changed", changed, lang)
+    if existing is not None and records.has_outbound(existing.id):
+        if existing.language != lang:
+            if enabled():
+                # The engine's own language change: it says language_changed and asks the waiting
+                # step again in the new language, so his buttons come back in that language.
+                engine.handle(_inbound(session, type="interactive", reply_id=f"language_ask:{lang}"))
+            else:
+                user_id = records.set_web_language(session, lang)
+                changed = data.text("language_changed", lang, language_name=data.native_name(lang))
+                records.log_outbound(user_id, "language_changed", changed, lang)
     else:
-        engine.handle(
-            InboundMessage(
-                channel="web",
-                user_key=session,
-                type="text",
-                message_id=f"web.{secrets.token_hex(8)}",
-                text="",
-            )
-        )
-    response = RedirectResponse("/try?chosen=1", status_code=303)
+        records.set_web_language(session, lang)
+        engine.handle(_inbound(session, type="text", text=""))
+    target = next if next in RETURN_PAGES else "/try"
+    response = RedirectResponse(f"{target}?chosen=1", status_code=303)
     _cookies(response, request, lang, session)
     return response
+
+
+def _extras(user_id: int, lang: str, before: dict[str, object]) -> dict[str, object]:
+    """What the live chat adds to a turn's replies: the answers card once the five answers are
+    complete (or one of them changed), and whether the demo-paper chip applies now."""
+    extras: dict[str, object] = {"paper_step": _paper_step(user_id)}
+    after = records.answers_of(user_id)
+    card = data.answers_card(after, lang)
+    if card["complete"] and (not data.answers_card(before, lang)["complete"] or after != before):
+        extras["summary"] = card
+    return extras
 
 
 def _turn(session: str, inbound: InboundMessage, shown: str) -> dict[str, object]:
     from app import engine
 
+    user = records.web_user(session)
+    before = records.answers_of(user.id) if user else {}
     replies = engine.handle(inbound)
-    return {"heard": shown, "messages": uploads.reply_payload(session, replies)}
+    result: dict[str, object] = {"heard": shown, "messages": uploads.reply_payload(session, replies)}
+    user = records.web_user(session)
+    if user is not None:
+        result.update(_extras(user.id, user.language or get_settings().default_language, before))
+    return result
 
 
 @router.post("/try/send", response_model=None)
@@ -293,11 +346,13 @@ def send_chat(request: Request, text: str = Form(""), reply: str = Form("")) -> 
             raise HTTPException(status_code=400, detail="choose a language first")
         return RedirectResponse("/try", status_code=303)
     session, lang = chat
-    inbound = InboundMessage(
-        channel="web",
-        user_key=session,
+    if not reply and not text.strip():  # an empty box sends nothing
+        if _wants_json(request):
+            return JSONResponse({"heard": "", "messages": []})
+        return RedirectResponse("/try?chosen=1", status_code=303)
+    inbound = _inbound(
+        session,
         type="interactive" if reply else "text",
-        message_id=f"web.{secrets.token_hex(8)}",
         text=None if reply else text,
         reply_id=reply or None,
     )
@@ -305,11 +360,12 @@ def send_chat(request: Request, text: str = Form(""), reply: str = Form("")) -> 
     result = _turn(session, inbound, shown)
     if _wants_json(request):
         return JSONResponse(result)
-    return RedirectResponse("/try", status_code=303)
+    return RedirectResponse("/try?chosen=1", status_code=303)
 
 
 @router.post("/try/demo-paper", response_model=None)
 def demo_paper(request: Request) -> Response:
+    """The labelled demo paper: a demo file for the paper he is asked for, kept as "demo"."""
     chat = _chat(request)
     if chat is None:
         if _wants_json(request):
@@ -317,17 +373,18 @@ def demo_paper(request: Request) -> Response:
         return RedirectResponse("/try", status_code=303)
     session, lang = chat
     label = data.text("web_demo_paper_button", lang)
-    inbound = InboundMessage(
-        channel="web",
-        user_key=session,
-        type="text",
-        message_id=f"web.{secrets.token_hex(8)}",
-        text=label,
+    inbound = _inbound(
+        session,
+        type="document",
+        media=label.encode("utf-8"),
+        mime_type=DEMO_MIME,
+        filename="demo-paper.txt",
+        caption=label,
     )
     result = _turn(session, inbound, label)
     if _wants_json(request):
         return JSONResponse(result)
-    return RedirectResponse("/try", status_code=303)
+    return RedirectResponse("/try?chosen=1", status_code=303)
 
 
 @router.post("/try/upload")
@@ -344,9 +401,15 @@ async def upload_chunk(
     chat = _chat(request)
     if chat is None or chunk is None:
         raise HTTPException(status_code=400, detail="choose a language before uploading")
-    session, _lang = chat
+    session, lang = chat
     payload = await chunk.read()
-    return await uploads.accept_async(session, message_id, index, total, mime, filename, payload, caption)
+    user = records.web_user(session)
+    before = records.answers_of(user.id) if user else {}
+    result = await uploads.accept_async(session, message_id, index, total, mime, filename, payload, caption)
+    user = records.web_user(session)
+    if result.get("saved") and result.get("messages") and user is not None:
+        result = {**result, **_extras(user.id, user.language or lang, before)}
+    return result
 
 
 @router.get("/try/upload")
@@ -371,7 +434,7 @@ def replay(log_id: int, request: Request) -> Response:
     return _wav(body, lang)
 
 
-# --- /s/{token} and lender handoff ----------------------------------------
+# --- /dashboard, /s/{token}, /h/{helper} and lender handoff -----------------
 
 
 def _borrower(token: str):
@@ -382,50 +445,161 @@ def _borrower(token: str):
     return user, lang
 
 
-@router.get("/s/{token}")
-def status_page(token: str, request: Request, lang: str = "") -> HTMLResponse:
-    user, own_lang = _borrower(token)
-    shown = lang if lang in data.languages() else own_lang
+def _itr_line(user_id: int) -> tuple[str, str, str | None]:
+    """(state, message id, acknowledgement) for the ITR card."""
+    itr = records.itr_progress(user_id)
+    if itr["verified"]:
+        return "done", "progress_itr_verified", itr["ack_no"]
+    if itr["filed"]:
+        return "current", "progress_itr_filed", itr["ack_no"]
+    if itr["requested"]:
+        return "current", "progress_itr_requested", None
+    if itr["filed_before"] is True:
+        return "skipped", "progress_itr_not_needed", None
+    return "todo", "progress_itr_not_started", None
+
+
+def _case_page(
+    request: Request,
+    user,
+    shown: str,
+    *,
+    view_kind: str,
+    speak_base: str,
+    language_href: str | None,
+    linked: bool,
+    csrf: str = "",
+) -> HTMLResponse:
+    """The progress page for one case. view_kind: "own" (this browser's case), "owner" (his
+    WhatsApp status link) or "helper" (read only: no name, no answers, no continuing here)."""
+    helper = view_kind == "helper"
     view = records.status_view(user, shown)
     for paper in view["papers"]:
         paper["state"] = data.paper_state(paper["status"])
         paper["state_label"] = data.paper_state_label(paper["state"], shown)
         paper["demo"] = paper["status"] == "demo"
+    for warning in view["warnings"]:
+        warning["where_name"] = data.document_name(warning["where"], shown) or warning["where"]
+        entry = data.warning_entry(warning["code"]) or {}
+        warning["bucket"] = entry.get("bucket", "")
+        warning["bucket_label"] = data.bucket_label(warning["bucket"], shown) if warning["bucket"] else ""
     counted = [paper for paper in view["papers"] if paper["state"] != "skipped"]
     done = sum(1 for paper in counted if paper["state"] == "done")
+    card = data.answers_card(records.answers_of(user.id), shown)
+    itr_state, itr_key, itr_ack = _itr_line(user.id)
+    # His first name only, and only to the browser that chats in this case; never on a shared link.
+    name = (user.first_name or "").split()[0] if linked and user.first_name else ""
+    hello = data.text("progress_hello", shown, name=name) if name else data.text("progress_hello_plain", shown)
+    own_lang = user.language or get_settings().default_language
     response = _render(
-        "status.html",
+        "dashboard.html",
         title=data.product_name(),
         lang=shown,
-        token=token,
         view=view,
+        view_kind=view_kind,
+        helper=helper,
+        linked=linked,
+        csrf=csrf,
+        token=user.status_token,
+        hello=hello,
+        stages=data.stages(user.stage, shown),
+        stage_heading=data.text("progress_stage_heading", shown),
+        card=None if helper or not card["any"] else card,
+        can_change=linked and not helper,
         done=done,
         total=len(counted),
         percent=round(100 * done / len(counted)) if counted else 0,
         papers_heading=data.text("progress_papers_heading", shown),
         warnings_heading=data.text("progress_warnings_heading", shown),
+        labels={key: data.text(f"progress_{key}", shown) for key in (
+            "warning_why", "warning_where", "warning_fix", "itr_heading", "loan_ready", "loan_not_yet",
+            "loan_open", "continue_chat", "continue_whatsapp", "helper_copy", "helper_copied")},
+        loan_heading=data.text("progress_stage_S6", shown),
+        itr_state=itr_state,
+        itr_text=data.text(itr_key, shown),
+        itr_ack=itr_ack,
+        ack_label=data.simulated_ack_label(),
+        whatsapp=None if helper else data.whatsapp_href(),
+        continue_label=data.text("try_case_continue", shown),
+        continue_note=data.text("try_case_continue_note", shown),
+        helper_text=data.text("helper_share", shown),
+        helper_href=None if helper else links.helper_path(user.id, user.status_token),
         demo_label=data.text("web_demo_paper_button", shown),
+        speak_base=speak_base,
         speak_query="" if shown == own_lang else f"?lang={shown}",
-        cache_key=f"uv-status-{token}-{shown}",
+        cache_key=f"uv-status-{view_kind}-{user.id}-{shown}",
         section="progress",
-        progress_href=f"/s/{token}",
-        language_href=f"/s/{token}",
+        language_href=language_href,
+        return_to="/dashboard",
         notices=_notices(),
+        open_notice=request.query_params.get("chosen") != "1",
         shell=True,
     )
     response.headers["Cache-Control"] = "private"
     response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@router.get("/dashboard", response_model=None)
+def dashboard(request: Request) -> Response:
+    """My progress: the case this browser chats in (its own, or the WhatsApp case it continued)."""
+    user = _session_user(request)
+    if user is None:
+        token = _case_token(request)
+        if token is not None:
+            return RedirectResponse(f"/s/{token}", status_code=303)
+        lang = request.cookies.get(LANG_COOKIE, "")
+        lang = lang if lang in data.languages() else get_settings().default_language
+        return _render(
+            "dashboard_empty.html",
+            title=data.product_name(),
+            lang=lang,
+            hello=data.text("progress_hello_plain", lang),
+            empty=data.text("progress_empty", lang),
+            notices=_notices(),
+            open_notice=request.query_params.get("chosen") != "1",
+            must_choose=request.cookies.get(LANG_COOKIE, "") not in data.languages(),
+            return_to="/dashboard",
+            section="progress",
+            shell=True,
+        )
+    shown = user.language or get_settings().default_language
+    return _case_page(request, user, shown, view_kind="own", speak_base=f"/s/{user.status_token}",
+                      language_href=None, linked=True)
+
+
+@router.get("/s/{token}")
+def status_page(token: str, request: Request, lang: str = "") -> HTMLResponse:
+    user, own_lang = _borrower(token)
+    shown = lang if lang in data.languages() else own_lang
+    mine = _session_user(request)
+    linked = mine is not None and mine.id == user.id
+    csrf = request.cookies.get(CSRF_COOKIE, "")
+    if not SESSION.match(csrf):
+        csrf = secrets.token_urlsafe(16)
+    response = _case_page(request, user, shown, view_kind="owner", speak_base=f"/s/{token}",
+                          language_href=f"/s/{token}", linked=linked, csrf=csrf)
     if _admin_open(request):
         return response  # an admin looking at a case does not make it this browser's own
-    response.set_cookie(
-        CASE_COOKIE,
-        token,
-        max_age=180 * 24 * 3600,
-        httponly=True,
-        samesite="lax",
-        secure=request.url.scheme == "https",
-        path="/",
-    )
+    secure = request.url.scheme == "https"
+    response.set_cookie(CASE_COOKIE, token, max_age=180 * 24 * 3600, httponly=True, samesite="lax",
+                        secure=secure, path="/")
+    response.set_cookie(CSRF_COOKIE, csrf, httponly=True, samesite="strict", secure=secure, path="/")
+    return response
+
+
+@router.post("/s/{token}/continue")
+def continue_case(token: str, request: Request, csrf: str = Form("")) -> RedirectResponse:
+    """Continue this case here: the browser chat becomes his WhatsApp case (the same user)."""
+    _user, lang = _borrower(token)
+    expected = request.cookies.get(CSRF_COOKIE, "")
+    if not expected or not hmac.compare_digest(expected, csrf):
+        raise HTTPException(status_code=403)
+    session = records.link_case(token)
+    if session is None:
+        raise HTTPException(status_code=404)
+    response = RedirectResponse("/try?chosen=1", status_code=303)
+    _cookies(response, request, lang, session)
     return response
 
 
@@ -433,6 +607,30 @@ def status_page(token: str, request: Request, lang: str = "") -> HTMLResponse:
 def status_speak(token: str, index: int, lang: str = "") -> Response:
     user, own_lang = _borrower(token)
     lang = lang if lang in data.languages() else own_lang
+    spoken = records.status_view(user, lang)["spoken"]
+    if index < 0 or index >= len(spoken):
+        raise HTTPException(status_code=404)
+    return _wav(spoken[index], lang)
+
+
+@router.get("/h/{key}")
+def helper_page(key: str, request: Request, lang: str = "") -> HTMLResponse:
+    """The helper's own link: progress only, read only."""
+    user = links.helper_user(key)
+    if user is None:
+        raise HTTPException(status_code=404)
+    own = user.language or get_settings().default_language
+    shown = lang if lang in data.languages() else own
+    return _case_page(request, user, shown, view_kind="helper", speak_base=f"/h/{key}",
+                      language_href=f"/h/{key}", linked=False)
+
+
+@router.get("/h/{key}/speak/{index}")
+def helper_speak(key: str, index: int, lang: str = "") -> Response:
+    user = links.helper_user(key)
+    if user is None:
+        raise HTTPException(status_code=404)
+    lang = lang if lang in data.languages() else (user.language or get_settings().default_language)
     spoken = records.status_view(user, lang)["spoken"]
     if index < 0 or index >= len(spoken):
         raise HTTPException(status_code=404)
@@ -473,7 +671,8 @@ def filing_page(request: Request) -> HTMLResponse:
     user = None if chat is None else records.web_user(chat[0])
     lang = get_settings().default_language if chat is None else chat[1]
     view = records.filing_view(user, lang)
-    return _render("sim.html", title="Filing simulation", lang=lang, view=view, page_title="Filing simulation")
+    return _render("sim.html", title="Filing simulation", lang=lang, view=view, page_title="Filing simulation",
+                   shell=True, notices=_notices(plain=True), return_to="/sim/filing")
 
 
 @router.post("/sim/filing/approve")
@@ -603,7 +802,7 @@ def _require_admin(request: Request) -> None:
 @router.get("/privacy")
 def privacy_page(request: Request) -> HTMLResponse:
     """Locked trust lines only. The full privacy-page text is not in the catalogue yet."""
-    lang = request.cookies.get(LANG_COOKIE, "") 
+    lang = request.cookies.get(LANG_COOKIE, "")
     if lang not in data.languages():
         lang = get_settings().default_language
     lines = []
@@ -614,7 +813,8 @@ def privacy_page(request: Request) -> HTMLResponse:
             if line not in lines:
                 lines.append(line)
         spoken.append(data.text(message_id, lang))
-    return _render("privacy.html", title=data.product_name(), lang=lang, lines=lines, spoken=spoken)
+    return _render("privacy.html", title=data.product_name(), lang=lang, lines=lines, spoken=spoken,
+                   shell=True, notices=_notices(), return_to="/privacy")
 
 
 @router.get("/privacy/speak/{index}")

@@ -38,5 +38,6 @@ def test_persona_10_browser_chat(client):
         inbound = db.exec(select(MessageLog).where(MessageLog.direction == "in")).all()
     texts = [(row.type, row.text) for row in inbound]
     assert ("interactive", "consent_ask:start") in texts
-    assert ("text", get_content().text("web_demo_paper_button", "hi")) in texts
+    # The demo paper arrives as a labelled demo document (status "demo" on a paper step).
+    assert ("document", get_content().text("web_demo_paper_button", "hi")) in texts
     assert any(row.type == "audio" for row in inbound)

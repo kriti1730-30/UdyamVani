@@ -384,8 +384,11 @@ def test_whatsapp_status_link_becomes_my_progress_in_this_browser(client):
     assert get_content().text("try_nav_progress", "hi") in status.text
     assert get_content().text("progress_status_done", "hi") in status.text
     assert client.cookies.get("uv_case") == token
-    chat = _choose(client, "en")
-    assert f'href="/s/{token}"' in chat.text
+    # My progress goes to /dashboard, which opens the WhatsApp case this browser opened.
+    assert 'href="/dashboard"' in status.text
+    progress = client.get("/dashboard", follow_redirects=False)
+    assert progress.status_code == 303
+    assert progress.headers["location"] == f"/s/{token}"
 
 
 def test_web_chat_progress_tab_points_to_its_own_case(client):
@@ -393,7 +396,10 @@ def test_web_chat_progress_tab_points_to_its_own_case(client):
     with session_scope() as db:
         user = db.exec(select(User).where(User.channel == "web")).first()
         token = user.status_token
-    assert f'href="/s/{token}"' in chat.text
+    assert 'href="/dashboard"' in chat.text
+    progress = client.get("/dashboard")
+    assert progress.status_code == 200
+    assert f"/s/{token}/speak/0" in progress.text  # the page reads out this browser's own case
 
 
 def test_status_page_language_can_be_switched_without_writing(client):

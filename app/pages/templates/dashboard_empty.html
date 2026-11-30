@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body_class %}page-dash{% endblock %}
+{% block main %}
+<main class="stage dash">
+  <section class="dash-hero dash-empty" aria-labelledby="dash-title">
+    <div class="dash-hero-in">
+      <span class="tile tile-1" aria-hidden="true"><svg class="ic"><use href="#i-steps"/></svg></span>
+      <h1 class="dash-title" id="dash-title">{{ hello }}</h1>
+      <p class="dash-summary">{{ empty }}</p>
+      <div class="dash-actions">
+        <a class="pill-primary pill-lg" href="/try">
+          <svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>{{ nav.talk }}</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}

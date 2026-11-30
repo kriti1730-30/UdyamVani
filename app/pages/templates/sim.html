@@ -1,24 +1,26 @@
 {% extends "base.html" %}
 {% block main %}
-<main>
-  <h1>{{ page_title }}</h1>
-  {% if view.pending %}
-  <form method="post" action="/sim/filing/approve">
-    <button class="tap" type="submit">
-      <span class="icon" aria-hidden="true">✓</span>
-      <span>Approve</span>
+<main class="stage page-narrow">
+  <section class="card sheet">
+    <span class="tile tile-1" aria-hidden="true"><svg class="ic"><use href="#i-itr"/></svg></span>
+    <h1>{{ page_title }}</h1>
+    {% if view.pending %}
+    <form method="post" action="/sim/filing/approve">
+      <button class="pill-primary pill-lg" type="submit">
+        <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>
+        <span>Approve</span>
+      </button>
+    </form>
+    {% endif %}
+    {% if view.approved_text %}<p id="approved" class="sheet-line is-done"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>{{ view.approved_text }}</span></p>{% endif %}
+    {% if view.ack_no %}
+    <p class="sheet-stamp">{{ view.ack_label }} {{ view.ack_no }}</p>
+    {% endif %}
+    <button class="listen" id="suno" type="button" data-player="suno-audio" data-clips="{% for part in view.spoken %}/sim/filing/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
+      <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
+      <span>{{ suno }}</span>
     </button>
-  </form>
-  {% endif %}
-  {% if view.approved_text %}<p id="approved">{{ view.approved_text }}</p>{% endif %}
-  {% if view.ack_no %}
-  <p>{{ view.ack_label }} {{ view.ack_no }}</p>
-  {% endif %}
-  <button class="tap" id="suno" type="button" data-clips="{% for part in view.spoken %}/sim/filing/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
-    <span class="icon" aria-hidden="true">▶</span>
-    <span>{{ suno }}</span>
-  </button>
+  </section>
   <audio id="suno-audio" preload="none"></audio>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/pages-static/suno.js"></script>{% endblock %}

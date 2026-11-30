@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import calendar
+import secrets
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -47,6 +48,9 @@ class Person:
     stage: str
     deleted_at: datetime | None
     status_token: str
+    first_name: str | None = None  # shown only to the case's own browser, never on a shared link
+    channel: str = "web"
+    web_session: str | None = None
 
 
 def _person(user: User) -> Person:
@@ -56,6 +60,9 @@ def _person(user: User) -> Person:
         stage=user.stage,
         deleted_at=user.deleted_at,
         status_token=user.status_token,
+        first_name=user.first_name,
+        channel=user.channel,
+        web_session=user.web_session,
     )
 
 
@@ -75,6 +82,91 @@ def user_by_token(token: str) -> Person | None:
     with session_scope() as db:
         user = db.exec(select(User).where(User.status_token == token)).first()
         return None if user is None else _person(user)
+
+
+def link_case(token: str) -> str | None:
+    """Open his WhatsApp case in this browser: the case gets a fresh browser session, so the
+    browser chat continues the same user, with his answers, papers and stage. Returns it."""
+    session = secrets.token_urlsafe(16)
+    with session_scope() as db:
+        user = db.exec(select(User).where(User.status_token == token)).first()
+        if user is None or user.deleted_at is not None:
+            return None
+        user.web_session = session
+        db.add(user)
+    return session
+
+
+def engine_state(user_id: int) -> tuple[str | None, dict[str, Any]]:
+    """(the step the engine waits on, its working data). Read only; (None, {}) before the engine ran."""
+    import json
+
+    with session_scope() as db:
+        try:
+            row = db.execute(text("SELECT step, data FROM engine_state WHERE user_id = :id"), {"id": user_id}).first()
+        except Exception:  # the engine has not made its table yet
+            return None, {}
+        if row is None:
+            return None, {}
+        data = row[1]
+        if isinstance(data, str):
+            data = json.loads(data or "{}")
+        return row[0], dict(data or {})
+
+
+def current_step(user_id: int) -> str | None:
+    """The step he is answering: the engine's waiting step, else the last message we sent."""
+    step, _data = engine_state(user_id)
+    if step:
+        return step
+    with session_scope() as db:
+        row = db.exec(
+            select(MessageLog)
+            .where(MessageLog.user_id == user_id, MessageLog.direction == "out")
+            .order_by(MessageLog.id.desc())
+        ).first()
+        return None if row is None else row.message_id
+
+
+def answers_of(user_id: int) -> dict[str, Any]:
+    """His answers to the five questions, as saved in profile."""
+    with session_scope() as db:
+        profile = db.get(Profile, user_id)
+        if profile is None:
+            return {}
+        return {
+            "sector": profile.sector,
+            "agri_purpose": profile.agri_purpose,
+            "loan_type": profile.loan_type,
+            "amount": profile.amount,
+            "category": profile.category,
+            "loan_history": profile.loan_history,
+            "business_type": profile.business_type,
+            "filed_itr_before": profile.filed_itr_before,
+            "route": profile.route,
+        }
+
+
+def itr_progress(user_id: int) -> dict[str, Any]:
+    """Where his ITR filing is: the itr row and the engine's filing flags. No PAN, no figures."""
+    _step, data = engine_state(user_id)
+    with session_scope() as db:
+        itr = db.get(Itr, user_id)
+        profile = db.get(Profile, user_id)
+        row = None if itr is None else {
+            "requested": itr.requested_at is not None or bool(itr.client_status),
+            "approved": itr.approved_at is not None,
+            "filed": itr.filed_at is not None,
+            "verified": itr.verified_at is not None,
+            "ack_no": itr.ack_no,
+        }
+        filed_before = None if profile is None else profile.filed_itr_before
+    row = row or {"requested": False, "approved": False, "filed": False, "verified": False, "ack_no": None}
+    row["filed"] = row["filed"] or bool(data.get("itr_filed"))
+    row["verified"] = row["verified"] or bool(data.get("itr_verified"))
+    row["filed_before"] = filed_before
+    row["readiness"] = data.get("readiness")
+    return row
 
 
 def set_web_language(session: str, lang: str) -> int:

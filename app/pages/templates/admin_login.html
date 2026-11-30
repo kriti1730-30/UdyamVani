@@ -1,15 +1,18 @@
 {% extends "base.html" %}
 {% block main %}
-<main>
-  <h1>{{ product }}</h1>
-  <form method="post" action="/admin/login">
-    <label class="tap">ADMIN_PASSWORD
-      <input class="tap" type="password" name="password" autocomplete="current-password">
-    </label>
-    <button class="tap" type="submit">
-      <span class="icon" aria-hidden="true">▶</span>
-      <span>Admin</span>
-    </button>
-  </form>
+<main class="stage page-narrow">
+  <section class="card sheet">
+    <span class="tile tile-1" aria-hidden="true"><svg class="ic"><use href="#i-shield"/></svg></span>
+    <h1>{{ product }}</h1>
+    <form class="login" method="post" action="/admin/login">
+      <label class="field">ADMIN_PASSWORD
+        <input class="field-input" type="password" name="password" autocomplete="current-password">
+      </label>
+      <button class="pill-primary pill-lg" type="submit">
+        <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <span>Admin</span>
+      </button>
+    </form>
+  </section>
 </main>
 {% endblock %}

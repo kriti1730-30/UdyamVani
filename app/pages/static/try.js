@@ -1,28 +1,40 @@
+/* The browser chat. Every control is also a plain form, so the page works with JavaScript off;
+   this script only makes it live: replies without a reload, voice notes, photos, and the
+   replies read aloud one after another. */
 (function () {
+  "use strict";
   var configNode = document.getElementById("try-config");
   if (!configNode) return;
   var config = JSON.parse(configNode.textContent);
+  function byId(id) { return document.getElementById(id); }
   var body = document.body;
-  var recordButton = document.getElementById("record");
-  var recordLabel = document.getElementById("record-label");
+  var recordButton = byId("record");
+  var cancelButton = byId("cancel");
+  var recBar = byId("rec");
+  var wave = byId("rec-wave");
+  var timer = byId("timer");
+  var heroTimer = document.querySelector("[data-hero-timer]");
   var caption = document.querySelector("[data-record-caption]");
-  var cancelButton = document.getElementById("cancel");
-  var recBar = document.getElementById("rec");
-  var wave = document.getElementById("rec-wave");
-  var timer = document.getElementById("timer");
-  var silent = document.getElementById("silent");
-  var progress = document.getElementById("progress");
-  var progressBar = document.getElementById("progress-bar");
-  var photo = document.getElementById("photo");
-  var audio = document.getElementById("reply-audio");
-  var thread = document.getElementById("thread");
-  var typing = document.getElementById("typing");
-  var composer = document.getElementById("composer");
-  var input = document.getElementById("text");
-  var sendButton = document.getElementById("send");
-  var demoButton = document.getElementById("demo-paper");
-  var botTemplate = document.getElementById("tpl-bot");
-  var meTemplate = document.getElementById("tpl-me");
+  var silent = byId("silent");
+  var micHelp = byId("mic-help");
+  var progress = byId("progress");
+  var progressBar = byId("progress-bar");
+  var photo = byId("photo");
+  var audio = byId("reply-audio");
+  var thread = byId("thread");
+  var typing = byId("typing");
+  var composer = byId("composer");
+  var input = byId("text");
+  var sendButton = byId("send");
+  var demoButton = byId("demo-paper");
+  var demoForm = byId("demo-form");
+  var botTemplate = byId("tpl-bot");
+  var meTemplate = byId("tpl-me");
+  var cardTemplate = byId("tpl-card");
+  var answerTemplate = byId("tpl-answer");
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var ANSWER_ICONS = {q1_sector: "briefcase", q2_purpose: "target", q3_amount: "rupee", q4_history: "history", q5_business_type: "building"};
+
   var recorder = null;
   var stream = null;
   var pieces = [];
@@ -31,6 +43,35 @@
   var cancelled = false;
   var meter = null;
   var busy = false;
+
+  // Small helpers
+
+  function scrollDown(instant) {
+    window.scrollTo({top: document.documentElement.scrollHeight, behavior: instant || reduceMotion ? "auto" : "smooth"});
+  }
+
+  function formatTime(seconds) {
+    var whole = Math.floor(seconds);
+    var minutes = Math.floor(whole / 60);
+    var rest = whole % 60;
+    return minutes + ":" + (rest < 10 ? "0" : "") + rest;
+  }
+
+  function icon(name, className) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", className || "ic ic-inline");
+    svg.setAttribute("aria-hidden", "true");
+    var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#i-" + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  function refreshSend() {
+    sendButton.disabled = busy || !input.value.trim();
+  }
+
+  // Microphone
 
   function pickMime() {
     var order = ["audio/webm;codecs=opus", "audio/mp4"];
@@ -42,8 +83,8 @@
   }
 
   function showMicHelp() {
-    document.getElementById("mic-help").hidden = false;
-    document.getElementById("open-chrome").href = chromeHref();
+    micHelp.hidden = false;
+    byId("open-chrome").href = chromeHref();
     scrollDown();
   }
 
@@ -56,31 +97,26 @@
     return location.href;
   }
 
-  function formatTime(seconds) {
-    var whole = Math.floor(seconds);
-    var minutes = Math.floor(whole / 60);
-    var rest = whole % 60;
-    return minutes + ":" + (rest < 10 ? "0" : "") + rest;
-  }
-
-  function scrollDown() {
-    window.scrollTo({top: document.documentElement.scrollHeight, behavior: "smooth"});
-  }
-
-  // Recording
-
   function stopStream(live) {
     (live ? live.getTracks() : []).forEach(function (track) { track.stop(); });
   }
 
   function setRecording(on) {
-    var label = on ? recordLabel.getAttribute("data-stop") : recordLabel.getAttribute("data-start");
-    recordLabel.textContent = label;
+    var label = on ? recordButton.getAttribute("data-stop") : recordButton.getAttribute("data-start");
+    recordButton.setAttribute("aria-label", label);
+    recordButton.setAttribute("aria-pressed", on ? "true" : "false");
+    document.querySelectorAll("[data-record]").forEach(function (orb) {
+      orb.setAttribute("aria-label", label);
+      orb.setAttribute("aria-pressed", on ? "true" : "false");
+    });
     if (caption) caption.textContent = label;
     body.classList.toggle("is-recording", on);
     recBar.hidden = !on;
-    cancelButton.hidden = !on;
-    if (!on) timer.textContent = "0:00";
+    if (heroTimer) heroTimer.hidden = !on;
+    if (!on) {
+      timer.textContent = "0:00";
+      if (heroTimer) heroTimer.textContent = "0:00";
+    }
   }
 
   function startMeter(live) {
@@ -98,7 +134,7 @@
         analyser.getByteFrequencyData(levels);
         for (var i = 0; i < bars.length; i += 1) {
           var value = levels[(i * 2) % levels.length] / 255;
-          bars[i].style.height = Math.max(12, Math.round(value * 100)) + "%";
+          bars[i].style.height = Math.max(14, Math.round(value * 100)) + "%";
         }
         meter.frame = requestAnimationFrame(draw);
       };
@@ -115,7 +151,9 @@
 
   function tick() {
     var seconds = (Date.now() - started) / 1000;
-    timer.textContent = formatTime(seconds);
+    var shown = formatTime(seconds);
+    timer.textContent = shown;
+    if (heroTimer) heroTimer.textContent = shown;
     if (seconds >= config.ui.max_recording_seconds && recorder && recorder.state === "recording") recorder.stop();
   }
 
@@ -125,23 +163,21 @@
       return;
     }
     if (busy) return;
+    stopAudio();
     cancelled = false;
     silent.hidden = true;
-    var live;
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("mic");
-    } catch (error) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showMicHelp();
       return;
     }
-    navigator.mediaDevices.getUserMedia({audio: true}).then(function (opened) {
-      live = opened;
+    navigator.mediaDevices.getUserMedia({audio: true}).then(function (live) {
       var mime = pickMime();
       if (mime === null) {
         stopStream(live);
         showMicHelp();
         return;
       }
+      micHelp.hidden = true;
       stream = live;
       pieces = [];
       recorder = new MediaRecorder(stream, {mimeType: mime});
@@ -176,6 +212,7 @@
       return;
     }
     silent.hidden = true;
+    spendOptions();
     var mine = addMine("", "mic");
     waiting(true);
     uploadBlob(blob, mime, mime.indexOf("mp4") >= 0 ? "note.mp4" : "note.webm")
@@ -183,17 +220,7 @@
       .catch(function () { waiting(false); });
   }
 
-  // Thread
-
-  function icon(name) {
-    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "ic ic-inline");
-    svg.setAttribute("aria-hidden", "true");
-    var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", "#i-" + name);
-    svg.appendChild(use);
-    return svg;
-  }
+  // The thread
 
   function lastIsBot() {
     var last = thread.lastElementChild;
@@ -201,7 +228,10 @@
   }
 
   function spendOptions() {
-    thread.querySelectorAll(".options").forEach(function (form) { form.classList.add("is-spent"); });
+    thread.querySelectorAll(".options:not(.is-spent)").forEach(function (form) {
+      form.classList.add("is-spent");
+      form.querySelectorAll(".option").forEach(function (button) { button.disabled = true; });
+    });
   }
 
   function addMine(text, kind) {
@@ -215,10 +245,10 @@
   }
 
   function fillMine(node, text) {
-    if (!node) return;
+    if (!node || !text) return;
     var line = node.querySelector(".msg-text");
     var last = line.lastChild;
-    if (last && last.nodeType === 3) last.nodeValue = text || "…";
+    if (last && last.nodeType === 3) last.nodeValue = text;
   }
 
   function addBot(message) {
@@ -250,16 +280,52 @@
     thread.appendChild(node);
   }
 
+  function addSummary(card) {
+    var node = cardTemplate.content.firstElementChild.cloneNode(true);
+    node.setAttribute("aria-label", card.heading);
+    node.querySelector(".answers-title").textContent = card.heading;
+    var list = node.querySelector(".answers-list");
+    list.textContent = "";
+    (card.rows || []).forEach(function (row) {
+      var item = answerTemplate.content.firstElementChild.cloneNode(true);
+      item.querySelector(".answer-icon use").setAttribute("href", "#i-" + (ANSWER_ICONS[row.question] || "check"));
+      item.querySelector(".answer-label").textContent = row.label;
+      var value = item.querySelector(".answer-value");
+      value.textContent = row.value || card.pending;
+      if (!row.value) value.classList.add("is-empty");
+      if (row.detail) {
+        var detail = document.createElement("span");
+        detail.className = "answer-detail";
+        detail.textContent = " " + row.detail;
+        value.appendChild(detail);
+      }
+      var change = item.querySelector(".answer-change");
+      if (row.value) {
+        change.value = row.reply;
+        change.setAttribute("aria-label", card.change + ": " + row.label);
+        change.querySelector("span").textContent = card.change;
+      } else {
+        change.remove();
+      }
+      list.appendChild(item);
+    });
+    thread.appendChild(node);
+  }
+
   function waiting(on) {
     busy = on;
     typing.hidden = !on;
+    refreshSend();
     if (on) scrollDown();
   }
 
   function showReplies(payload) {
     waiting(false);
-    var messages = (payload && payload.messages) || [];
+    if (!payload) return;
+    if (payload.summary) addSummary(payload.summary);
+    var messages = payload.messages || [];
     messages.forEach(addBot);
+    if (typeof payload.paper_step === "boolean") demoButton.hidden = !payload.paper_step;
     scrollDown();
     chain(messages.map(function (message) { return message.replay; }).filter(Boolean));
   }
@@ -274,7 +340,7 @@
     showReplies(payload);
   }
 
-  // Sending text, taps and the demo paper without reloading the page
+  // Text, taps and the demo paper, without reloading the page
 
   function post(url, fields) {
     var form = new FormData();
@@ -287,7 +353,8 @@
   }
 
   function say(url, fields, shown, kind, fallback) {
-    if (busy) return;
+    if (busy) return false;
+    stopAudio();
     spendOptions();
     var mine = addMine(shown, kind);
     waiting(true);
@@ -298,49 +365,75 @@
       waiting(false);
       fallback();
     });
+    return true;
   }
 
-  demoButton.addEventListener("click", function (event) {
-    event.preventDefault();
-    say("/try/demo-paper", {}, demoButton.textContent.trim(), "paper", function () {
-      document.getElementById("demo-form").submit();
+  function sendText() {
+    var text = input.value.trim();
+    if (!text || busy) return;
+    input.value = "";
+    refreshSend();
+    say("/try/send", {text: text}, text, "", function () {
+      input.value = text;
+      HTMLFormElement.prototype.submit.call(composer);
     });
+  }
+
+  function tap(button, fallbackForm) {
+    if (busy) return;
+    button.classList.add("is-chosen");
+    say("/try/send", {reply: button.value}, button.textContent.trim(), "", function () {
+      var hidden = document.createElement("input");
+      hidden.type = "hidden";
+      hidden.name = "reply";
+      hidden.value = button.value;
+      fallbackForm.appendChild(hidden);
+      HTMLFormElement.prototype.submit.call(fallbackForm);
+    });
+  }
+
+  // Enter in the text box sends the text and nothing else.
+  input.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    sendText();
   });
 
   composer.addEventListener("submit", function (event) {
     event.preventDefault();
-    var text = input.value.trim();
-    if (!text) return;
-    input.value = "";
-    sendButton.disabled = true;
-    say("/try/send", {text: text}, text, "", function () {
-      input.value = text;
-      composer.submit();
-    });
+    sendText();
   });
 
-  input.addEventListener("input", function () { sendButton.disabled = !input.value.trim(); });
+  input.addEventListener("input", refreshSend);
+
+  demoButton.addEventListener("click", function (event) {
+    event.preventDefault();
+    say("/try/demo-paper", {}, demoButton.textContent.trim(), "paper", function () {
+      HTMLFormElement.prototype.submit.call(demoForm);
+    });
+  });
 
   thread.addEventListener("click", function (event) {
     var option = event.target.closest(".option");
     if (option) {
       event.preventDefault();
-      if (busy) return;
-      option.classList.add("is-chosen");
-      var form = option.form;
-      say("/try/send", {reply: option.value}, option.textContent.trim(), "", function () {
-        var hidden = document.createElement("input");
-        hidden.type = "hidden";
-        hidden.name = "reply";
-        hidden.value = option.value;
-        form.appendChild(hidden);
-        form.submit();
-      });
+      if (option.disabled || option.form.classList.contains("is-spent")) return;
+      tap(option, option.form);
+      return;
+    }
+    var change = event.target.closest(".answer-change");
+    if (change) {
+      event.preventDefault();
+      tap(change, change.form);
       return;
     }
     var replay = event.target.closest(".replay");
     if (replay) {
-      audio.onended = null;
+      if (replay.classList.contains("is-playing")) {
+        stopAudio();
+        return;
+      }
+      audio.onended = function () { mark(null); };
       playOne(replay.getAttribute("data-replay"), replay);
     }
   });
@@ -355,6 +448,12 @@
     if (playing) playing.classList.add("is-playing");
   }
 
+  function stopAudio() {
+    audio.onended = null;
+    audio.pause();
+    mark(null);
+  }
+
   function playOne(url, button) {
     audio.src = url;
     mark(button || thread.querySelector('.replay[data-replay="' + url + '"]'));
@@ -367,6 +466,7 @@
     var next = function () {
       if (index >= urls.length) {
         mark(null);
+        audio.onended = null;
         return;
       }
       var url = urls[index];
@@ -377,7 +477,7 @@
     next();
   }
 
-  audio.addEventListener("pause", function () { if (audio.ended || audio.currentTime === 0) return; mark(null); });
+  audio.addEventListener("pause", function () { if (!audio.ended) mark(null); });
 
   // Upload in pieces, resumable
 
@@ -503,6 +603,7 @@
     var file = photo.files && photo.files[0];
     photo.value = "";
     if (!file || busy) return;
+    stopAudio();
     spendOptions();
     var mine = addMine(file.name || "", "paper");
     waiting(true);
@@ -511,8 +612,9 @@
     }).then(function (payload) {
       if (payload) payload.heard = payload.heard || file.name;
       showSaved(payload, mine);
-    }).catch(function () { waiting(false); });
+    }).catch(function () { waiting(false); progress.hidden = true; });
   });
 
-  if (thread.children.length) window.scrollTo(0, document.documentElement.scrollHeight);
+  refreshSend();
+  if (thread.children.length) scrollDown(true);
 })();

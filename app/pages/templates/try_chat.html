@@ -8,7 +8,10 @@
   {% include "_hero.html" %}
   <section id="thread" class="thread" aria-live="polite">
     {% for message in messages %}
-    {% if message.direction == "out" %}
+    {% if message.direction == "card" %}
+    {% set card = message.card %}{% set can_change = True %}{% set answers_class = "in-thread" %}
+    {% include "_answers.html" %}
+    {% elif message.direction == "out" %}
     <article class="msg msg-bot{% if loop.first or loop.previtem.direction != 'out' %} msg-lead{% endif %}">
       <span class="msg-mark" aria-hidden="true"></span>
       <div class="msg-body">
@@ -19,9 +22,9 @@
         </button>
         {% endif %}
         {% if message.options %}
-        <form class="options" method="post" action="/try/send">
+        <form class="options{% if not message.live %} is-spent{% endif %}" method="post" action="/try/send">
           {% for option in message.options %}
-          <button class="option" type="submit" name="reply" value="{{ option.id }}">{{ option.title }}</button>
+          <button class="option{% if message.chosen and option.title == message.chosen %} is-chosen{% endif %}" type="submit" name="reply" value="{{ option.id }}"{% if not message.live %} disabled{% endif %}>{{ option.title }}</button>
           {% endfor %}
         </form>
         {% endif %}
@@ -34,7 +37,10 @@
     {% endif %}
     {% endfor %}
   </section>
-  <div class="typing" id="typing" hidden aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="msg msg-bot msg-lead typing" id="typing" hidden aria-hidden="true">
+    <span class="msg-mark"></span>
+    <span class="typing-dots"><i></i><i></i><i></i></span>
+  </div>
   <div id="mic-help" class="help-card" hidden>
     <a id="open-chrome" class="help-step" href="/try">
       <span class="step-dot" aria-hidden="true">1</span>
@@ -51,11 +57,12 @@
 <div class="dock">
   <form class="composer" id="composer" method="post" action="/try/send">
     <div class="rec" id="rec" hidden>
-      <button class="icon-btn" id="cancel" type="button" hidden aria-label="{{ controls.cancel }}">
+      <button class="icon-btn rec-cancel" id="cancel" type="button" aria-label="{{ controls.cancel }}">
         <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
       </button>
-      <div class="rec-wave" id="rec-wave" aria-hidden="true">{% for _ in range(28) %}<i></i>{% endfor %}</div>
-      <p id="timer" class="rec-time" aria-live="polite">0:00</p>
+      <span class="rec-dot" aria-hidden="true"></span>
+      <div class="rec-wave" id="rec-wave" aria-hidden="true">{% for _ in range(32) %}<i></i>{% endfor %}</div>
+      <p id="timer" class="rec-time" aria-live="off">0:00</p>
     </div>
     <label class="sr" for="text">{{ controls.type }}</label>
     <input class="composer-input" id="text" name="text" type="text" autocomplete="off" placeholder="{{ controls.type }}" enterkeyhint="send">
@@ -65,18 +72,17 @@
         <span>{{ controls.photo }}</span>
         <input id="photo" type="file" accept="image/*,.heic,.heif,application/pdf">
       </label>
-      <button class="chip chip-demo" id="demo-paper" type="submit" form="demo-form">
+      <button class="chip chip-demo" id="demo-paper" type="submit" form="demo-form"{% if not paper_step %} hidden{% endif %}>
         <svg class="ic" aria-hidden="true"><use href="#i-paper"/></svg>
         <span>{{ demo_label }}</span>
       </button>
       <span class="grow"></span>
-      <button class="send" id="send" type="submit" aria-label="{{ controls.send }}" disabled>
+      <button class="send" id="send" type="submit" aria-label="{{ controls.send }}">
         <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>
       </button>
-      <button class="mic" id="record" type="button" aria-describedby="record-label">
+      <button class="mic" id="record" type="button" aria-label="{{ controls.record }}" data-start="{{ controls.record }}" data-stop="{{ controls.stop }}">
         <svg class="ic orb-mic" aria-hidden="true"><use href="#i-mic"/></svg>
         <svg class="ic orb-stop" aria-hidden="true"><use href="#i-stop"/></svg>
-        <span id="record-label" class="sr" data-start="{{ controls.record }}" data-stop="{{ controls.stop }}">{{ controls.record }}</span>
       </button>
     </div>
     <div id="progress" class="upload-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
@@ -101,9 +107,21 @@
 <template id="tpl-me">
   <article class="msg msg-me"><p class="msg-text"></p></article>
 </template>
+<template id="tpl-card">
+  {% set card = {"heading": "", "change": "", "pending": "", "rows": []} %}{% set can_change = True %}{% set answers_class = "in-thread" %}
+  {% include "_answers.html" %}
+</template>
+<template id="tpl-answer">
+  <div class="answer">
+    <span class="answer-icon" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+    <span class="answer-text"><span class="answer-label"></span><span class="answer-value"></span></span>
+    <button class="answer-change" type="submit" name="reply">
+      <svg class="ic" aria-hidden="true"><use href="#i-edit"/></svg><span></span>
+    </button>
+  </div>
+</template>
 <script id="try-config" type="application/json">{{ config_json | safe }}</script>
 {% endblock %}
 {% block scripts %}
-<script src="/pages-static/try.js"></script>
-<script src="/pages-static/portal.js"></script>
+<script src="/pages-static/try.js" defer></script>
 {% endblock %}

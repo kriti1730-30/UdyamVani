@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% block main %}
-<main>
-  <h1>{{ product }}</h1>
-  {% for line in lines %}
-  <p>{{ line }}</p>
-  {% endfor %}
-  <button class="tap" id="suno" type="button" data-clips="{% for part in spoken %}/privacy/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
-    <span class="icon" aria-hidden="true">▶</span>
-    <span>{{ suno }}</span>
-  </button>
+<main class="stage page-narrow">
+  <section class="card sheet">
+    <span class="tile tile-3" aria-hidden="true"><svg class="ic"><use href="#i-shield"/></svg></span>
+    <h1>{{ product }}</h1>
+    <ul class="sheet-lines">
+      {% for line in lines %}
+      <li>{{ line }}</li>
+      {% endfor %}
+    </ul>
+    <button class="listen" id="suno" type="button" data-player="suno-audio" data-clips="{% for part in spoken %}/privacy/speak/{{ loop.index0 }}{% if not loop.last %},{% endif %}{% endfor %}">
+      <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
+      <span>{{ suno }}</span>
+    </button>
+  </section>
   <audio id="suno-audio" preload="none"></audio>
 </main>
 {% endblock %}
-{% block scripts %}<script src="/pages-static/suno.js"></script>{% endblock %}
