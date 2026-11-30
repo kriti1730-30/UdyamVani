@@ -145,6 +145,7 @@ def test_whatsapp_case_continues_in_the_browser(client):
     with session_scope() as db:
         whatsapp = db.exec(select(User)).one()
         user_id, token, wa_id = whatsapp.id, whatsapp.status_token, whatsapp.wa_id
+        whatsapp_window = whatsapp.last_inbound_at
         db.add(Document(user_id=user_id, code="D1", status="received"))
         logs = len(db.exec(select(MessageLog)).all())
     assert whatsapp.channel == "meta" and whatsapp.stage == "S3"
@@ -179,6 +180,8 @@ def test_whatsapp_case_continues_in_the_browser(client):
     assert 'class="answers in-thread"' in chat
     assert _ids(_tap(client, "d1_ask:dont_have"))[-1] != "q1_sector"
     assert len(_outbound(user_id, "q1_sector")) == 1
+    with session_scope() as db:  # a browser turn does not reopen WhatsApp's 24-hour window
+        assert db.get(User, user_id).last_inbound_at == whatsapp_window
 
     # My progress shows the same case, now with his first name and the change taps.
     progress = unescape(client.get("/dashboard").text)

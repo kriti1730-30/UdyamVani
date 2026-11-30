@@ -300,7 +300,10 @@ def handle(inbound: InboundMessage, *, stt: SpeechToText | None = None) -> list[
             engine_state.save(db, turn.state)
             replies = composer.compose(composer.Said(m, s) for m, s in zip(turn.replies, turn.speech))
             turn.replies = list(replies)
-        user.last_inbound_at = utcnow()
+        if inbound.channel == user.channel:
+            # His own channel's last message (WhatsApp's 24-hour window). A WhatsApp case he
+            # continues in the browser chat does not reopen the WhatsApp window.
+            user.last_inbound_at = utcnow()
         db.add(user)
         _log(db, turn)
         return replies
