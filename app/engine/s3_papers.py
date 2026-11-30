@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 from app.content import get_content
 from app.engine import ports
 from app.engine.common import business_type, doc_name, expected_answers, find, is_demo, labels
+from app.models import utcnow
 
 if TYPE_CHECKING:
     from app.engine.core import Turn
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
 log = logging.getLogger("app.engine")
 
 LOGIN_CHECK = "LOGIN_CHECK"
+SENT_KEEP = 5  # the last files kept on record per paper (what he sent, never the file itself)
 DONE = ("received", "verified", "demo", "done")
 CLOSED = DONE + ("not_applicable", "dont_have")
 MULTI_FILE = ("D9", "D10")  # many bills; [Sent all] closes
@@ -196,6 +198,24 @@ def _got(turn: Turn, code: str) -> str:
     return "demo" if code in shown else "received"
 
 
+def _remember(turn: Turn, code: str, outcome: ports.DocOutcome) -> None:
+    """What he sent for this paper, for My progress: the file's name, type, size and time and the
+    reader that took it (Live or Spec-mock). Never the file, its contents or what was read."""
+    inbound = turn.inbound
+    sent = turn.data.setdefault("sent", {}).setdefault(code, [])
+    sent.append({
+        "channel": inbound.channel,
+        "message_id": inbound.message_id,
+        "filename": inbound.filename,
+        "mime": inbound.mime_type,
+        "bytes": len(inbound.media or b""),
+        "at": utcnow().isoformat(timespec="seconds"),
+        "reader": getattr(outcome, "badge", "Spec-mock"),
+        "demo": is_demo(inbound),
+    })
+    del sent[:-SENT_KEEP]
+
+
 def _receive(turn: Turn, code: str) -> None:
     outcome = ports.documents().receive(code, turn.inbound, turn.snapshot())
     for message_id, values in outcome.messages:
@@ -205,6 +225,7 @@ def _receive(turn: Turn, code: str) -> None:
             log.warning("Lane B asked for message %r, which is not in data/messages.json", message_id)
     status = outcome.status
     if status == "received":
+        _remember(turn, code, outcome)
         _received(turn, code, outcome)
     elif status == "wrong" and outcome.code:
         turn.say("doc_wrong", got=doc_name(outcome.code), want=doc_name(code))
@@ -298,6 +319,8 @@ def _proof_file(turn: Turn) -> None:
     if outcome.status != "received":
         turn.say("doc_unreadable")
         return
+    if turn.has_file:
+        _remember(turn, "TYPE_PROOF", outcome)
     detected = outcome.fields.get("business_type")
     selected = turn.profile.business_type
     if detected and detected != selected:
@@ -341,6 +364,7 @@ def _bank_set(turn: Turn) -> None:
         if outcome.status != "received":
             turn.say("doc_unreadable")
             return
+        _remember(turn, "BANK_SET", outcome)
         turn.event("paper_received", "BANK_SET")
         if sole:
             turn.set_doc("BANK_SET", _got(turn, "BANK_SET"), item="second_proof")
