@@ -15,6 +15,7 @@ import httpx2 as httpx
 
 from app.config import Settings
 from app.speech import remote, wavtools
+from app.speech.audio import file_for as audio_file
 from app.speech.base import Transcript
 
 STT_URL = "https://api.x.ai/v1/stt"
@@ -49,7 +50,7 @@ class XaiSTT:
         # httpx writes the form fields before the file, as xAI asks.
         response = remote.post(NAME, STT_URL, headers=self._headers, timeout=self.timeout,
                                transport=self._transport, data=data,
-                               files={"file": ("voice.wav", wav, "audio/wav")})
+                               files={"file": audio_file(wav)})
         body = remote.json_body(NAME, response)
         text = body.get("text")
         text = text.strip() if isinstance(text, str) else ""

@@ -22,6 +22,7 @@ import httpx2 as httpx
 
 from app.config import Settings
 from app.speech import remote, wavtools
+from app.speech.audio import file_for as audio_file
 from app.speech.base import Transcript
 
 STT_URL = "https://api.sarvam.ai/speech-to-text"
@@ -91,7 +92,7 @@ class SarvamSTT:
             data["mode"] = self.mode
         response = remote.post(
             NAME, STT_URL, headers=self._headers, timeout=self.timeout, transport=self._transport,
-            data=data, files={"file": ("voice.wav", audio, "audio/wav")},
+            data=data, files={"file": audio_file(audio)},
         )
         return remote.json_body(NAME, response)
 

@@ -18,6 +18,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from app.config import Settings
+from app.speech import audio
 from app.speech.base import Transcript
 from app.speech.mock import MockSTT, MockTTS
 from app.speech.remote import SpeechProviderError
@@ -106,9 +107,10 @@ class RoutedSTT(_Router):
 
     def transcribe(self, wav: bytes, lang_hint: str | None = None) -> Transcript:
         chain = self.chains.get(lang_hint) if lang_hint in self.chains else self.chains.get(None, [])
+        note = audio.to_wav(wav) if chain else wav  # a browser or WhatsApp voice note as WAV
         for provider in chain:
             try:
-                transcript = provider.transcribe(wav, lang_hint)
+                transcript = provider.transcribe(note, lang_hint)
             except SpeechProviderError as error:
                 self._failed(provider, error, "speech-to-text")
                 continue
