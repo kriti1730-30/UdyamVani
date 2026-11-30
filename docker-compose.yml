@@ -1,0 +1,21 @@
+# Run UdyamVani in Docker:   docker compose up --build   ->   http://localhost:8000/try
+# Settings come from .env (copy .env.example; empty keys use the mock speech and WhatsApp).
+services:
+  udyamvani:
+    build: .
+    image: udyamvani
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      ENABLE_LANE_A: "true"            # the conversation engine (the template ships it off)
+      BORROWER_CASE_CONTRACTS: "true"
+      DATABASE_URL: sqlite:////data/app.db
+      FILES_DIR: /data/files
+      PORT: "8000"
+    volumes:
+      - udyamvani-data:/data           # the database and uploads survive restarts
+    restart: unless-stopped
+
+volumes:
+  udyamvani-data:

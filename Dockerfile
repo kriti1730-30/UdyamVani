@@ -13,4 +13,5 @@ COPY fixtures ./fixtures
 
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# PORT is set by hosts such as Render; 8000 otherwise (docker compose maps it).
+CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
