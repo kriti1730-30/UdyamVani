@@ -15,6 +15,15 @@ def enabled() -> bool:
     return bool(getattr(get_settings(), "enable_lane_a", False))
 
 
+# The browser chat's labelled demo paper (02_USER_FLOW.md, "Our site": web_demo_paper_button).
+# It arrives as a file of this type; the paper is then kept with status "demo", never "received".
+DEMO_MIME = "application/x-demo-paper"
+
+
+def is_demo(inbound: Any) -> bool:
+    return (getattr(inbound, "mime_type", None) or "").lower() == DEMO_MIME
+
+
 @dataclass(frozen=True)
 class Spoken:
     """A placeholder value written one way and spoken another: digits in text, words in voice."""
