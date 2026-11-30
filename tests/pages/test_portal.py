@@ -195,7 +195,8 @@ def test_hero_photo_is_made_small_and_shown_when_present(tmp_path, monkeypatch):
     from app.pages import data, hero
 
     source = tmp_path / "hero.png"
-    Image.effect_noise((2400, 1600), 90).convert("RGB").save(source)
+    shade = Image.radial_gradient("L").resize((2400, 1600))
+    Image.merge("RGB", (shade, shade.transpose(Image.Transpose.FLIP_LEFT_RIGHT), shade)).save(source)
     target = hero.make(source, tmp_path / "hero.webp")
     assert target is not None and target.stat().st_size < 200 * 1024
     monkeypatch.setattr(data, "STATIC_DIR", tmp_path)

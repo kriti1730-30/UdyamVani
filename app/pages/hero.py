@@ -31,7 +31,7 @@ def make(source: Path | None = None, target: Path | None = None) -> Path | None:
         copy.thumbnail((width, width))
         for quality in (80, 70, 60, 50, 40):
             buffer = io.BytesIO()
-            copy.save(buffer, "WEBP", quality=quality, method=6)
+            copy.save(buffer, "WEBP", quality=quality, method=4)
             if buffer.tell() < LIMIT:
                 target.write_bytes(buffer.getvalue())
                 return target
