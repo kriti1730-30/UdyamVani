@@ -18,7 +18,11 @@ def test_every_data_string_has_clean_code_points():
 
 
 def _content_with(tmp_path, change):
+    """The data with one change to messages.json. The generated messages_<lang>.json files are
+    left out: they would override the label the test puts in (they are checked by the tests above)."""
     for path in DATA_DIR.glob("*.json"):
+        if path.name.startswith("messages_"):
+            continue
         shutil.copy(path, tmp_path / path.name)
     messages = json.loads((tmp_path / "messages.json").read_text(encoding="utf-8"))
     change(messages)
