@@ -11,6 +11,7 @@ from collections.abc import Callable, Mapping
 from functools import lru_cache
 from typing import TypeVar
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 log = logging.getLogger("app.config")
@@ -56,6 +57,18 @@ class Settings(BaseSettings):
     nlu_api_key: str = ""
     nlu_model: str = ""
     nlu_base_url: str = ""  # an OpenAI-compatible API root for NLU_PROVIDER=llm, e.g. https://api.x.ai/v1
+    # One Sarvam key for speech-to-text, text-to-speech, translation and chat. Empty model and
+    # speaker lines mean the defaults in app/speech/sarvam.py.
+    sarvam_api_key: str = ""
+    sarvam_stt_model: str = ""
+    sarvam_tts_model: str = ""
+    sarvam_translate_model: str = ""
+    sarvam_tts_speaker_hi: str = ""
+    sarvam_tts_speaker_en: str = ""
+    sarvam_tts_speaker_gu: str = ""
+    sarvam_tts_speaker_mr: str = ""
+    sarvam_tts_speaker_ta: str = ""
+    sarvam_tts_speaker_te: str = ""
 
     # App
     public_base_url: str = ""
@@ -79,6 +92,26 @@ class Settings(BaseSettings):
     delete_after_loan_approved_days: int = 7
     delete_after_silence_days: int = 90
     web_demo_session_hours: int = 24
+
+    @model_validator(mode="after")
+    def _fill_sarvam_keys(self) -> Settings:
+        """Copy SARVAM_API_KEY into an empty provider key when that provider is actually Sarvam.
+
+        Badges read stt_api_key, tts_api_key, translate_api_key and nlu_api_key. An explicit key
+        is left alone. The mock and the rules stay keyless.
+        """
+        key = self.sarvam_api_key
+        if not key:
+            return self
+        if self.stt_provider.strip().lower() == "sarvam" and not self.stt_api_key:
+            self.stt_api_key = key
+        if self.tts_provider.strip().lower() == "sarvam" and not self.tts_api_key:
+            self.tts_api_key = key
+        if self.translate_provider.strip().lower() == "sarvam" and not self.translate_api_key:
+            self.translate_api_key = key
+        if self.nlu_provider.strip().lower() == "llm" and not self.nlu_api_key:
+            self.nlu_api_key = key
+        return self
 
     @property
     def channel_list(self) -> list[str]:
