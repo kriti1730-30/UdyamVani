@@ -17,6 +17,9 @@ from app.speech.base import Transcript
 
 
 class MockSTT:
+    name = "mock"
+    badge = "Spec-mock"
+
     def transcribe(self, wav: bytes, lang_hint: str | None = None) -> Transcript:
         try:
             text = wav.decode("utf-8").strip()
@@ -28,6 +31,9 @@ class MockSTT:
 
 
 class MockTTS:
+    name = "mock"
+    badge = "Spec-mock"
+
     def __init__(self) -> None:
         self.spoken: list[tuple[str, str, float]] = []
 
