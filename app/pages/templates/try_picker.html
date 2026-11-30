@@ -1,19 +1,10 @@
 {% extends "base.html" %}
 {% block main %}
-<main class="picker">
-  {% for code, line in greetings.items() %}
-  <p>{{ line }}</p>
-  <p>{{ trust[code] }}</p>
-  {% endfor %}
-  <p>{{ ask }}</p>
-  {% for choice in choices %}
-  <form method="post" action="/try/language">
-    <button class="tap" type="submit" name="lang" value="{{ choice.id }}">
-      <span class="icon" aria-hidden="true">▶</span>
-      <span>{{ choice.title }}{% if choice.description %} — {{ choice.description }}{% endif %}</span>
-    </button>
-  </form>
-  {% endfor %}
-  {% include "badges.html" %}
+<main class="stage">
+  {% set record_id = False %}
+  {% include "_hero.html" %}
 </main>
+{% endblock %}
+{% block scripts %}
+<script src="/pages-static/portal.js"></script>
 {% endblock %}

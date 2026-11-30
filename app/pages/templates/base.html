@@ -2,14 +2,44 @@
 <html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
   {% block referrer %}{% endblock %}
   <title>{{ title }}</title>
   <style>:root { --tap: {{ ui.min_tap_target_px }}px; --body-px: {{ ui.min_body_font_px }}; }</style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3CradialGradient id='o' cx='.32' cy='.26' r='.8'%3E%3Cstop offset='0' stop-color='%23a49df7'/%3E%3Cstop offset='.4' stop-color='%235b52d6'/%3E%3Cstop offset='1' stop-color='%231d1b36'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='15' fill='url(%23o)'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/pages-static/pages.css">
 </head>
-<body>
+<body class="{% if shell %}portal{% else %}plain{% endif %} {% block body_class %}{% endblock %}">
+  {% if shell %}
+  {% include "_icons.html" %}
+  <header class="top">
+    <div class="top-in">
+      <a class="brand" href="/try">
+        <span class="brand-orb" aria-hidden="true"></span>
+        <span class="brand-name">{{ brand }}</span>
+      </a>
+      <nav class="tabs" aria-label="{{ brand }}">
+        <a class="tab" href="/try"{% if section == "talk" %} aria-current="page"{% endif %}>
+          <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>{{ nav.talk }}</span>
+        </a>
+        {% if progress_href %}
+        <a class="tab" href="{{ progress_href }}"{% if section == "progress" %} aria-current="page"{% endif %}>
+          <svg class="ic" aria-hidden="true"><use href="#i-steps"/></svg><span>{{ nav.progress }}</span>
+        </a>
+        {% endif %}
+      </nav>
+      <a class="lang-btn" href="#notice" data-open-notice aria-haspopup="dialog">
+        <svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>
+        <span class="lang-now">{{ current_language }}</span>
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron"/></svg>
+        <span class="sr">{{ language_button }}</span>
+      </a>
+    </div>
+  </header>
+  {% endif %}
   {% block main %}{% endblock %}
+  {% if shell %}{% include "_notice.html" %}{% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -2,22 +2,35 @@
   var configNode = document.getElementById("try-config");
   if (!configNode) return;
   var config = JSON.parse(configNode.textContent);
+  var body = document.body;
   var recordButton = document.getElementById("record");
   var recordLabel = document.getElementById("record-label");
+  var caption = document.querySelector("[data-record-caption]");
   var cancelButton = document.getElementById("cancel");
+  var recBar = document.getElementById("rec");
+  var wave = document.getElementById("rec-wave");
   var timer = document.getElementById("timer");
   var silent = document.getElementById("silent");
-  var saved = document.getElementById("saved");
   var progress = document.getElementById("progress");
   var progressBar = document.getElementById("progress-bar");
   var photo = document.getElementById("photo");
   var audio = document.getElementById("reply-audio");
+  var thread = document.getElementById("thread");
+  var typing = document.getElementById("typing");
+  var composer = document.getElementById("composer");
+  var input = document.getElementById("text");
+  var sendButton = document.getElementById("send");
+  var demoButton = document.getElementById("demo-paper");
+  var botTemplate = document.getElementById("tpl-bot");
+  var meTemplate = document.getElementById("tpl-me");
   var recorder = null;
   var stream = null;
   var pieces = [];
   var started = 0;
   var timerId = 0;
   var cancelled = false;
+  var meter = null;
+  var busy = false;
 
   function pickMime() {
     var order = ["audio/webm;codecs=opus", "audio/mp4"];
@@ -31,6 +44,7 @@
   function showMicHelp() {
     document.getElementById("mic-help").hidden = false;
     document.getElementById("open-chrome").href = chromeHref();
+    scrollDown();
   }
 
   function chromeHref() {
@@ -49,13 +63,54 @@
     return minutes + ":" + (rest < 10 ? "0" : "") + rest;
   }
 
+  function scrollDown() {
+    window.scrollTo({top: document.documentElement.scrollHeight, behavior: "smooth"});
+  }
+
+  // Recording
+
   function stopStream(live) {
     (live ? live.getTracks() : []).forEach(function (track) { track.stop(); });
   }
 
   function setRecording(on) {
-    recordLabel.textContent = on ? recordLabel.getAttribute("data-stop") : recordLabel.getAttribute("data-start");
+    var label = on ? recordLabel.getAttribute("data-stop") : recordLabel.getAttribute("data-start");
+    recordLabel.textContent = label;
+    if (caption) caption.textContent = label;
+    body.classList.toggle("is-recording", on);
+    recBar.hidden = !on;
     cancelButton.hidden = !on;
+    if (!on) timer.textContent = "0:00";
+  }
+
+  function startMeter(live) {
+    var Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context || !wave) return;
+    try {
+      var context = new Context();
+      var analyser = context.createAnalyser();
+      analyser.fftSize = 64;
+      context.createMediaStreamSource(live).connect(analyser);
+      var bars = wave.querySelectorAll("i");
+      var levels = new Uint8Array(analyser.frequencyBinCount);
+      meter = {context: context, frame: 0};
+      var draw = function () {
+        analyser.getByteFrequencyData(levels);
+        for (var i = 0; i < bars.length; i += 1) {
+          var value = levels[(i * 2) % levels.length] / 255;
+          bars[i].style.height = Math.max(12, Math.round(value * 100)) + "%";
+        }
+        meter.frame = requestAnimationFrame(draw);
+      };
+      draw();
+    } catch (error) { meter = null; }
+  }
+
+  function stopMeter() {
+    if (!meter) return;
+    cancelAnimationFrame(meter.frame);
+    try { meter.context.close(); } catch (error) { /* already closed */ }
+    meter = null;
   }
 
   function tick() {
@@ -69,7 +124,9 @@
       recorder.stop();
       return;
     }
+    if (busy) return;
     cancelled = false;
+    silent.hidden = true;
     var live;
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("mic");
@@ -93,6 +150,7 @@
       recorder.start();
       started = Date.now();
       setRecording(true);
+      startMeter(stream);
       timerId = setInterval(tick, 200);
     }).catch(function () { showMicHelp(); });
   }
@@ -105,6 +163,7 @@
 
   function onStop() {
     clearInterval(timerId);
+    stopMeter();
     var mime = (recorder && recorder.mimeType) || "audio/webm";
     var blob = new Blob(pieces, {type: mime});
     stopStream(stream);
@@ -113,11 +172,214 @@
     if (cancelled) return;
     if (seconds < config.ui.min_recording_seconds) {
       silent.hidden = false;
+      scrollDown();
       return;
     }
     silent.hidden = true;
-    uploadBlob(blob, mime, mime.indexOf("mp4") >= 0 ? "note.mp4" : "note.webm").then(showSaved);
+    var mine = addMine("", "mic");
+    waiting(true);
+    uploadBlob(blob, mime, mime.indexOf("mp4") >= 0 ? "note.mp4" : "note.webm")
+      .then(function (payload) { showSaved(payload, mine); })
+      .catch(function () { waiting(false); });
   }
+
+  // Thread
+
+  function icon(name) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "ic ic-inline");
+    svg.setAttribute("aria-hidden", "true");
+    var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#i-" + name);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  function lastIsBot() {
+    var last = thread.lastElementChild;
+    return !!(last && last.classList.contains("msg-bot"));
+  }
+
+  function spendOptions() {
+    thread.querySelectorAll(".options").forEach(function (form) { form.classList.add("is-spent"); });
+  }
+
+  function addMine(text, kind) {
+    var node = meTemplate.content.firstElementChild.cloneNode(true);
+    var line = node.querySelector(".msg-text");
+    if (kind) line.appendChild(icon(kind));
+    line.appendChild(document.createTextNode(text || "…"));
+    thread.appendChild(node);
+    scrollDown();
+    return node;
+  }
+
+  function fillMine(node, text) {
+    if (!node) return;
+    var line = node.querySelector(".msg-text");
+    var last = line.lastChild;
+    if (last && last.nodeType === 3) last.nodeValue = text || "…";
+  }
+
+  function addBot(message) {
+    var node = botTemplate.content.firstElementChild.cloneNode(true);
+    if (!lastIsBot()) node.classList.add("msg-lead");
+    node.querySelector(".msg-text").textContent = message.text || "";
+    var replay = node.querySelector(".replay");
+    if (message.replay) {
+      replay.setAttribute("data-replay", message.replay);
+      replay.hidden = false;
+    }
+    var options = message.options || [];
+    if (options.length) {
+      var form = document.createElement("form");
+      form.className = "options";
+      form.method = "post";
+      form.action = "/try/send";
+      options.forEach(function (option) {
+        var button = document.createElement("button");
+        button.className = "option";
+        button.type = "submit";
+        button.name = "reply";
+        button.value = option.id;
+        button.textContent = option.title;
+        form.appendChild(button);
+      });
+      node.querySelector(".msg-body").appendChild(form);
+    }
+    thread.appendChild(node);
+  }
+
+  function waiting(on) {
+    busy = on;
+    typing.hidden = !on;
+    if (on) scrollDown();
+  }
+
+  function showReplies(payload) {
+    waiting(false);
+    var messages = (payload && payload.messages) || [];
+    messages.forEach(addBot);
+    scrollDown();
+    chain(messages.map(function (message) { return message.replay; }).filter(Boolean));
+  }
+
+  function showSaved(payload, mine) {
+    progress.hidden = true;
+    if (!payload || payload.saved !== true) {
+      waiting(false);
+      return;
+    }
+    fillMine(mine, payload.heard);
+    showReplies(payload);
+  }
+
+  // Sending text, taps and the demo paper without reloading the page
+
+  function post(url, fields) {
+    var form = new FormData();
+    Object.keys(fields).forEach(function (key) { form.set(key, fields[key]); });
+    return fetch(url, {method: "POST", body: form, credentials: "same-origin", headers: {"Accept": "application/json"}})
+      .then(function (response) {
+        if (!response.ok) throw new Error("send");
+        return response.json();
+      });
+  }
+
+  function say(url, fields, shown, kind, fallback) {
+    if (busy) return;
+    spendOptions();
+    var mine = addMine(shown, kind);
+    waiting(true);
+    post(url, fields).then(function (payload) {
+      fillMine(mine, payload.heard || shown);
+      showReplies(payload);
+    }).catch(function () {
+      waiting(false);
+      fallback();
+    });
+  }
+
+  demoButton.addEventListener("click", function (event) {
+    event.preventDefault();
+    say("/try/demo-paper", {}, demoButton.textContent.trim(), "paper", function () {
+      document.getElementById("demo-form").submit();
+    });
+  });
+
+  composer.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    sendButton.disabled = true;
+    say("/try/send", {text: text}, text, "", function () {
+      input.value = text;
+      composer.submit();
+    });
+  });
+
+  input.addEventListener("input", function () { sendButton.disabled = !input.value.trim(); });
+
+  thread.addEventListener("click", function (event) {
+    var option = event.target.closest(".option");
+    if (option) {
+      event.preventDefault();
+      if (busy) return;
+      option.classList.add("is-chosen");
+      var form = option.form;
+      say("/try/send", {reply: option.value}, option.textContent.trim(), "", function () {
+        var hidden = document.createElement("input");
+        hidden.type = "hidden";
+        hidden.name = "reply";
+        hidden.value = option.value;
+        form.appendChild(hidden);
+        form.submit();
+      });
+      return;
+    }
+    var replay = event.target.closest(".replay");
+    if (replay) {
+      audio.onended = null;
+      playOne(replay.getAttribute("data-replay"), replay);
+    }
+  });
+
+  // Voice replies, one after another
+
+  var playing = null;
+
+  function mark(button) {
+    if (playing) playing.classList.remove("is-playing");
+    playing = button || null;
+    if (playing) playing.classList.add("is-playing");
+  }
+
+  function playOne(url, button) {
+    audio.src = url;
+    mark(button || thread.querySelector('.replay[data-replay="' + url + '"]'));
+    var attempt = audio.play();
+    if (attempt && attempt.catch) attempt.catch(function () { mark(null); });
+  }
+
+  function chain(urls) {
+    var index = 0;
+    var next = function () {
+      if (index >= urls.length) {
+        mark(null);
+        return;
+      }
+      var url = urls[index];
+      index += 1;
+      playOne(url);
+    };
+    audio.onended = next;
+    next();
+  }
+
+  audio.addEventListener("pause", function () { if (audio.ended || audio.currentTime === 0) return; mark(null); });
+
+  // Upload in pieces, resumable
 
   function newId() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -131,25 +393,6 @@
     progressBar.style.width = percent + "%";
   }
 
-  function showSaved(payload) {
-    if (!payload || payload.saved !== true) return;
-    saved.hidden = false;
-    progress.hidden = true;
-    chain((payload.messages || []).map(function (message) { return message.replay; }).filter(Boolean));
-  }
-
-  function chain(urls) {
-    var index = 0;
-    var next = function () {
-      if (index >= urls.length) return;
-      audio.src = urls[index];
-      index += 1;
-      audio.play();
-    };
-    audio.onended = next;
-    next();
-  }
-
   function uploadBlob(blob, mime, filename) {
     var messageId = newId();
     var total = Math.max(1, Math.ceil(blob.size / config.chunkBytes));
@@ -157,14 +400,14 @@
     var attempts = 0;
     function sendIndex(index) {
       var piece = blob.slice(index * config.chunkBytes, (index + 1) * config.chunkBytes);
-      var body = new FormData();
-      body.set("message_id", messageId);
-      body.set("index", String(index));
-      body.set("total", String(total));
-      body.set("mime", mime);
-      body.set("filename", filename);
-      body.set("chunk", piece, filename);
-      return fetch("/try/upload", {method: "POST", body: body, credentials: "same-origin"}).then(function (response) {
+      var form = new FormData();
+      form.set("message_id", messageId);
+      form.set("index", String(index));
+      form.set("total", String(total));
+      form.set("mime", mime);
+      form.set("filename", filename);
+      form.set("chunk", piece, filename);
+      return fetch("/try/upload", {method: "POST", body: form, credentials: "same-origin"}).then(function (response) {
         if (!response.ok) throw new Error("upload");
         return response.json();
       });
@@ -186,16 +429,18 @@
       }).catch(function () {
         return fetch("/try/upload?message_id=" + encodeURIComponent(messageId), {credentials: "same-origin"})
           .then(function (response) { return response.json(); })
-          .then(function (body) {
+          .then(function (status) {
             done = {};
-            (body.received_indexes || []).forEach(function (index) { done[index] = true; });
-            if (body.saved === true) return body;
+            (status.received_indexes || []).forEach(function (index) { done[index] = true; });
+            if (status.saved === true) return status;
             return step();
           });
       });
     }
     return step();
   }
+
+  // Photos and PDFs
 
   function isHeic(file) {
     var type = (file.type || "").toLowerCase();
@@ -250,20 +495,24 @@
   }
 
   recordButton.addEventListener("click", toggleRecord);
+  document.querySelectorAll("[data-record]").forEach(function (button) {
+    button.addEventListener("click", toggleRecord);
+  });
   cancelButton.addEventListener("click", cancelRecording);
   photo.addEventListener("change", function () {
     var file = photo.files && photo.files[0];
     photo.value = "";
-    if (!file) return;
+    if (!file || busy) return;
+    spendOptions();
+    var mine = addMine(file.name || "", "paper");
+    waiting(true);
     preparePhoto(file).then(function (prepared) {
       return uploadBlob(prepared.blob, prepared.mime, prepared.name);
-    }).then(showSaved);
+    }).then(function (payload) {
+      if (payload) payload.heard = payload.heard || file.name;
+      showSaved(payload, mine);
+    }).catch(function () { waiting(false); });
   });
-  document.querySelectorAll(".replay").forEach(function (button) {
-    button.addEventListener("click", function () {
-      audio.onended = null;
-      audio.src = button.getAttribute("data-replay");
-      audio.play();
-    });
-  });
+
+  if (thread.children.length) window.scrollTo(0, document.documentElement.scrollHeight);
 })();

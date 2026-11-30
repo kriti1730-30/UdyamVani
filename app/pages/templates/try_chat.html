@@ -1,97 +1,109 @@
 {% extends "base.html" %}
+{% block body_class %}has-composer{% endblock %}
 {% block main %}
-<main id="chat">
-  <p class="banner">{{ banner }}</p>
-  <p class="trust">{{ trust }}</p>
-  <div id="thread">
+<p class="demo-bar"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg><span>{{ banner }}</span></p>
+<main id="chat" class="stage">
+  {% set record_id = True %}
+  {% set record_label = controls.record %}
+  {% include "_hero.html" %}
+  <section id="thread" class="thread" aria-live="polite">
     {% for message in messages %}
-    <article class="bubble">
-      <p>{{ message.text }}</p>
-      {% if message.buttons %}
-      <form method="post" action="/try/send">
-        {% for button in message.buttons %}
-        <button class="tap" type="submit" name="reply" value="{{ button.id }}">
-          <span class="icon" aria-hidden="true">▶</span>
-          <span>{{ button.title }}</span>
+    {% if message.direction == "out" %}
+    <article class="msg msg-bot{% if loop.first or loop.previtem.direction != 'out' %} msg-lead{% endif %}">
+      <span class="msg-mark" aria-hidden="true"></span>
+      <div class="msg-body">
+        <p class="msg-text">{{ message.text }}</p>
+        {% if message.replay %}
+        <button class="listen replay" type="button" data-replay="{{ message.replay }}">
+          <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ suno }}</span>
         </button>
-        {% endfor %}
-      </form>
-      {% endif %}
-      {% if message.replay %}
-      <button class="tap replay" type="button" data-replay="{{ message.replay }}">
-        <span class="icon" aria-hidden="true">▶</span>
-        <span>{{ suno }}</span>
-      </button>
-      {% endif %}
+        {% endif %}
+        {% if message.options %}
+        <form class="options" method="post" action="/try/send">
+          {% for option in message.options %}
+          <button class="option" type="submit" name="reply" value="{{ option.id }}">{{ option.title }}</button>
+          {% endfor %}
+        </form>
+        {% endif %}
+      </div>
     </article>
+    {% else %}
+    <article class="msg msg-me">
+      <p class="msg-text">{% if message.type == "audio" %}<svg class="ic ic-inline" aria-hidden="true"><use href="#i-mic"/></svg>{% elif message.type in ("image", "document") %}<svg class="ic ic-inline" aria-hidden="true"><use href="#i-paper"/></svg>{% endif %}{{ message.text }}</p>
+    </article>
+    {% endif %}
     {% endfor %}
-  </div>
-  <div id="mic-help" hidden>
-    <a id="open-chrome" class="tap" href="/try">
-      <span class="icon" aria-hidden="true">1</span>
+  </section>
+  <div class="typing" id="typing" hidden aria-hidden="true"><span></span><span></span><span></span></div>
+  <div id="mic-help" class="help-card" hidden>
+    <a id="open-chrome" class="help-step" href="/try">
+      <span class="step-dot" aria-hidden="true">1</span>
       <span id="mic-step-1">{{ mic_step1 }}</span>
     </a>
-    <p class="tap">
-      <span class="icon" aria-hidden="true">2</span>
+    <p class="help-step">
+      <span class="step-dot" aria-hidden="true">2</span>
       <span id="mic-step-2">{{ mic_step2 }}</span>
     </p>
   </div>
-  <p id="silent" hidden>{{ silent }}</p>
-  <div id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
-    <span id="progress-bar"></span>
-  </div>
-  <p id="saved" hidden>
-    <span class="icon" aria-hidden="true">✓</span>
-    <span>{{ controls.saved }}</span>
-  </p>
-  <p id="timer" aria-live="polite">0:00</p>
-  <div class="row">
-    <button class="tap" id="record" type="button">
-      <span class="icon" aria-hidden="true">●</span>
-      <span id="record-label" data-start="{{ controls.record }}" data-stop="{{ controls.stop }}">{{ controls.record }}</span>
-    </button>
-    <button class="tap" id="cancel" type="button" hidden>
-      <span class="icon" aria-hidden="true">✕</span>
-      <span>{{ controls.cancel }}</span>
-    </button>
-    <label class="tap" id="photo-label">
-      <span class="icon" aria-hidden="true">▣</span>
-      <span>{{ controls.photo }}</span>
-      <input id="photo" type="file" accept="image/*,.heic,.heif,application/pdf">
-    </label>
-  </div>
-  <form method="post" action="/try/send">
-    <input class="tap" name="text" type="text" autocomplete="off">
-    <button class="tap" type="submit">
-      <span class="icon" aria-hidden="true">➤</span>
-      <span>{{ controls.send }}</span>
-    </button>
-  </form>
-  <form method="post" action="/try/demo-paper">
-    <button class="tap" type="submit">
-      <span class="icon" aria-hidden="true">▣</span>
-      <span>{{ demo_label }}</span>
-    </button>
-  </form>
-  <details>
-    <summary class="tap">
-      <span class="icon" aria-hidden="true">▶</span>
-      <span>{{ language_button }}</span>
-    </summary>
-    {% for choice in choices %}
-    <form method="post" action="/try/language">
-      <button class="tap" type="submit" name="lang" value="{{ choice.id }}">
-        <span class="icon" aria-hidden="true">▶</span>
-        <span>{{ choice.title }}</span>
-      </button>
-    </form>
-    {% endfor %}
-  </details>
-  <audio id="reply-audio" preload="none"></audio>
+  <p id="silent" class="help-card" hidden>{{ silent }}</p>
   {% include "badges.html" %}
 </main>
+<div class="dock">
+  <form class="composer" id="composer" method="post" action="/try/send">
+    <div class="rec" id="rec" hidden>
+      <button class="icon-btn" id="cancel" type="button" hidden aria-label="{{ controls.cancel }}">
+        <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+      <div class="rec-wave" id="rec-wave" aria-hidden="true">{% for _ in range(28) %}<i></i>{% endfor %}</div>
+      <p id="timer" class="rec-time" aria-live="polite">0:00</p>
+    </div>
+    <label class="sr" for="text">{{ controls.type }}</label>
+    <input class="composer-input" id="text" name="text" type="text" autocomplete="off" placeholder="{{ controls.type }}" enterkeyhint="send">
+    <div class="composer-row">
+      <label class="chip" id="photo-label">
+        <svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>
+        <span>{{ controls.photo }}</span>
+        <input id="photo" type="file" accept="image/*,.heic,.heif,application/pdf">
+      </label>
+      <button class="chip chip-demo" id="demo-paper" type="submit" form="demo-form">
+        <svg class="ic" aria-hidden="true"><use href="#i-paper"/></svg>
+        <span>{{ demo_label }}</span>
+      </button>
+      <span class="grow"></span>
+      <button class="send" id="send" type="submit" aria-label="{{ controls.send }}" disabled>
+        <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>
+      </button>
+      <button class="mic" id="record" type="button" aria-describedby="record-label">
+        <svg class="ic orb-mic" aria-hidden="true"><use href="#i-mic"/></svg>
+        <svg class="ic orb-stop" aria-hidden="true"><use href="#i-stop"/></svg>
+        <span id="record-label" class="sr" data-start="{{ controls.record }}" data-stop="{{ controls.stop }}">{{ controls.record }}</span>
+      </button>
+    </div>
+    <div id="progress" class="upload-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+      <span id="progress-bar"></span>
+    </div>
+  </form>
+  <form id="demo-form" method="post" action="/try/demo-paper" hidden></form>
+  <p class="trust-note"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>{{ trust }}</span></p>
+</div>
+<audio id="reply-audio" preload="none"></audio>
+<template id="tpl-bot">
+  <article class="msg msg-bot">
+    <span class="msg-mark" aria-hidden="true"></span>
+    <div class="msg-body">
+      <p class="msg-text"></p>
+      <button class="listen replay" type="button" hidden>
+        <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ suno }}</span>
+      </button>
+    </div>
+  </article>
+</template>
+<template id="tpl-me">
+  <article class="msg msg-me"><p class="msg-text"></p></article>
+</template>
 <script id="try-config" type="application/json">{{ config_json | safe }}</script>
 {% endblock %}
 {% block scripts %}
 <script src="/pages-static/try.js"></script>
+<script src="/pages-static/portal.js"></script>
 {% endblock %}
