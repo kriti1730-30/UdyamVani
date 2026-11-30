@@ -23,8 +23,10 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from collections.abc import Mapping, Sequence
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx2
 
@@ -94,6 +96,10 @@ def _restore(value: Any, tokens: Mapping[str, str]) -> Any:
 
 
 def _json_object(text: str) -> dict[str, Any] | None:
+    text = (text or "").strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text, count=1, flags=re.IGNORECASE)
+        text = re.sub(r"\s*```$", "", text)
     try:
         data = json.loads(text)
     except ValueError:
@@ -142,9 +148,16 @@ class LLMNLU:
                     {"step": step, "language": lang, "expected": answers, "said": said}, ensure_ascii=False)},
             ],
         }
+        if _sarvam(self.url):
+            # Thinking is on by default and can spend the whole reply before the JSON.
+            payload["reasoning_effort"] = None
+            payload["max_tokens"] = 256
+        started = time.perf_counter()
         response = self.client.post(self.url, json=payload, headers={"Authorization": f"Bearer {self.api_key}"})
+        log.info("nlu ms=%d status=%s", int((time.perf_counter() - started) * 1000), response.status_code)
         response.raise_for_status()
-        content = response.json()["choices"][0]["message"]["content"]
+        message = response.json()["choices"][0]["message"]
+        content = message.get("content") if isinstance(message, dict) else None
         data = _json_object(content or "")
         if data is None:
             raise ValueError("not JSON")
@@ -162,6 +175,10 @@ class LLMNLU:
         except (TypeError, ValueError):
             confidence = 0.5
         return Match(answer_id=answer_id, value=value, confidence=confidence)
+
+
+def _sarvam(url: str) -> bool:
+    return urlparse(url).hostname == "api.sarvam.ai"
 
 
 def _amount(value: Any) -> int | None:
