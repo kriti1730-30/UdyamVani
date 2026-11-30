@@ -78,6 +78,7 @@ def test_demo_paper_chip_only_on_paper_steps_and_kept_as_demo(client, lane_a):
     demo = client.post("/try/demo-paper", headers=JSON).json()
     assert demo["heard"] == get_content().text("web_demo_paper_button", "en")
     assert demo["messages"][-1]["id"] == "d2_ask"  # the paper step moved on
+    assert "summary" not in demo  # the answers card shows once, and again only when an answer changes
     with session_scope() as db:
         paper = db.exec(select(Document).where(Document.code == "D1")).one()
     assert paper.status == "demo"

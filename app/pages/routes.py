@@ -320,7 +320,9 @@ def _extras(user_id: int, lang: str, before: dict[str, object]) -> dict[str, obj
     extras: dict[str, object] = {"paper_step": _paper_step(user_id)}
     after = records.answers_of(user_id)
     card = data.answers_card(after, lang)
-    if card["complete"] and (not data.answers_card(before, lang)["complete"] or after != before):
+    answered = ("sector", "agri_purpose", "loan_type", "amount", "category", "loan_history", "business_type")
+    changed = any(after.get(key) != before.get(key) for key in answered)
+    if card["complete"] and (not data.answers_card(before, lang)["complete"] or changed):
         extras["summary"] = card
     return extras
 
