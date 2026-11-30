@@ -6,6 +6,7 @@ import calendar
 import secrets
 from dataclasses import dataclass
 from datetime import datetime
+from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import text
@@ -281,6 +282,31 @@ def profile_route(user_id: int) -> str | None:
     with session_scope() as db:
         profile = db.get(Profile, user_id)
         return None if profile is None else profile.route
+
+
+def profile_of(user_id: int) -> SimpleNamespace:
+    """His profile as plain values (None everywhere before the questions), for the engine's rules."""
+    with session_scope() as db:
+        profile = db.get(Profile, user_id)
+        values = {} if profile is None else profile.model_dump()
+    return SimpleNamespace(**{name: values.get(name) for name in Profile.model_fields})
+
+
+def paper_records(user_id: int) -> dict[str, dict[str, Any]]:
+    """Each paper's stored status and the time it came. Never extracted fields or file paths."""
+    found: dict[str, dict[str, Any]] = {}
+    with session_scope() as db:
+        rows = db.execute(text("SELECT code, status, received_at FROM documents WHERE user_id = :id ORDER BY id"),
+                          {"id": user_id}).mappings()
+        for row in rows:
+            found[row["code"]] = {"status": row["status"], "received_at": row["received_at"]}
+        kinds = db.execute(text("SELECT kind, status FROM business_docs WHERE user_id = :id ORDER BY id"),
+                           {"id": user_id}).mappings()
+        for row in kinds:
+            code = {"type_proof": "TYPE_PROOF", "bank_set": "BANK_SET"}.get(row["kind"])
+            if code:
+                found[code] = {"status": row["status"], "received_at": None}
+    return found
 
 
 def status_view(user: User, lang: str) -> dict[str, Any]:

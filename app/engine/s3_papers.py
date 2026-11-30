@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
+from app.content import get_content
 from app.engine import ports
 from app.engine.common import business_type, doc_name, expected_answers, find, is_demo, labels
 
@@ -97,23 +98,28 @@ def next_item(turn: Turn) -> None:
     turn.go("S4")
 
 
+def ask_of(code: str, profile: Any, lang: str) -> tuple[str, dict[str, Any]]:
+    """The message that asks him for this paper, and its values (the chat and My progress use it)."""
+    content = get_content()
+    if code == "TYPE_PROOF":
+        return f"bt_proof_ask_{profile.business_type}", {}
+    if code == "BANK_SET":
+        return f"bank_set_{profile.business_type}", {}
+    if code == LOGIN_CHECK:
+        return "itr_login_check", {}
+    if code == "D4":
+        whose = content.text("d4_whose_sole_prop", lang) if profile.business_type == "sole_prop" else \
+            content.text("d4_whose_entity", lang, entity=labels(business_type(profile.business_type).get("label")))
+        return "d4_ask", {"whose": whose}
+    if code == "D8":
+        return ("d8_ask_composition" if profile.gst_scheme == "composition" else "d8_ask_regular"), {}
+    return find(content.documents["documents"], code)["messages"]["ask"], {}
+
+
 def ask_item(turn: Turn, code: str) -> None:
     turn.data["item"] = code
-    profile = turn.profile
-    if code == "TYPE_PROOF":
-        turn.ask(f"bt_proof_ask_{profile.business_type}")
-    elif code == "BANK_SET":
-        turn.ask(f"bank_set_{profile.business_type}")
-    elif code == LOGIN_CHECK:
-        turn.ask("itr_login_check")
-    elif code == "D4":
-        whose = turn.content.text("d4_whose_sole_prop", turn.lang) if profile.business_type == "sole_prop" else \
-            turn.content.text("d4_whose_entity", turn.lang, entity=labels(business_type(profile.business_type).get("label")))
-        turn.ask("d4_ask", whose=whose)
-    elif code == "D8":
-        turn.ask("d8_ask_composition" if profile.gst_scheme == "composition" else "d8_ask_regular")
-    else:
-        turn.ask(doc_entry(code, turn)["messages"]["ask"])
+    message_id, values = ask_of(code, turn.profile, turn.lang)
+    turn.ask(message_id, **values)
 
 
 # His answer
