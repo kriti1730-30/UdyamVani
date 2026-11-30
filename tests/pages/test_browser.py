@@ -270,6 +270,33 @@ def test_tabs_and_progress_actions(page, server):
     page.wait_for_url("**/try")
 
 
+def test_scheme_card_papers_open_on_my_progress_and_now_answers_continue_the_chat(page):
+    _choose(page, "en")
+    _to_q1(page)
+    for reply in ["q1_sector:service", "q2_purpose:term", "q2_readback:yes", "q3_amount:kishor",
+                  "q4_history:never", "q5_business_type:sole_prop"]:
+        _tap(page, reply)
+    card = page.locator(".scheme.in-thread")
+    assert card.count() == 1
+    assert card.locator(".scheme-open").get_attribute("href") == get_content().intake["routes"]["mudra"]["page"]
+    assert card.locator(".scheme-open").get_attribute("target") == "_blank"
+    card.locator(".scheme-steps > summary").click()
+    assert get_content().text("scheme_step_eligibility", "en") in card.inner_text()
+    _tap(page, "plan_start_ask:start_itr")
+    page.click('.scheme.in-thread a[href="/dashboard?chosen=1#paper-D3"]')
+    page.wait_for_url("**/dashboard?chosen=1#paper-D3")
+    assert page.locator("#notice.is-open").count() == 0
+    assert page.evaluate("document.getElementById('paper-D3').open")
+    # The paper the chat asks for now is open; a tap closes it.
+    assert page.evaluate("document.getElementById('paper-D1').open")
+    page.click("#paper-D1 > summary")
+    assert not page.evaluate("document.getElementById('paper-D1').open")
+    # Answering what to do now continues the chat.
+    page.click('.now-card .option[value="d1_ask:how"]')
+    page.wait_for_url("**/try?chosen=1")
+    assert get_content().text("d1_how", "en")[:40] in page.inner_text("#thread")
+
+
 def test_whatsapp_status_link_continue_here(page):
     with session_scope() as db:
         db.add(User(channel="meta", wa_id="919800000055", language="en", stage="S1", first_name="Ravi"))

@@ -43,7 +43,7 @@ def test_the_scheme_card_follows_the_five_answers(client, lane_a):
                  "scheme_step_approval", "scheme_step_track", "scheme_no_payment"):
         assert content.text(step, "en") in html
     # Each paper links to its row on My progress; only the papers that apply to him.
-    assert 'href="/dashboard#paper-D1"' in html and 'href="/dashboard#paper-TYPE_PROOF"' in html
+    assert 'href="/dashboard?chosen=1#paper-D1"' in html and 'href="/dashboard?chosen=1#paper-TYPE_PROOF"' in html
     assert "#paper-D12" not in html and "#paper-L1" not in html  # never borrowed; not a machine loan
     # On the page: under his answers, before the plan's question.
     page = unescape(client.get("/try?chosen=1").text)

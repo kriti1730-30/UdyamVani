@@ -22,7 +22,7 @@
   <ul class="scheme-papers">
     {% for paper in scheme.papers %}
     <li class="scheme-paper is-{{ paper.state }}">
-      <a href="/dashboard#paper-{{ paper.code }}">
+      <a href="/dashboard?chosen=1#paper-{{ paper.code }}">
         <svg class="ic" aria-hidden="true"><use href="#i-{{ paper.icon }}"/></svg><span>{{ paper.name }}</span>
       </a>
     </li>
