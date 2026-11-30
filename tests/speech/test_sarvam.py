@@ -172,6 +172,17 @@ def test_placeholders_are_protected_and_an_existing_translation_is_kept(tmp_path
     assert translate.calls[0]["target_language_code"] == "gu-IN"
 
 
+def test_a_failed_call_leaves_the_language_unset(tmp_path):
+    class Down(Translate):
+        def translate(self, **kwargs):
+            raise RuntimeError("402")
+
+    speaker = SarvamTranslator("test-key", files_dir=tmp_path, workers=1, client=client(translate=Down()))
+    built = speaker.build({"hello": {"hi": HI}}, "ta")
+    assert "ta" not in built["hello"]
+    assert "not translated" in speaker.flagged[0]["reason"]
+
+
 def test_a_lost_placeholder_keeps_the_source(tmp_path):
     speaker = SarvamTranslator(
         "test-key", files_dir=tmp_path, workers=1, client=client(translate=Translate(reply="மட்டும்"))

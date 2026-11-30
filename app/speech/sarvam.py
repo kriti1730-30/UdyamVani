@@ -52,6 +52,7 @@ SPEAKERS = {
 }
 
 _CALL = {"max_retries": 1, "timeout_in_seconds": 25}
+_TRANSLATE_CALL = {"max_retries": 2, "timeout_in_seconds": 40}
 _SENTENCE = re.compile(r".+?(?:[।.?!]+|$)", re.DOTALL)
 _KEEP = re.compile(
     r"https?://[^\s<>]+"
@@ -59,6 +60,7 @@ _KEEP = re.compile(
     r"|\b(?:ITR|PAN|GST|OTP)\b"
     r"|UdyamVani"
     r"|उद्यमवाणी"
+    r"|₹\s?\d+(?:[,.]\d+)*"
     r"|\d+(?:[,.]\d+)*"
 )
 _PLACEHOLDER = re.compile(r"\{[A-Za-z0-9_]+\}")
@@ -114,14 +116,14 @@ def protect(text: str) -> tuple[str, list[str]]:
 
     def sub(match: re.Match[str]) -> str:
         found.append(match.group(0))
-        return f"⟦{len(found) - 1}⟧"
+        return f"[[PH{len(found) - 1}]]"
 
     return _KEEP.sub(sub, text), found
 
 
 def restore(text: str, found: list[str]) -> str:
     for index, original in enumerate(found):
-        text = re.sub(rf"⟦\s*{index}\s*⟧", lambda _match, value=original: value, text)
+        text = re.sub(rf"\[+\s*PH\s*{index}\s*\]+", lambda _match, value=original: value, text)
     return text
 
 
@@ -302,13 +304,19 @@ class SarvamTranslator:
         limits: Limits | None = None,
         workers: int = 4,
         client: Any = None,
+        pace_seconds: float = 0.0,
+        retry_kept_source: bool = False,
     ) -> None:
         self.model = model
         self.cache = Path(files_dir) / "translate_cache"
         self.limits = limits or Limits()
         self.workers = max(1, workers)
+        self.pace_seconds = pace_seconds
+        self.retry_kept_source = retry_kept_source
         self.client = _open(api_key, client)
         self.flagged: list[dict[str, Any]] = []
+        self.stopped = False
+        self._not_before = 0.0
         self._lock = threading.Lock()
 
     def build(self, messages: dict[str, Any], lang: str) -> dict[str, Any]:
@@ -343,6 +351,7 @@ class SarvamTranslator:
                     self._queue(jobs, row_out, lang, row, self.limits.row, f"{message_id} row {row['id']}")
                     self._queue_desc(jobs, row_out, lang, row, f"{message_id} row {row['id']} description")
         if jobs:
+            log.info("translate lang=%s strings=%d", lang, len(jobs))
             with ThreadPoolExecutor(max_workers=self.workers) as pool:
                 list(pool.map(self._run, jobs))
         return built
@@ -375,20 +384,40 @@ class SarvamTranslator:
             jobs.append(_Job(holder, key, english, "en-IN", self.limits.desc, where))
 
     def _run(self, job: _Job) -> None:
+        if self.stopped:
+            cached = self._read_cache(job)
+            if cached is not None:
+                job.holder[job.key] = cached
+            else:
+                self._flag(job.where, job.key[:2], "not translated; stopped after the account ran out of credits", job.text)
+            return
         try:
             job.holder[job.key] = self._translate_one(job)
         except Exception as error:
-            log.warning("translate failed (%s)", _status(error))
-            self._flag(job.where, job.key, "kept the source; the call failed")
-            job.holder[job.key] = job.text
+            # Leave the key unset. The loader then uses Hindi, and a later run can try again.
+            # A 402 means the account is out of credits; do not store the Hindi source as a translation.
+            status = _status(error)
+            log.warning("translate failed (%s)", status)
+            if status == "402":
+                self.stopped = True
+            self._flag(job.where, job.key[:2], f"not translated; the call failed ({status})", job.text)
 
     def _translate_one(self, job: _Job) -> str:
-        cached = self._read_cache(job)
-        if cached is not None:
+        stored = self._load_cache(job)
+        cached = None if stored is None else stored.get("text")
+        if cached is not None and not (self.retry_kept_source and cached == job.text):
+            for item in stored.get("flags") or []:
+                self._flag(
+                    item.get("where", job.where),
+                    item.get("lang", job.key[:2]),
+                    item.get("reason", "cached"),
+                    item.get("text", ""),
+                )
             return cached
         protected, tokens = protect(job.text)
         pieces = []
         for piece in split_text(protected, TRANSLATE_LIMIT):
+            self._pace()
             response = self.client.text.translate(
                 input=piece,
                 source_language_code=job.source,
@@ -396,12 +425,12 @@ class SarvamTranslator:
                 model=self.model,
                 mode="formal",
                 numerals_format="international",
-                request_options=_CALL,
+                request_options=_TRANSLATE_CALL,
             )
             pieces.append(response.translated_text or "")
         restored = restore(" ".join(pieces), tokens)
         if not _kept(job.text, tokens, restored):
-            self._flag(job.where, job.key, "kept the source; a placeholder or number was lost")
+            self._flag(job.where, job.key[:2], "kept the source; a placeholder or number was lost", job.text)
             self._write_cache(job, job.text)
             return job.text
         fitted = self._fit(restored, job.key[:2], job.limit, job.where)
@@ -413,18 +442,30 @@ class SarvamTranslator:
             return text
         shorter = self._shorter(text, lang, limit)
         if shorter and len(shorter) <= limit and _kept(text, [], shorter):
-            self._flag(where, lang, f"shortened to {len(shorter)} characters")
+            self._flag(where, lang, f"shortened to {len(shorter)} characters", shorter)
             return shorter
         cut = cut_words(text, limit)
         if " " not in text[:limit]:
             reason = "cut at the character limit; there was no word boundary"
         else:
             reason = "cut at a word boundary"
-        self._flag(where, lang, reason)
+        self._flag(where, lang, reason, cut)
         return cut
+
+    def _pace(self) -> None:
+        """Space paid calls so a burst does not turn into rate-limit retries."""
+        if self.pace_seconds <= 0:
+            return
+        with self._lock:
+            now = time.monotonic()
+            wait = self._not_before - now
+            self._not_before = max(now, self._not_before) + self.pace_seconds
+        if wait > 0:
+            time.sleep(wait)
 
     def _shorter(self, text: str, lang: str, limit: int) -> str:
         try:
+            self._pace()
             response = self.client.chat.completions(
                 model=CHAT_MODEL,
                 temperature=0,
@@ -434,20 +475,21 @@ class SarvamTranslator:
                     "role": "user",
                     "content": (
                         f"Rewrite this text in {limit} characters or fewer. Keep the same language. "
-                        "Keep every ⟦0⟧ style token exactly. Reply with the text only.\n\n"
+                        "Keep every {placeholder}, rupee amount, and the words ITR, PAN, GST and OTP exactly. "
+                        "Reply with the text only.\n\n"
                         + text
                     ),
                 }],
-                request_options=_CALL,
+                request_options=_TRANSLATE_CALL,
             )
             return (response.choices[0].message.content or "").strip()
         except Exception as error:
             log.warning("shorten failed (%s)", _status(error))
             return ""
 
-    def _flag(self, where: str, lang: str, reason: str) -> None:
+    def _flag(self, where: str, lang: str, reason: str, text: str = "") -> None:
         with self._lock:
-            self.flagged.append({"where": where, "lang": lang, "reason": reason})
+            self.flagged.append({"where": where, "lang": lang, "reason": reason, "text": text})
 
     def _cache_path(self, job: _Job) -> Path:
         digest = hashlib.sha256(
@@ -455,7 +497,7 @@ class SarvamTranslator:
         ).hexdigest()
         return self.cache / f"{digest}.json"
 
-    def _read_cache(self, job: _Job) -> str | None:
+    def _load_cache(self, job: _Job) -> dict[str, Any] | None:
         path = self._cache_path(job)
         if not path.is_file():
             return None
@@ -463,13 +505,28 @@ class SarvamTranslator:
             stored = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
+        return stored if isinstance(stored, dict) else None
+
+    def _read_cache(self, job: _Job) -> str | None:
+        stored = self._load_cache(job)
+        if stored is None:
+            return None
         for item in stored.get("flags") or []:
-            self._flag(item.get("where", job.where), item.get("lang", job.key), item.get("reason", "cached"))
+            self._flag(
+                item.get("where", job.where),
+                item.get("lang", job.key[:2]),
+                item.get("reason", "cached"),
+                item.get("text", ""),
+            )
         return stored.get("text")
 
     def _write_cache(self, job: _Job, text: str) -> None:
         path = self._cache_path(job)
-        flags = [item for item in self.flagged if item["where"] == job.where]
+        with self._lock:
+            flags = [
+                item for item in self.flagged
+                if item["where"] == job.where and item["lang"] == job.key[:2]
+            ]
         try:
             self.cache.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps({"text": text, "flags": flags}, ensure_ascii=False), encoding="utf-8")
