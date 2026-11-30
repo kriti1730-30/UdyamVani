@@ -307,3 +307,102 @@ def test_service_worker_and_dockerfile():
     assert "ffmpeg" in docker
     assert ".env" not in docker
     assert "python:3.11" in docker
+
+
+# --- the redesigned portal -------------------------------------------------
+
+
+def test_home_opens_the_portal(client):
+    page = client.get("/", follow_redirects=False)
+    assert page.status_code == 307
+    assert page.headers["location"] == "/try"
+
+
+def test_language_popup_opens_on_every_visit_but_not_right_after_choosing(client):
+    first = client.get("/try")
+    assert 'class="notice is-open"' in first.text
+    assert 'data-must-choose="yes"' in first.text
+    chosen = _choose(client, "en")
+    assert 'class="notice is-open"' not in chosen.text
+    refreshed = client.get("/try")
+    assert 'class="notice is-open"' in refreshed.text
+    assert 'data-must-choose="no"' in refreshed.text
+    for code in ("hi", "en", "gu", "mr", "ta", "te"):
+        assert get_content().text("scam_guard_notice", code) in unescape(refreshed.text)
+    assert 'class="lang-btn"' in refreshed.text
+
+
+def test_choosing_the_same_language_again_says_nothing_new(client):
+    _choose(client, "en")
+    _choose(client, "en")
+    with session_scope() as db:
+        changed = db.exec(select(MessageLog).where(MessageLog.message_id == "language_changed")).all()
+    assert changed == []
+
+
+def test_popup_notice_can_be_heard_in_each_language(client):
+    for code in ("hi", "ta"):
+        clip = client.get(f"/try/notice/speak/{code}/0")
+        assert clip.status_code == 200
+        assert clip.content.startswith(b"RIFF")
+    assert client.get("/try/notice/speak/fr/0").status_code == 404
+    assert client.get("/try/notice/speak/hi/9").status_code == 404
+
+
+def test_live_chat_gets_replies_as_json(client):
+    _choose(client, "en")
+    sent = client.post("/try/send", data={"text": "hello"}, headers={"Accept": "application/json"})
+    assert sent.status_code == 200
+    body = sent.json()
+    assert body["heard"] == "hello"
+    assert body["messages"]
+    assert body["messages"][0]["replay"].startswith("/try/replay/")
+    assert "options" in body["messages"][0]
+    demo = client.post("/try/demo-paper", headers={"Accept": "application/json"})
+    assert demo.json()["heard"] == get_content().text("web_demo_paper_button", "en")
+
+
+def test_live_chat_shows_a_tapped_button_by_its_title(client):
+    _choose(client, "en")
+    sent = client.post("/try/send", data={"reply": "consent_ask:start"}, headers={"Accept": "application/json"})
+    title = next(b.title for b in get_content().message("consent_ask", "en").buttons if b.option == "start")
+    assert sent.json()["heard"] == title
+    page = client.get("/try")
+    assert title in page.text
+    assert "consent_ask:start</p>" not in page.text
+
+
+def test_whatsapp_status_link_becomes_my_progress_in_this_browser(client):
+    with session_scope() as db:
+        user = User(channel="meta", wa_id="919800000001", language="hi", stage="S3")
+        db.add(user)
+        db.flush()
+        db.add(Document(user_id=user.id, code="D1", status="received"))
+        token = user.status_token
+    status = client.get(f"/s/{token}")
+    assert status.status_code == 200
+    assert get_content().text("try_nav_progress", "hi") in status.text
+    assert get_content().text("progress_status_done", "hi") in status.text
+    assert client.cookies.get("uv_case") == token
+    chat = _choose(client, "en")
+    assert f'href="/s/{token}"' in chat.text
+
+
+def test_web_chat_progress_tab_points_to_its_own_case(client):
+    chat = _choose(client, "en")
+    with session_scope() as db:
+        user = db.exec(select(User).where(User.channel == "web")).first()
+        token = user.status_token
+    assert f'href="/s/{token}"' in chat.text
+
+
+def test_status_page_language_can_be_switched_without_writing(client):
+    user_id, token = _borrower()
+    english = client.get(f"/s/{token}")
+    assert get_content().text("progress_papers_heading", "en") in english.text
+    hindi = client.get(f"/s/{token}?lang=hi")
+    assert get_content().text("progress_papers_heading", "hi") in hindi.text
+    assert f"/s/{token}/speak/0?lang=hi" in hindi.text
+    assert client.get(f"/s/{token}/speak/0?lang=hi").content.startswith(b"RIFF")
+    with session_scope() as db:
+        assert db.get(User, user_id).language == "en"
