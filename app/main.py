@@ -28,6 +28,8 @@ def _say_setup() -> None:
         log.info("settings from %s", ", ".join(str(path) for path in read))
     elif looked:
         log.warning("no .env file found (looked for %s); using the defaults", ", ".join(str(path) for path in looked))
+    if config.secrets_dir():
+        log.info("settings also from the secret files in %s", config.secrets_dir())
     settings = config.get_settings()
     if not settings.enable_lane_a:
         log.warning("ENABLE_LANE_A is off, so the chat only greets. Set ENABLE_LANE_A=true in .env and restart.")

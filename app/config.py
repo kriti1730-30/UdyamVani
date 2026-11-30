@@ -28,6 +28,11 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 ENV_FILE_DEFAULT = (str(PROJECT_DIR / ".env"), ".env")
 ENV_FILE: tuple[str, ...] | str | None = ENV_FILE_DEFAULT
 
+# Secret files, one per setting and named like it (SARVAM_API_KEY), as Render's Secret Files and
+# Docker secrets provide them; read when the folder exists. Environment variables win over them.
+# Tests set this to None.
+SECRETS_DIR: str | None = "/etc/secrets"
+
 
 class Settings(BaseSettings):
     """One field per name in .env.example."""
@@ -182,7 +187,12 @@ def _split(value: str) -> list[str]:
 @lru_cache
 def get_settings() -> Settings:
     """The settings of this process. After changing them, call get_settings.cache_clear()."""
-    return Settings(_env_file=ENV_FILE)
+    return Settings(_env_file=ENV_FILE, _secrets_dir=secrets_dir())
+
+
+def secrets_dir() -> str | None:
+    """SECRETS_DIR when that folder exists (so a missing folder is not an error)."""
+    return SECRETS_DIR if SECRETS_DIR and Path(SECRETS_DIR).is_dir() else None
 
 
 def env_files() -> tuple[list[Path], list[Path]]:

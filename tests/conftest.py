@@ -10,6 +10,7 @@ from app.config import Settings
 def isolated_settings(tmp_path, monkeypatch):
     """Every test runs without .env and without any key, so only the mocks are used."""
     monkeypatch.setattr(config, "ENV_FILE", None)
+    monkeypatch.setattr(config, "SECRETS_DIR", None)
     for name in Settings.model_fields:
         monkeypatch.delenv(name.upper(), raising=False)
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'test.db').as_posix()}")

@@ -94,3 +94,16 @@ def test_one_sarvam_key_fills_the_sarvam_providers_keys_only():
     assert Settings(_env_file=None, **{**sarvam, "stt_provider": "mock"}).stt_api_key == ""
     assert Settings(_env_file=None, **{**sarvam, "tts_api_key": "own"}).tts_api_key == "own"
     assert Settings(_env_file=None, **{**sarvam, "sarvam_api_key": ""}).stt_api_key == ""
+
+
+def test_render_secret_files_are_read_and_environment_variables_win(tmp_path, monkeypatch):
+    (tmp_path / "SARVAM_API_KEY").write_text("from-secret-file" + chr(10), encoding="utf-8")  # Render adds no newline, an editor might
+    monkeypatch.setattr(config, "SECRETS_DIR", str(tmp_path))
+    config.get_settings.cache_clear()
+    assert config.get_settings().sarvam_api_key == "from-secret-file"
+    monkeypatch.setenv("SARVAM_API_KEY", "from-environment")
+    config.get_settings.cache_clear()
+    assert config.get_settings().sarvam_api_key == "from-environment"
+    monkeypatch.setattr(config, "SECRETS_DIR", str(tmp_path / "missing"))  # no folder: no error
+    config.get_settings.cache_clear()
+    assert config.secrets_dir() is None and config.get_settings().sarvam_api_key == "from-environment"
