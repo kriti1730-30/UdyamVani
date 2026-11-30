@@ -1,0 +1,50 @@
+<div class="notice{% if open_notice %} is-open{% endif %}" id="notice" role="dialog" aria-modal="true" aria-labelledby="notice-heading-{{ lang }}" data-current="{{ lang }}" data-must-choose="{{ 'yes' if must_choose else 'no' }}">
+  <div class="notice-scrim" data-close-notice></div>
+  {% if language_href %}
+  <form class="notice-card" method="get" action="{{ language_href }}">
+    <input type="hidden" name="chosen" value="1">
+  {% else %}
+  <form class="notice-card" method="post" action="/try/language">
+    <input type="hidden" name="next" value="{{ return_to }}">
+  {% endif %}
+    <div class="notice-top">
+      <span class="notice-mark" aria-hidden="true"><svg class="ic"><use href="#i-shield"/></svg></span>
+      <span class="grow"></span>
+      <label class="lang-select">
+        <svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>
+        <span class="sr">{{ language_button }}</span>
+        <select name="lang" id="notice-lang">
+          {% for choice in choices %}
+          <option value="{{ choice.id }}"{% if choice.id == lang %} selected{% endif %}>{{ choice.title }}</option>
+          {% endfor %}
+        </select>
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#i-chevron"/></svg>
+      </label>
+      <button class="icon-btn notice-close" type="submit" data-dismiss aria-label="{{ nav.close }}">
+        <svg class="ic" aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </div>
+    {% for notice in notices %}
+    <div class="notice-body" data-lang="{{ notice.code }}" lang="{{ notice.code }}"{% if notice.code != lang %} hidden{% endif %}>
+      <h2 class="notice-heading" id="notice-heading-{{ notice.code }}">{{ notice.heading }}</h2>
+      {% if notice.lines %}
+      <ul class="notice-lines">
+        {% for line in notice.lines %}
+        <li>{{ line }}</li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if notice.clips %}
+      <button class="listen notice-listen" type="button" data-clips="{{ notice.clips }}" data-player="notice-audio">
+        <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ notice.suno }}</span>
+      </button>
+      {% endif %}
+      <button class="pill-primary pill-block" type="submit">
+        <span>{{ notice.continue }}</span>
+        <svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg>
+      </button>
+    </div>
+    {% endfor %}
+  </form>
+  <audio id="notice-audio" preload="none"></audio>
+</div>

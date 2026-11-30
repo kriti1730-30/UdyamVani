@@ -1,0 +1,39 @@
+{# His loan on JanSamarth (app.pages.case.scheme_card): the scheme, its page, its papers (in the
+   chat only; My progress lists them in full) and how to apply there. scheme_class "in-thread" in
+   the chat; scheme_open opens the steps. #}
+{% set in_thread = scheme_class == "in-thread" %}
+<section class="scheme{% if in_thread %} in-thread{% else %} card{% endif %}" aria-label="{{ scheme.heading }}">
+  <div class="scheme-head">
+    <span class="tile tile-3 tile-sm" aria-hidden="true"><svg class="ic"><use href="#i-flag"/></svg></span>
+    <div class="scheme-title-wrap">
+      <h2 class="card-title">{{ scheme.heading }}</h2>
+      {% if scheme.chips %}
+      <p class="scheme-tags">{% for chip in scheme.chips %}<span class="scheme-tag">{{ chip }}</span>{% endfor %}</p>
+      {% endif %}
+    </div>
+  </div>
+  <p class="scheme-summary">{{ scheme.summary }}</p>
+  <p class="scheme-status{% if scheme.ready %} is-ready{% endif %}">{{ scheme.status }}</p>
+  <a class="{{ 'pill-primary' if scheme.ready else 'pill-quiet' }} scheme-open" href="{{ scheme.page }}" target="_blank" rel="noopener noreferrer">
+    <span>{{ scheme.open_label }}</span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg>
+  </a>
+  {% if in_thread and scheme.papers %}
+  <h3 class="scheme-sub">{{ scheme.papers_heading }}</h3>
+  <ul class="scheme-papers">
+    {% for paper in scheme.papers %}
+    <li class="scheme-paper is-{{ paper.state }}">
+      <a href="/dashboard?chosen=1#paper-{{ paper.code }}">
+        <svg class="ic" aria-hidden="true"><use href="#i-{{ paper.icon }}"/></svg><span>{{ paper.name }}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <details class="scheme-steps"{% if scheme_open %} open{% endif %}>
+    <summary><span>{{ scheme.steps_heading }}</span><svg class="ic" aria-hidden="true"><use href="#i-chevron"/></svg></summary>
+    <ol>
+      {% for step in scheme.steps %}<li>{{ step }}</li>{% endfor %}
+    </ol>
+  </details>
+  <p class="scheme-safety"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>{{ scheme.safety }}</span></p>
+</section>

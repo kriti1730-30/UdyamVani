@@ -70,4 +70,4 @@ def test_an_unknown_or_unready_provider_falls_back_to_the_mock(monkeypatch, capl
 
     real = MockSTT()
     monkeypatch.setitem(STT_PROVIDERS, "someprovider", lambda settings: real)
-    assert get_stt() is real
+    assert get_stt().chains["hi"] == [real]

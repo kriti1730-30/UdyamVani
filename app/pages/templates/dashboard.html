@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block referrer %}<meta name="referrer" content="no-referrer">{% endblock %}
+{% block body_class %}page-dash{% endblock %}
+{% block main %}
+<main class="stage stage-wide dash">
+  <div id="sheet" data-cache-key="{{ cache_key }}">
+  <section class="dash-hero" aria-labelledby="dash-title">
+    {% if hero_image %}
+    <div class="hero-photo" aria-hidden="true" style="background-image: url('{{ hero_image }}')"></div>
+    {% else %}
+    <svg class="dash-art" viewBox="0 0 420 260" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="dash-fade" cx="70%" cy="40%" r="65%">
+          <stop offset="20%" stop-color="#fff" stop-opacity="1"/>
+          <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+        </radialGradient>
+        <mask id="dash-mask"><rect width="420" height="260" fill="url(#dash-fade)"/></mask>
+      </defs>
+      <g mask="url(#dash-mask)" fill="none">
+        <circle cx="300" cy="104" r="46"/><circle cx="300" cy="104" r="84"/>
+        <circle cx="300" cy="104" r="124" stroke-dasharray="2 7"/><circle cx="300" cy="104" r="168"/>
+      </g>
+    </svg>
+    {% endif %}
+    <div class="dash-hero-in">
+      <h1 class="dash-title" id="dash-title">{{ hello }}</h1>
+      <p class="dash-summary">{{ view.summary }}</p>
+      {% if not helper %}
+      <div class="dash-actions">
+        {% if linked %}
+        <a class="pill-primary pill-lg" href="/try?chosen=1">
+          <svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>{{ labels.continue_chat }}</span>
+        </a>
+        {% else %}
+        <form class="continue-form" method="post" action="/s/{{ token }}/continue">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="pill-primary pill-lg" type="submit">
+            <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>{{ continue_label }}</span>
+          </button>
+        </form>
+        {% endif %}
+        {% if whatsapp %}
+        <a class="pill-quiet pill-lg" href="{{ whatsapp }}" rel="noopener">
+          <svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>{{ labels.continue_whatsapp }}</span>
+        </a>
+        {% endif %}
+      </div>
+      {% if not linked %}<p class="continue-note">{{ continue_note }}</p>{% endif %}
+      {% endif %}
+      <button class="listen" id="suno" type="button" data-player="suno-audio" data-clips="{% for index in range(main_clips) %}{{ speak_base }}/speak/{{ index }}{{ speak_query }}{% if not loop.last %},{% endif %}{% endfor %}">
+        <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ suno }}</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="card stepper-card" aria-labelledby="stage-title">
+    <h2 class="card-title" id="stage-title">{{ stage_heading }}</h2>
+    <ol class="stepper">
+      {% for step in stages %}
+      <li class="step step-{{ step.state }}"{% if step.state == "current" %} aria-current="step"{% endif %}>
+        <span class="step-dot" aria-hidden="true">{% if step.state == "done" %}<svg class="ic"><use href="#i-check"/></svg>{% else %}{{ loop.index0 if step.code != "WAIT" else "" }}{% endif %}</span>
+        <span class="step-name">{{ step.name }}</span>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  <div class="dash-grid">
+    <div class="dash-main">
+      {% if now %}
+      <section class="card now-card" aria-labelledby="now-title">
+        <h2 class="card-title" id="now-title">{{ now.heading }}</h2>
+        <p class="now-text">{{ now.text }}</p>
+        {% if view_kind == "own" and now.options %}
+        <form class="options now-options" method="post" action="/try/send">
+          {% for option in now.options %}
+          <button class="option" type="submit" name="reply" value="{{ option.id }}">{{ option.title }}</button>
+          {% endfor %}
+        </form>
+        {% endif %}
+        <div class="now-foot">
+          <button class="listen" type="button" data-player="suno-audio" data-clips="{{ speak_base }}/speak/{{ now.clip }}{{ speak_query }}">
+            <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ suno }}</span>
+          </button>
+          {% if linked %}
+          <a class="pill-quiet now-chat" href="/try?chosen=1">
+            <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>{{ labels.continue_chat }}</span>
+          </a>
+          {% endif %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if view.warnings %}
+      <section class="card" aria-labelledby="warn-title">
+        <h2 class="card-title" id="warn-title">{{ warnings_heading }}</h2>
+        <ul class="warnings">
+          {% for warning in view.warnings %}
+          <li class="warning warning-{{ warning.bucket }}">
+            <span class="tile tile-2 tile-sm" aria-hidden="true"><svg class="ic"><use href="#i-alert"/></svg></span>
+            <div class="warning-body">
+              {% if warning.bucket_label %}<p class="warning-bucket">{{ warning.bucket_label }}</p>{% endif %}
+              <dl class="warning-facts">
+                <div><dt>{{ labels.warning_why }}</dt><dd class="warning-why">{{ warning.why }}</dd></div>
+                {% if warning.where_name %}<div><dt>{{ labels.warning_where }}</dt><dd class="warning-where">{{ warning.where_name }}</dd></div>{% endif %}
+                <div><dt>{{ labels.warning_fix }}</dt><dd class="warning-fix">{{ warning.fix }}</dd></div>
+              </dl>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      <section class="card papers-card" aria-labelledby="papers-title">
+        <header class="papers-head">
+          <svg class="ring" viewBox="0 0 64 64" role="img" aria-label="{{ done }} / {{ total }}">
+            <circle class="ring-track" cx="32" cy="32" r="26"/>
+            <circle class="ring-fill" cx="32" cy="32" r="26" stroke-dasharray="{{ '%.2f' % (163.36 * percent / 100) }} 163.36"/>
+          </svg>
+          <div>
+            <h2 class="card-title" id="papers-title">{{ papers_heading }}</h2>
+            <p class="meter-count"><strong>{{ done }}</strong> / {{ total }}</p>
+          </div>
+        </header>
+        <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="{{ total }}" aria-valuenow="{{ done }}" aria-label="{{ papers_heading }}">
+          <span class="meter-fill" style="width: {{ percent }}%"></span>
+        </div>
+        <ol class="papers">
+          {% for paper in view.papers %}
+          <li class="paper-item">
+            <details class="paper paper-{{ paper.state }}" id="paper-{{ paper.code }}"{% if paper.state == "current" %} open{% endif %}>
+              <summary class="paper-row">
+                <span class="paper-icon" aria-hidden="true"><svg class="ic"><use href="#i-{{ paper.icon }}"/></svg></span>
+                <span class="paper-name">{{ paper.name }}</span>
+                {% if paper.demo %}<span class="paper-tag">{{ demo_label }}</span>{% endif %}
+                <span class="paper-state">{{ paper.state_label }}</span>
+                <svg class="ic paper-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+              </summary>
+              <div class="paper-body">
+                {% if paper.state == "done" %}
+                {% if paper.received_on %}<p class="paper-when">{{ paper.received_on }}</p>{% endif %}
+                {% if paper.received_text %}<p class="paper-text">{{ paper.received_text }}</p>{% endif %}
+                {% else %}
+                {% if paper.ask %}<p class="paper-ask">{{ paper.ask }}</p>{% endif %}
+                {% if paper.how %}
+                <div class="paper-part">
+                  {% if paper.how_title %}<h3 class="paper-sub">{{ paper.how_title }}</h3>{% endif %}
+                  <p class="paper-text">{{ paper.how }}</p>
+                </div>
+                {% endif %}
+                {% if paper.link %}
+                <a class="paper-link" href="{{ paper.link }}" target="_blank" rel="noopener noreferrer"><span>{{ paper.link_host }}</span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a>
+                {% endif %}
+                {% if paper.dont_have %}
+                <div class="paper-part{% if paper.state == 'missing' %} is-missing{% endif %}">
+                  {% if paper.dont_have_title %}<h3 class="paper-sub">{{ paper.dont_have_title }}</h3>{% endif %}
+                  <p class="paper-text">{{ paper.dont_have }}</p>
+                </div>
+                {% endif %}
+                {% endif %}
+                {% if paper.clip is not none or (paper.state == "current" and linked and not helper) %}
+                <div class="paper-actions">
+                  {% if paper.clip is not none %}
+                  <button class="listen" type="button" data-player="suno-audio" data-clips="{{ speak_base }}/speak/{{ paper.clip }}{{ speak_query }}">
+                    <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>{{ suno }}</span>
+                  </button>
+                  {% endif %}
+                  {% if paper.state == "current" and linked and not helper %}
+                  <a class="pill-primary paper-send" href="/try?chosen=1">
+                    <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>{{ labels.continue_chat }}</span>
+                  </a>
+                  {% endif %}
+                </div>
+                {% endif %}
+              </div>
+            </details>
+          </li>
+          {% endfor %}
+        </ol>
+      </section>
+    </div>
+
+    <aside class="dash-side">
+      {% if scheme %}
+      {% set scheme_class = "" %}
+      {% include "_scheme.html" %}
+      {% endif %}
+
+      {% if card %}
+      {% set answers_class = "card-like" %}
+      {% include "_answers.html" %}
+      {% endif %}
+
+      <section class="card status-card status-{{ itr_state }}" aria-labelledby="itr-title">
+        <span class="tile tile-1 tile-sm" aria-hidden="true"><svg class="ic"><use href="#i-itr"/></svg></span>
+        <div>
+          <h2 class="card-title" id="itr-title">{{ labels.itr_heading }}</h2>
+          <p class="status-line">{{ itr_text }}</p>
+          {% if itr_ack %}<p class="status-meta">{{ ack_label }} {{ itr_ack }}</p>{% endif %}
+        </div>
+      </section>
+
+      {% if not scheme %}
+      <section class="card status-card status-{{ 'done' if view.loan_url else 'todo' }}" aria-labelledby="loan-title">
+        <span class="tile tile-3 tile-sm" aria-hidden="true"><svg class="ic"><use href="#i-flag"/></svg></span>
+        <div>
+          <h2 class="card-title" id="loan-title">{{ loan_heading }}</h2>
+          <p class="status-line">{{ labels.loan_ready if view.loan_url else labels.loan_not_yet }}</p>
+          {% if view.loan_url %}
+          <a class="pill-quiet link-pill" href="{{ view.loan_url }}" rel="noopener">
+            <span>{{ labels.loan_open }}</span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg>
+          </a>
+          {% endif %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if helper_href %}
+      <section class="card helper-card">
+        <p class="helper-text">{{ helper_text }}</p>
+        <button class="pill-quiet copy-link" type="button" data-copy="{{ helper_href }}" data-copied="{{ labels.helper_copied }}">
+          <svg class="ic" aria-hidden="true"><use href="#i-link"/></svg><span>{{ labels.helper_copy }}</span>
+        </button>
+      </section>
+      {% endif %}
+    </aside>
+  </div>
+  </div>
+  {% include "badges.html" %}
+  <audio id="suno-audio" preload="none"></audio>
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="/pages-static/status-cache.js" defer></script>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js", {scope: "/"});
+}
+</script>
+{% endblock %}

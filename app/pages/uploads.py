@@ -163,20 +163,36 @@ def _finish(
         voice=kind == "audio",
     )
     replies = engine.handle(inbound)
-    replay = _replay_urls(session, len(replies))
-    messages = []
-    for reply, url in zip(replies, replay):
-        body = reply.to_dict()
-        body["replay"] = url
-        messages.append(body)
+    messages = reply_payload(session, replies)
     return {
         "received": total,
         "total": total,
         "complete": True,
         "saved": True,
         "session": session,
+        "heard": _heard_text(session, message_id),
         "messages": messages,
     }
+
+
+def _heard_text(session: str, message_id: str) -> str:
+    from app.pages import records
+
+    found = records.heard(session, message_id)
+    return "" if found is None else found["text"]
+
+
+def reply_payload(session: str, replies: list) -> list[dict[str, object]]:
+    """The replies of one turn, each with its replay URL and the choices he can tap."""
+    from app.pages.data import options_of
+
+    messages = []
+    for reply, url in zip(replies, _replay_urls(session, len(replies))):
+        body = reply.to_dict()
+        body["replay"] = url
+        body["options"] = options_of(body)
+        messages.append(body)
+    return messages
 
 
 def _replay_urls(session: str, count: int) -> list[str]:

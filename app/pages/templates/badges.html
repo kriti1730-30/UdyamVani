@@ -1,4 +1,4 @@
-<ul class="badges">
+<ul class="badges{% if badges_class %} {{ badges_class }}{% endif %}">
   {% for item in integrations %}
   <li data-service="{{ item.service }}" data-badge="{{ item.badge }}" data-contract="{{ item.contract }}">{{ item.service }} {{ item.badge }}</li>
   {% endfor %}

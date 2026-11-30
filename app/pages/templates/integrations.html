@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% block main %}
-<main>
-  <h1>{{ product }}</h1>
-  <table>
-    {% for item in integrations %}
-    <tr data-service="{{ item.service }}" data-badge="{{ item.badge }}" data-contract="{{ item.contract }}">
-      <td>{{ item.service }}</td>
-      <td>{{ item.badge }}</td>
-      <td>{{ item.contract }}</td>
-    </tr>
-    {% endfor %}
-  </table>
+<main class="stage page-narrow">
+  <section class="card sheet">
+    <h1>{{ product }}</h1>
+    <div class="table-wrap">
+      <table class="table">
+        {% for item in integrations %}
+        <tr data-service="{{ item.service }}" data-badge="{{ item.badge }}" data-contract="{{ item.contract }}">
+          <td>{{ item.service }}</td>
+          <td><span class="badge badge-{{ item.badge | lower }}">{{ item.badge }}</span></td>
+          <td>{{ item.contract }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+  </section>
 </main>
 {% endblock %}

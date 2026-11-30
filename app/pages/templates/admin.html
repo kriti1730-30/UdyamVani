@@ -1,62 +1,76 @@
 {% extends "base.html" %}
 {% block main %}
-<main>
-  <h1>{{ product }}</h1>
-  {% include "badges.html" %}
-  <section>
-    <h2>users</h2>
+<main class="stage stage-wide admin">
+  <section class="sheet-head">
+    <h1>{{ product }}</h1>
+    {% include "badges.html" %}
+  </section>
+  <section class="admin-users">
+    <h2 class="sr">users</h2>
     {% for user in users %}
-    <article>
-      <h3>{{ user.id }} {{ user.channel }} {{ user.language or "" }} {{ user.stage }} {{ user.first_name or "" }}</h3>
-      <p><a class="tap" href="/s/{{ user.status_token }}"><span class="icon" aria-hidden="true">→</span><span>/s/{{ user.status_token }}</span></a></p>
-      <p><a class="tap" href="/s/{{ user.status_token }}/handoff"><span class="icon" aria-hidden="true">→</span><span>/s/{{ user.status_token }}/handoff</span></a></p>
+    <article class="card admin-user">
+      <header class="admin-user-head">
+        <h3>{{ user.id }} {{ user.channel }} {{ user.language or "" }} {{ user.stage }} {{ user.first_name or "" }}</h3>
+        <div class="admin-links">
+          <a class="pill-quiet" href="/s/{{ user.status_token }}"><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg><span>/s/{{ user.status_token }}</span></a>
+          <a class="pill-quiet" href="/s/{{ user.status_token }}/handoff"><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg><span>/s/{{ user.status_token }}/handoff</span></a>
+        </div>
+      </header>
       {% if user.profile %}
-      <p>{{ user.profile.sector or "" }} {{ user.profile.loan_type or "" }} {{ user.profile.amount or "" }} {{ user.profile.category or "" }} {{ user.profile.route or "" }} {{ user.profile.business_type or "" }}</p>
+      <p class="admin-profile">{{ user.profile.sector or "" }} {{ user.profile.loan_type or "" }} {{ user.profile.amount or "" }} {{ user.profile.category or "" }} {{ user.profile.route or "" }} {{ user.profile.business_type or "" }}</p>
       {% endif %}
-      <h2>timeline</h2>
-      <ul>
-        {% for line in user.timeline %}
-        <li>{{ line.direction }} {{ line.type }} {{ line.text or "" }} {{ line.transcript or "" }}</li>
-        {% endfor %}
-      </ul>
-      <h2>papers</h2>
-      <ul>
-        {% for paper in user.papers %}
-        <li>{{ paper.code }} {{ paper.status }} {{ paper.provenance_level or "" }} {{ paper.verification_status or "" }}
-          {% if paper.extracted_json %}<pre>{{ paper.extracted_json }}</pre>{% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-      <h2>warnings</h2>
-      <ul>
-        {% for warning in user.warnings %}
-        <li>{{ warning.code }} {{ warning.bucket }} {{ warning.status }} {{ warning.where or "" }}</li>
-        {% endfor %}
-      </ul>
-      <h2>ITR</h2>
-      {% if user.itr %}
-      <p>{{ user.itr.form or "" }} {{ user.itr.client_status or "" }} {{ user.itr.ack_no or "" }}</p>
-      {% endif %}
-      <h2>reminders</h2>
-      <ul>
-        {% for reminder in user.reminders %}
-        <li>{{ reminder.kind }} {{ reminder.due_at }} {{ reminder.sent_at or "" }} {{ reminder.template or "" }}</li>
-        {% endfor %}
-      </ul>
-      <form method="post" action="/admin/fast-forward">
-        <input type="hidden" name="user_id" value="{{ user.id }}">
-        <button class="tap" type="submit"><span class="icon" aria-hidden="true">▶</span><span>fast-forward one month</span></button>
-      </form>
-      {% if user.itr and not user.itr.approved_at %}
-      <form method="post" action="/admin/approve">
-        <input type="hidden" name="user_id" value="{{ user.id }}">
-        <button class="tap" type="submit"><span class="icon" aria-hidden="true">✓</span><span>approve consent</span></button>
-      </form>
-      {% endif %}
-      <form method="post" action="/admin/reset">
-        <input type="hidden" name="user_id" value="{{ user.id }}">
-        <button class="tap" type="submit"><span class="icon" aria-hidden="true">✕</span><span>reset user</span></button>
-      </form>
+      <div class="admin-grid">
+        <section>
+          <h2>timeline</h2>
+          <ul class="admin-list">
+            {% for line in user.timeline %}
+            <li class="admin-line admin-{{ line.direction }}">{{ line.direction }} {{ line.type }} {{ line.text or "" }} {{ line.transcript or "" }}</li>
+            {% endfor %}
+          </ul>
+        </section>
+        <section>
+          <h2>papers</h2>
+          <ul class="admin-list">
+            {% for paper in user.papers %}
+            <li>{{ paper.code }} {{ paper.status }} {{ paper.provenance_level or "" }} {{ paper.verification_status or "" }}
+              {% if paper.extracted_json %}<pre>{{ paper.extracted_json }}</pre>{% endif %}
+            </li>
+            {% endfor %}
+          </ul>
+          <h2>warnings</h2>
+          <ul class="admin-list">
+            {% for warning in user.warnings %}
+            <li>{{ warning.code }} {{ warning.bucket }} {{ warning.status }} {{ warning.where or "" }}</li>
+            {% endfor %}
+          </ul>
+          <h2>ITR</h2>
+          {% if user.itr %}
+          <p>{{ user.itr.form or "" }} {{ user.itr.client_status or "" }} {{ user.itr.ack_no or "" }}</p>
+          {% endif %}
+          <h2>reminders</h2>
+          <ul class="admin-list">
+            {% for reminder in user.reminders %}
+            <li>{{ reminder.kind }} {{ reminder.due_at }} {{ reminder.sent_at or "" }} {{ reminder.template or "" }}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      </div>
+      <div class="admin-actions">
+        <form method="post" action="/admin/fast-forward">
+          <input type="hidden" name="user_id" value="{{ user.id }}">
+          <button class="pill-quiet" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg><span>fast-forward one month</span></button>
+        </form>
+        {% if user.itr and not user.itr.approved_at %}
+        <form method="post" action="/admin/approve">
+          <input type="hidden" name="user_id" value="{{ user.id }}">
+          <button class="pill-quiet" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span>approve consent</span></button>
+        </form>
+        {% endif %}
+        <form method="post" action="/admin/reset">
+          <input type="hidden" name="user_id" value="{{ user.id }}">
+          <button class="pill-quiet pill-danger" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg><span>reset user</span></button>
+        </form>
+      </div>
     </article>
     {% endfor %}
   </section>

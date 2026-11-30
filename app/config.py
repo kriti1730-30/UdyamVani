@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Mapping
 from functools import lru_cache
+from pathlib import Path
 from typing import TypeVar
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,9 +17,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 log = logging.getLogger("app.config")
 T = TypeVar("T")
 
-# The .env file, relative to the folder the server starts in. Tests set this to None so they
-# never read a developer's .env or its keys.
-ENV_FILE: str | None = ".env"
+# The project folder: the one that holds app/.
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+
+# The .env files: the project folder's, then the one in the folder the server starts in, which
+# wins. So a server started from another folder still reads the project's .env. Tests set this
+# to None so they never read a developer's .env or its keys.
+ENV_FILE_DEFAULT = (str(PROJECT_DIR / ".env"), ".env")
+ENV_FILE: tuple[str, ...] | str | None = ENV_FILE_DEFAULT
 
 
 class Settings(BaseSettings):
@@ -32,6 +38,7 @@ class Settings(BaseSettings):
     whatsapp_business_account_id: str = ""
     whatsapp_app_secret: str = ""
     whatsapp_verify_token: str = ""
+    whatsapp_display_number: str = ""  # optional: the number people message, for the "continue on WhatsApp" link (wa.me)
     graph_api_version: str = "v27.0"
 
     # Channels: meta, sandbox, web
@@ -55,6 +62,27 @@ class Settings(BaseSettings):
     nlu_api_key: str = ""
     nlu_model: str = ""
     nlu_base_url: str = ""  # an OpenAI-compatible API root for NLU_PROVIDER=llm, e.g. https://api.x.ai/v1
+
+    # Speech providers per language: "hi=xai,en=xai,gu=sarvam". A language not named uses
+    # STT_PROVIDER / TTS_PROVIDER. A provider that does not speak the language is skipped.
+    stt_provider_by_language: str = ""
+    tts_provider_by_language: str = ""
+    # Text-to-speech speed for each talking mode (04, "Outgoing WhatsApp messages").
+    tts_rate_quick: float = 1.0
+    tts_rate_normal: float = 0.95
+    tts_rate_slow: float = 0.85
+    speech_timeout_seconds: float = 30.0
+    # Sarvam (hi, en, gu, mr, ta, te). An empty speaker uses the model's default voice.
+    sarvam_api_key: str = ""
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_stt_mode: str = "transcribe"
+    sarvam_tts_model: str = "bulbul:v3"
+    sarvam_tts_speaker: str = ""
+    sarvam_tts_preprocess: bool = True
+    # xAI (hi, en only). An empty voice uses xAI's default voice.
+    xai_api_key: str = ""
+    xai_stt_model: str = "grok-voice-transcribe-2.0"
+    xai_tts_voice: str = ""
 
     # App
     public_base_url: str = ""
@@ -103,6 +131,13 @@ def _split(value: str) -> list[str]:
 def get_settings() -> Settings:
     """The settings of this process. After changing them, call get_settings.cache_clear()."""
     return Settings(_env_file=ENV_FILE)
+
+
+def env_files() -> tuple[list[Path], list[Path]]:
+    """(the .env files that exist and are read, every place looked), for the startup log."""
+    names = [ENV_FILE] if isinstance(ENV_FILE, str) else list(ENV_FILE or ())
+    looked = list(dict.fromkeys(Path(name).resolve() for name in names))
+    return [path for path in looked if path.is_file()], looked
 
 
 def choose_provider(

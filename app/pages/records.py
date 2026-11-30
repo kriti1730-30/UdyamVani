@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import calendar
+import secrets
 from dataclasses import dataclass
 from datetime import datetime
+from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import text
@@ -29,6 +31,8 @@ from app.pages.data import (
     catalogue_documents,
     handoff_levels,
     loan_page,
+    paper_state,
+    paper_state_label,
     pick,
     provenance_catalogue,
     text as message_text,
@@ -45,6 +49,9 @@ class Person:
     stage: str
     deleted_at: datetime | None
     status_token: str
+    first_name: str | None = None  # shown only to the case's own browser, never on a shared link
+    channel: str = "web"
+    web_session: str | None = None
 
 
 def _person(user: User) -> Person:
@@ -54,6 +61,9 @@ def _person(user: User) -> Person:
         stage=user.stage,
         deleted_at=user.deleted_at,
         status_token=user.status_token,
+        first_name=user.first_name,
+        channel=user.channel,
+        web_session=user.web_session,
     )
 
 
@@ -73,6 +83,91 @@ def user_by_token(token: str) -> Person | None:
     with session_scope() as db:
         user = db.exec(select(User).where(User.status_token == token)).first()
         return None if user is None else _person(user)
+
+
+def link_case(token: str) -> str | None:
+    """Open his WhatsApp case in this browser: the case gets a fresh browser session, so the
+    browser chat continues the same user, with his answers, papers and stage. Returns it."""
+    session = secrets.token_urlsafe(16)
+    with session_scope() as db:
+        user = db.exec(select(User).where(User.status_token == token)).first()
+        if user is None or user.deleted_at is not None:
+            return None
+        user.web_session = session
+        db.add(user)
+    return session
+
+
+def engine_state(user_id: int) -> tuple[str | None, dict[str, Any]]:
+    """(the step the engine waits on, its working data). Read only; (None, {}) before the engine ran."""
+    import json
+
+    with session_scope() as db:
+        try:
+            row = db.execute(text("SELECT step, data FROM engine_state WHERE user_id = :id"), {"id": user_id}).first()
+        except Exception:  # the engine has not made its table yet
+            return None, {}
+        if row is None:
+            return None, {}
+        data = row[1]
+        if isinstance(data, str):
+            data = json.loads(data or "{}")
+        return row[0], dict(data or {})
+
+
+def current_step(user_id: int) -> str | None:
+    """The step he is answering: the engine's waiting step, else the last message we sent."""
+    step, _data = engine_state(user_id)
+    if step:
+        return step
+    with session_scope() as db:
+        row = db.exec(
+            select(MessageLog)
+            .where(MessageLog.user_id == user_id, MessageLog.direction == "out")
+            .order_by(MessageLog.id.desc())
+        ).first()
+        return None if row is None else row.message_id
+
+
+def answers_of(user_id: int) -> dict[str, Any]:
+    """His answers to the five questions, as saved in profile."""
+    with session_scope() as db:
+        profile = db.get(Profile, user_id)
+        if profile is None:
+            return {}
+        return {
+            "sector": profile.sector,
+            "agri_purpose": profile.agri_purpose,
+            "loan_type": profile.loan_type,
+            "amount": profile.amount,
+            "category": profile.category,
+            "loan_history": profile.loan_history,
+            "business_type": profile.business_type,
+            "filed_itr_before": profile.filed_itr_before,
+            "route": profile.route,
+        }
+
+
+def itr_progress(user_id: int) -> dict[str, Any]:
+    """Where his ITR filing is: the itr row and the engine's filing flags. No PAN, no figures."""
+    _step, data = engine_state(user_id)
+    with session_scope() as db:
+        itr = db.get(Itr, user_id)
+        profile = db.get(Profile, user_id)
+        row = None if itr is None else {
+            "requested": itr.requested_at is not None or bool(itr.client_status),
+            "approved": itr.approved_at is not None,
+            "filed": itr.filed_at is not None,
+            "verified": itr.verified_at is not None,
+            "ack_no": itr.ack_no,
+        }
+        filed_before = None if profile is None else profile.filed_itr_before
+    row = row or {"requested": False, "approved": False, "filed": False, "verified": False, "ack_no": None}
+    row["filed"] = row["filed"] or bool(data.get("itr_filed"))
+    row["verified"] = row["verified"] or bool(data.get("itr_verified"))
+    row["filed_before"] = filed_before
+    row["readiness"] = data.get("readiness")
+    return row
 
 
 def set_web_language(session: str, lang: str) -> int:
@@ -128,10 +223,27 @@ def thread_messages(user_id: int) -> list[dict[str, Any]]:
                     "message_id": row.message_id,
                     "text": shown,
                     "direction": row.direction,
+                    "type": row.type,
                     "replay": f"/try/replay/{row.id}" if row.direction == "out" and row.text else "",
                 }
             )
         return thread
+
+
+def heard(session: str, message_id: str) -> dict[str, str] | None:
+    """What the page shows as his own bubble for one inbound message: his words, or what we heard."""
+    with session_scope() as db:
+        user = db.exec(select(User).where(User.web_session == session)).first()
+        if user is None:
+            return None
+        row = db.exec(
+            select(MessageLog)
+            .where(MessageLog.user_id == user.id, MessageLog.direction == "in", MessageLog.message_id == message_id)
+            .order_by(MessageLog.id.desc())
+        ).first()
+        if row is None:
+            return None
+        return {"type": row.type, "text": row.text or row.transcript or ""}
 
 
 def outbound_for_replay(session: str, log_id: int) -> tuple[str, str] | None:
@@ -172,26 +284,46 @@ def profile_route(user_id: int) -> str | None:
         return None if profile is None else profile.route
 
 
-def status_view(user: User, lang: str) -> dict[str, Any]:
-    """PII-free status: no name, no PAN, no extracted fields, no file path."""
-    stored = {row["code"]: row for row in document_rows(user.id)}
-    papers = []
-    done = 0
-    pending_name = None
-    for item in catalogue_documents():
-        row = stored.get(item["code"])
-        status = row["status"] if row else "pending"
-        if status in DONE_STATUSES:
-            done += 1
-        if pending_name is None and status not in DONE_STATUSES | SKIPPED_STATUSES:
-            pending_name = item["name"]
-        papers.append(
-            {
-                "code": item["code"],
-                "name": pick(item["name"], lang),
-                "status": status,
-            }
-        )
+def profile_of(user_id: int) -> SimpleNamespace:
+    """His profile as plain values (None everywhere before the questions), for the engine's rules."""
+    with session_scope() as db:
+        profile = db.get(Profile, user_id)
+        values = {} if profile is None else profile.model_dump()
+    return SimpleNamespace(**{name: values.get(name) for name in Profile.model_fields})
+
+
+def paper_records(user_id: int) -> dict[str, dict[str, Any]]:
+    """Each paper's stored status and the time it came. Never extracted fields or file paths."""
+    found: dict[str, dict[str, Any]] = {}
+    with session_scope() as db:
+        rows = db.execute(text("SELECT code, status, received_at FROM documents WHERE user_id = :id ORDER BY id"),
+                          {"id": user_id}).mappings()
+        for row in rows:
+            found[row["code"]] = {"status": row["status"], "received_at": row["received_at"]}
+        kinds = db.execute(text("SELECT kind, status FROM business_docs WHERE user_id = :id ORDER BY id"),
+                           {"id": user_id}).mappings()
+        for row in kinds:
+            code = {"type_proof": "TYPE_PROOF", "bank_set": "BANK_SET"}.get(row["kind"])
+            if code:
+                found[code] = {"status": row["status"], "received_at": None}
+    return found
+
+
+def status_view(user: User, lang: str, *, helper: bool = False) -> dict[str, Any]:
+    """PII-free status: no name, no PAN, no extracted fields, no file path.
+
+    papers: his checklist in the order the chat asks for it (app.pages.case). spoken: the clips
+    the page can play, in this order: the summary, what to do now (never on a helper's link),
+    each warning's why and fix, then one clip per paper (its ask and how-to, at paper["clip"]).
+    The page's Listen plays the first main_clips of them.
+    """
+    from app.pages import case
+
+    papers = case.paper_rows(user, lang)
+    done = sum(1 for paper in papers if paper["state"] == "done")
+    upcoming = next((paper for paper in papers if paper["state"] == "current"), None) or next(
+        (paper for paper in papers if paper["state"] == "pending"), None)
+    now = None if helper else case.now_card(user, lang)
     warnings = []
     for warning in open_warnings(user.id):
         entry = warning_entry(warning["code"])
@@ -205,7 +337,7 @@ def status_view(user: User, lang: str) -> dict[str, Any]:
                 "fix": pick(entry.get("fix"), lang),
             }
         )
-    if pending_name is None:
+    if upcoming is None:
         summary = message_text("all_clear", lang)
     else:
         summary = message_text(
@@ -213,22 +345,31 @@ def status_view(user: User, lang: str) -> dict[str, Any]:
             lang,
             done=done,
             total=len(papers),
-            next=pending_name,
+            next=upcoming["name"],
             warnings_count=len(warnings),
         )
     spoken = [summary]
-    for paper in papers:
-        spoken.append(f"{paper['name']} {paper['status']}")
+    if now is not None:
+        now["clip"] = len(spoken)
+        spoken.append(now["speech"])
     for warning in warnings:
-        spoken.append(warning["why"])
-        spoken.append(warning["fix"])
+        spoken.extend(part for part in (warning["why"], warning["fix"]) if part.strip())
+    main_clips = len(spoken)
+    for paper in papers:
+        paper["clip"] = None
+        if paper["speech"].strip():
+            paper["clip"] = len(spoken)
+            spoken.append(paper["speech"])
     return {
         "stage": user.stage,
         "summary": summary,
         "papers": papers,
+        "done": done,
+        "now": now,
         "warnings": warnings,
         "loan_url": loan_page(user.stage, profile_route(user.id)),
-        "spoken": [part for part in spoken if part.strip()],
+        "spoken": spoken,
+        "main_clips": main_clips,
     }
 
 

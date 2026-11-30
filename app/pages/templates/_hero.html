@@ -1,0 +1,60 @@
+<section class="hero" aria-labelledby="hero-title">
+  {% if hero_image %}
+  <div class="hero-photo" aria-hidden="true" style="background-image: url('{{ hero_image }}')"></div>
+  {% endif %}
+  <h1 class="hero-title" id="hero-title">{{ greeting }}</h1>
+  {% if welcome %}<p class="hero-sub">{{ welcome }}</p>{% endif %}
+  <div class="voice-stage">
+    {% if not hero_image %}
+    <svg class="voice-art" viewBox="0 0 640 320" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="art-fade" cx="50%" cy="50%" r="50%">
+          <stop offset="30%" stop-color="#fff" stop-opacity="1"/>
+          <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+        </radialGradient>
+        <mask id="art-mask"><rect width="640" height="320" fill="url(#art-fade)"/></mask>
+      </defs>
+      <g mask="url(#art-mask)">
+        <g class="rings" fill="none">
+          <circle cx="320" cy="160" r="78"/>
+          <circle cx="320" cy="160" r="116"/>
+          <circle cx="320" cy="160" r="154" stroke-dasharray="2 7"/>
+          <circle cx="320" cy="160" r="194"/>
+          <circle cx="320" cy="160" r="238" stroke-dasharray="2 7"/>
+        </g>
+        <g class="glyphs">
+          <text x="198" y="96" class="g-iris">अ</text>
+          <text x="436" y="90" class="g-rose">அ</text>
+          <text x="140" y="214" class="g-sage">અ</text>
+          <text x="484" y="228" class="g-iris">అ</text>
+          <text x="352" y="34" class="g-sage">म</text>
+          <text x="262" y="304" class="g-rose">A</text>
+          <text x="96" y="128" class="g-iris g-sm">₹</text>
+          <text x="536" y="150" class="g-sage g-sm">₹</text>
+        </g>
+        <g class="dots">
+          <circle cx="250" cy="66" r="3"/><circle cx="404" cy="268" r="3"/><circle cx="520" cy="96" r="2.5"/>
+          <circle cx="120" cy="260" r="2.5"/><circle cx="440" cy="160" r="2"/><circle cx="200" cy="160" r="2"/>
+        </g>
+      </g>
+    </svg>
+    {% endif %}
+    <button class="orb" type="button" {% if record_id %}data-record{% else %}data-open-notice{% endif %} aria-label="{{ record_label }}" aria-describedby="orb-caption">
+      <span class="orb-halo" aria-hidden="true"></span>
+      <span class="orb-core" aria-hidden="true"></span>
+      <svg class="ic ic-orb orb-mic" aria-hidden="true"><use href="#i-mic"/></svg>
+      <svg class="ic ic-orb orb-stop" aria-hidden="true"><use href="#i-stop"/></svg>
+    </button>
+  </div>
+  <p class="orb-caption" id="orb-caption" aria-live="polite"><span data-record-caption>{{ record_label }}</span><span class="orb-timer" data-hero-timer hidden>0:00</span></p>
+  <ul class="features">
+    {% for feature in features %}
+    <li class="feature">
+      <span class="tile tile-{{ loop.index }}" aria-hidden="true">
+        <svg class="ic"><use href="#i-{{ {'itr': 'itr', 'papers': 'papers', 'stuck': 'signal'}[feature.key] }}"/></svg>
+      </span>
+      <span class="feature-name">{{ feature.title }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>

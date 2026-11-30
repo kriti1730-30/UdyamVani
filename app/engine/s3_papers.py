@@ -16,8 +16,9 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
+from app.content import get_content
 from app.engine import ports
-from app.engine.common import business_type, doc_name, expected_answers, find, labels
+from app.engine.common import business_type, doc_name, expected_answers, find, is_demo, labels
 
 if TYPE_CHECKING:
     from app.engine.core import Turn
@@ -97,23 +98,28 @@ def next_item(turn: Turn) -> None:
     turn.go("S4")
 
 
+def ask_of(code: str, profile: Any, lang: str) -> tuple[str, dict[str, Any]]:
+    """The message that asks him for this paper, and its values (the chat and My progress use it)."""
+    content = get_content()
+    if code == "TYPE_PROOF":
+        return f"bt_proof_ask_{profile.business_type}", {}
+    if code == "BANK_SET":
+        return f"bank_set_{profile.business_type}", {}
+    if code == LOGIN_CHECK:
+        return "itr_login_check", {}
+    if code == "D4":
+        whose = content.text("d4_whose_sole_prop", lang) if profile.business_type == "sole_prop" else \
+            content.text("d4_whose_entity", lang, entity=labels(business_type(profile.business_type).get("label")))
+        return "d4_ask", {"whose": whose}
+    if code == "D8":
+        return ("d8_ask_composition" if profile.gst_scheme == "composition" else "d8_ask_regular"), {}
+    return find(content.documents["documents"], code)["messages"]["ask"], {}
+
+
 def ask_item(turn: Turn, code: str) -> None:
     turn.data["item"] = code
-    profile = turn.profile
-    if code == "TYPE_PROOF":
-        turn.ask(f"bt_proof_ask_{profile.business_type}")
-    elif code == "BANK_SET":
-        turn.ask(f"bank_set_{profile.business_type}")
-    elif code == LOGIN_CHECK:
-        turn.ask("itr_login_check")
-    elif code == "D4":
-        whose = turn.content.text("d4_whose_sole_prop", turn.lang) if profile.business_type == "sole_prop" else \
-            turn.content.text("d4_whose_entity", turn.lang, entity=labels(business_type(profile.business_type).get("label")))
-        turn.ask("d4_ask", whose=whose)
-    elif code == "D8":
-        turn.ask("d8_ask_composition" if profile.gst_scheme == "composition" else "d8_ask_regular")
-    else:
-        turn.ask(doc_entry(code, turn)["messages"]["ask"])
+    message_id, values = ask_of(code, turn.profile, turn.lang)
+    turn.ask(message_id, **values)
 
 
 # His answer
@@ -156,7 +162,7 @@ def _paper(turn: Turn, code: str) -> None:
             turn.reask()
     elif option == "done" and code in MULTI_FILE:
         got = turn.data.get("files", {}).get(code, 0)
-        _close(turn, code, "received" if got else "dont_have")
+        _close(turn, code, _got(turn, code) if got else "dont_have")
         next_item(turn)
     elif option in ("dont_have", "no_gst", "done"):
         _dont_have(turn, code, entry)
@@ -179,6 +185,15 @@ def _dont_have(turn: Turn, code: str, entry: dict[str, Any]) -> None:
 
 def _close(turn: Turn, code: str, status: str, **extracted: Any) -> None:
     turn.set_doc(code, status, **extracted)
+
+
+def _got(turn: Turn, code: str) -> str:
+    """"received", or "demo" for the browser chat's labelled demo paper (a paper closed with
+    [Sent all] stays "demo" when a demo paper was sent for it)."""
+    shown = turn.data.setdefault("demo_papers", [])
+    if is_demo(turn.inbound) and code not in shown:
+        shown.append(code)
+    return "demo" if code in shown else "received"
 
 
 def _receive(turn: Turn, code: str) -> None:
@@ -226,9 +241,9 @@ def _received(turn: Turn, code: str, outcome: ports.DocOutcome) -> None:
             turn.state.step = received
         else:
             turn.reask()  # wait for more bills or [Sent all]
-        turn.set_doc(code, "received", **outcome.fields)
+        turn.set_doc(code, _got(turn, code), **outcome.fields)
         return
-    _close(turn, code, "received", **outcome.fields)
+    _close(turn, code, _got(turn, code), **outcome.fields)
     done, total, _ = progress(turn)
     turn.say("doc_received_progress", doc=doc_name(code), done=done, total=total)
     next_item(turn)
@@ -298,7 +313,7 @@ def _proof_ok(turn: Turn, fields: dict[str, Any]) -> None:
     btype = business_type(turn.profile.business_type)
     itr_form = ports.checks().itr_form(turn.snapshot()) or "-"
     turn.say("bt_proof_ok", type=labels(btype.get("label")), itr_form=itr_form)
-    turn.set_doc("TYPE_PROOF", "received", item=turn.data.get("proof") or "type_proof")
+    turn.set_doc("TYPE_PROOF", _got(turn, "TYPE_PROOF"), item=turn.data.get("proof") or "type_proof")
     turn.event("paper_received", "TYPE_PROOF")
     next_item(turn)
 
@@ -328,12 +343,13 @@ def _bank_set(turn: Turn) -> None:
             return
         turn.event("paper_received", "BANK_SET")
         if sole:
-            turn.set_doc("BANK_SET", "received", item="second_proof")
+            turn.set_doc("BANK_SET", _got(turn, "BANK_SET"), item="second_proof")
             turn.say("bank_set_done")
             next_item(turn)
         else:
             files = turn.data.setdefault("files", {})
             files["BANK_SET"] = files.get("BANK_SET", 0) + 1
+            _got(turn, "BANK_SET")  # remember a demo paper for [All sent]
         return
     # A partnership, LLP or company sends several items and closes with "All sent" (kyc_person_ask).
     match = turn.answer(extra=[] if sole else expected_answers("kyc_person_ask"))
@@ -346,7 +362,7 @@ def _bank_set(turn: Turn) -> None:
         next_item(turn)
     elif match.answer_id == "all_sent":
         got = turn.data.get("files", {}).get("BANK_SET", 0)
-        turn.set_doc("BANK_SET", "received" if got else "dont_have", item="bank_set")
+        turn.set_doc("BANK_SET", _got(turn, "BANK_SET") if got else "dont_have", item="bank_set")
         if got:
             turn.say("bank_set_done")
         next_item(turn)
