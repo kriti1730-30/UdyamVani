@@ -1,20 +1,31 @@
-# Run UdyamVani in Docker:   docker compose up --build   ->   http://localhost:8000/try
-# Settings come from .env (copy .env.example; empty keys use the mock speech and WhatsApp).
+# Run UdyamVani:   docker compose up --build   ->   http://localhost:8000
+#
+# It starts with no .env file and no keys: speech and understanding then use the built-in mocks
+# (taps and typed answers work). For real voice in all six languages, put SARVAM_API_KEY=... in a
+# .env file next to this one (see .env.example) or export it before `docker compose up`.
 services:
   udyamvani:
     build: .
     image: udyamvani
     ports:
       - "8000:8000"
-    env_file: .env
     environment:
-      ENABLE_LANE_A: "true"            # the conversation engine (the template ships it off)
+      ENABLE_LANE_A: "true"                    # the conversation engine
       BORROWER_CASE_CONTRACTS: "true"
+      DEMO_MODE: "true"
       DATABASE_URL: sqlite:////data/app.db
       FILES_DIR: /data/files
       PORT: "8000"
+      STT_PROVIDER: ${STT_PROVIDER:-sarvam}    # without a key these fall back to the mocks
+      TTS_PROVIDER: ${TTS_PROVIDER:-sarvam}
+      NLU_PROVIDER: ${NLU_PROVIDER:-llm}
+      NLU_MODEL: ${NLU_MODEL:-sarvam-105b}
+      NLU_BASE_URL: ${NLU_BASE_URL:-https://api.sarvam.ai/v1}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     volumes:
-      - udyamvani-data:/data           # the database and uploads survive restarts
+      - udyamvani-data:/data                   # the database and uploads survive restarts
     restart: unless-stopped
 
 volumes:
