@@ -179,8 +179,8 @@ def test_status_page_has_suno_and_no_pii(client):
     assert "secret-file-path-value" not in body
     assert get_content().text("suno_button_label", "en") in body
     assert 'id="reply-audio"' in body
-    assert "done" in body
-    assert "pending" in body
+    assert get_content().text("site_checklist_done", "en") in body
+    assert get_content().text("site_checklist_pending", "en") in body
     assert "autoplay" not in body
     assert "No ITR, and banks ask for ITRs" in body
     assert "L3" not in body
@@ -310,11 +310,17 @@ def test_home_shows_the_trust_line_and_three_actions(client, monkeypatch):
     assert page.status_code == 200
     body = page.text
     assert get_content().text("trust_line", "hi") in body
-    assert "Start on WhatsApp" in body
-    assert "Talk here" in body
-    assert "My application" in body
+    assert get_content().text("greeting", "hi") in body
+    assert get_content().text("site_action_whatsapp", "hi") in body
+    assert get_content().text("site_tab_talk", "hi") in body
+    assert get_content().text("site_tab_progress", "hi") in body
+    assert get_content().text("try_record_start", "hi") in body
+    assert "hero-480.webp 480w" in body
+    assert "hero-1376.webp 1376w" in body
     assert "https://wa.me/15550000000" in body
     assert 'class="qr"' in body
+    assert "PMEGP" not in body
+    assert "DigiLocker" not in body
     assert "openai" not in body.lower()
     assert 'name="phone"' not in body
     assert 'name="pan"' not in body

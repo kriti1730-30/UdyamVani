@@ -36,7 +36,7 @@ def _render(name: str, **context: object) -> HTMLResponse:
     lang = str(context.get("lang") or get_settings().default_language)
     context.setdefault("lang", lang)
     context.setdefault("ui", data.ui())
-    context.setdefault("product", data.product_name())
+    context["product"] = data.product_name(lang)
     context.setdefault("integrations", badges.integration_status())
     context.setdefault("suno", data.text("suno_button_label", lang))
     html = _env.get_template(name).render(**context)
@@ -106,7 +106,10 @@ def _shell(request: Request, lang: str, tab: str, application: str | None = None
         "tab": tab,
         "labels": {
             key: data.site_label(key, lang)
-            for key in ("home", "talk", "application", "whatsapp", "talk_here", "done", "pending", "not_needed", "help")
+            for key in (
+                "home", "talk", "progress", "papers", "whatsapp", "talk_here",
+                "done", "pending", "not_needed", "help", "next",
+            )
         },
         "application_href": application or "/me",
         "wa_url": wa_url,
@@ -127,18 +130,41 @@ def _wav(text: str, lang: str) -> Response:
     return Response(content=audio, media_type="audio/wav")
 
 
-def _static(name: str) -> FileResponse:
-    if "/" in name or "\\" in name or name.startswith("."):
+def _file(root: Path, name: str) -> FileResponse:
+    if not name or "/" in name or "\\" in name or name.startswith("."):
         raise HTTPException(status_code=404)
-    path = (STATIC / name).resolve()
-    if path.parent != STATIC.resolve() or not path.is_file():
+    path = (root / name).resolve()
+    if path.parent != root.resolve() or not path.is_file():
         raise HTTPException(status_code=404)
     return FileResponse(path)
+
+
+def _static(name: str) -> FileResponse:
+    return _file(STATIC, name)
+
+
+HERO_IMAGES = {"hero-480.webp", "hero-800.webp", "hero-1376.webp"}
+HOME_SPEAK = {
+    "hero": ("greeting", "welcome"),
+    "trust": ("trust_line",),
+    "how-1": ("site_how_1_title", "site_how_1_body"),
+    "how-2": ("site_how_2_title", "site_how_2_body"),
+    "how-3": ("site_how_3_title", "site_how_3_body"),
+    "whatsapp": ("site_action_whatsapp",),
+    "steps": ("site_how_1_body", "site_how_2_body", "site_how_3_body"),
+}
 
 
 @router.get("/pages-static/{name}")
 def page_asset(name: str) -> FileResponse:
     return _static(name)
+
+
+@router.get("/pages-static/img/{name}")
+def page_image(name: str) -> FileResponse:
+    if name not in HERO_IMAGES:
+        raise HTTPException(status_code=404)
+    return _file(STATIC / "img", name)
 
 
 @router.get("/sw.js")
@@ -154,13 +180,62 @@ def service_worker() -> FileResponse:
 @router.get("/")
 def home(request: Request) -> HTMLResponse:
     lang = _page_lang(request)
+    steps = [
+        {
+            "n": str(number),
+            "title": data.text(f"site_how_{number}_title", lang),
+            "body": data.text(f"site_how_{number}_body", lang),
+            "speak": f"/home/speak/how-{number}",
+        }
+        for number in (1, 2, 3)
+    ]
     return _render(
         "home.html",
-        title=data.product_name(),
+        title=data.product_name(lang),
         lang=lang,
+        headline=data.text("greeting", lang),
+        welcome=data.text("welcome", lang),
         trust=data.text("trust_line", lang),
+        steps=steps,
+        choices=data.language_choices(),
+        language_button=data.list_button("language_ask", lang),
         **_shell(request, lang, "home"),
     )
+
+
+@router.get("/home/speak/{key}")
+def home_speak(key: str, request: Request) -> Response:
+    message_ids = HOME_SPEAK.get(key)
+    if message_ids is None:
+        raise HTTPException(status_code=404)
+    lang = _page_lang(request)
+    return _wav(" ".join(data.text(message_id, lang) for message_id in message_ids), lang)
+
+
+@router.post("/language")
+def choose_page_language(request: Request, lang: str = Form(), next_path: str = Form("/")) -> Response:
+    """Set the page language. Does not start a chat and does not search for a person."""
+    if lang not in data.languages():
+        raise HTTPException(status_code=400, detail="unknown language")
+    if not next_path.startswith("/") or next_path.startswith("//") or "\\" in next_path:
+        next_path = "/"
+    chat = _chat(request)
+    if chat:
+        records.set_web_language(chat[0], lang)
+    response = RedirectResponse(next_path, status_code=303)
+    from app.content import get_content
+
+    max_age = int(get_content().rules["deletion"]["web_demo_sessions_hours"]) * 3600
+    response.set_cookie(
+        LANG_COOKIE,
+        lang,
+        max_age=max_age,
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+        path="/",
+    )
+    return response
 
 
 @router.get("/me")
@@ -177,7 +252,7 @@ def my_application(request: Request) -> Response:
         title=data.product_name(),
         lang=lang,
         trust=data.text("trust_line", lang),
-        **_shell(request, lang, "application"),
+        **_shell(request, lang, "progress"),
     )
 
 
@@ -356,7 +431,7 @@ def status_page(token: str, request: Request) -> HTMLResponse:
         token=token,
         view=view,
         cache_key=f"uv-status-{token}",
-        **_shell(request, lang, "application", application=f"/s/{token}"),
+        **_shell(request, lang, "progress", application=f"/s/{token}"),
     )
     response.headers["Cache-Control"] = "private"
     response.headers["Referrer-Policy"] = "no-referrer"

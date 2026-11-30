@@ -1,14 +1,26 @@
+{% from "icons.html" import icon %}
 <nav class="tabs">
+  <a class="brand" href="/">{{ product }}</a>
   <a href="/" {% if tab == "home" %}aria-current="page"{% endif %} data-tab="home">
-    <span class="icon" aria-hidden="true">⌂</span>
+    {{ icon("home") }}
     <span>{{ labels.home }}</span>
   </a>
   <a href="/try" {% if tab == "talk" %}aria-current="page"{% endif %} data-tab="talk">
-    <span class="icon" aria-hidden="true">◉</span>
+    {{ icon("talk") }}
     <span>{{ labels.talk }}</span>
   </a>
-  <a href="{{ application_href }}" {% if tab == "application" %}aria-current="page"{% endif %} data-tab="application">
-    <span class="icon" aria-hidden="true">☑</span>
-    <span>{{ labels.application }}</span>
+  <a href="{{ application_href }}" {% if tab == "progress" %}aria-current="page"{% endif %} data-tab="progress">
+    {{ icon("progress") }}
+    <span>{{ labels.progress }}</span>
   </a>
+  <a href="/papers" {% if tab == "papers" %}aria-current="page"{% endif %} data-tab="papers">
+    {{ icon("papers") }}
+    <span>{{ labels.papers }}</span>
+  </a>
+  {% if wa_url %}
+  <a class="wa-desktop" href="{{ wa_url }}">
+    {{ icon("whatsapp") }}
+    <span>{{ labels.whatsapp }}</span>
+  </a>
+  {% endif %}
 </nav>

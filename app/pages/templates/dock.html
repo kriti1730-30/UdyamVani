@@ -1,3 +1,4 @@
+{% from "icons.html" import icon %}
 <div class="dock">
   <div id="mic-help" hidden>
     <a id="open-chrome" class="tap" href="{{ wa_url or '/try' }}">
@@ -14,17 +15,12 @@
     <span id="progress-bar"></span>
   </div>
   <p id="saved" hidden>
-    <span class="icon" aria-hidden="true">✓</span>
+    {{ icon("progress") }}
     <span>{{ controls.saved }}</span>
   </p>
-  <p id="timer" aria-live="polite">0:00</p>
-  <button class="tap" id="cancel" type="button" hidden>
-    <span class="icon" aria-hidden="true">✕</span>
-    <span>{{ controls.cancel }}</span>
-  </button>
   <div class="dock-row">
     <label class="tap side" id="photo-label">
-      <span class="icon" aria-hidden="true">▣</span>
+      {{ icon("photo") }}
       <span>{{ controls.photo }}</span>
       <input id="photo" type="file" accept="image/*,.heic,.heif,application/pdf">
     </label>
@@ -32,15 +28,20 @@
       <span class="orb" id="orb" aria-hidden="true"></span>
     </button>
     <button class="tap side" id="type" type="button">
-      <span class="icon" aria-hidden="true">⌨</span>
+      {{ icon("type") }}
       <span>{{ controls.type }}</span>
     </button>
   </div>
+  <p id="timer" aria-live="polite" hidden>0:00</p>
   <p id="record-label" data-start="{{ controls.record }}" data-stop="{{ controls.stop }}">{{ controls.record }}</p>
+  <button class="tap" id="cancel" type="button" hidden>
+    <span class="icon" aria-hidden="true">✕</span>
+    <span>{{ controls.cancel }}</span>
+  </button>
   <form class="composer" id="composer" method="post" action="/try/send">
-    <input class="tap" name="text" type="text" autocomplete="off">
+    <input class="tap" name="text" type="text" autocomplete="off" enterkeyhint="send">
     <button class="tap" type="submit">
-      <span class="icon" aria-hidden="true">➤</span>
+      {{ icon("send") }}
       <span>{{ controls.send }}</span>
     </button>
   </form>

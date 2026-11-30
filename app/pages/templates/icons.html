@@ -1,0 +1,33 @@
+{% macro icon(name) -%}
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  {%- if name == "home" -%}
+  <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/>
+  {%- elif name == "talk" -%}
+  <circle cx="12" cy="12" r="3"/><path d="M7.5 8.5a6 6 0 0 1 9 0M5 6a10 10 0 0 1 14 0M7.5 15.5a6 6 0 0 0 9 0M5 18a10 10 0 0 0 14 0"/>
+  {%- elif name == "progress" -%}
+  <path d="M5 13.5 9 17.5 19 7.5"/>
+  {%- elif name == "papers" -%}
+  <path d="M7 3.5h7l5 5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14 3.5V9h5"/>
+  {%- elif name == "whatsapp" -%}
+  <path d="M7 5.5h4.5A4.5 4.5 0 0 1 16 10v1.2A4.5 4.5 0 0 1 11.5 15.7H10l-3.2 2v-2.4A4.2 4.2 0 0 1 4 11.2V9.5A4 4 0 0 1 7 5.5z"/>
+  {%- elif name == "play" -%}
+  <path d="M9.2 7.2 17.2 12 9.2 16.8z" fill="currentColor" stroke="none"/>
+  {%- elif name == "type" -%}
+  <path d="M5 7h14M5 12h14M5 17h8"/>
+  {%- elif name == "photo" -%}
+  <rect x="4" y="6" width="16" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>
+  {%- elif name == "send" -%}
+  <path d="M5 12h12M13 7l5 5-5 5"/>
+  {%- elif name == "mic" -%}
+  <rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M7 11a5 5 0 0 0 10 0M12 16v4"/>
+  {%- else -%}
+  <circle cx="12" cy="12" r="4"/>
+  {%- endif -%}
+</svg>
+{%- endmacro %}
+{% macro listen(clips, label) -%}
+<button class="suno tap" type="button" data-clips="{{ clips }}">
+  {{ icon("play") }}
+  <span>{{ label }}</span>
+</button>
+{%- endmacro %}

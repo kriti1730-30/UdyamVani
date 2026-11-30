@@ -9,12 +9,12 @@
   <link rel="stylesheet" href="/pages-static/pages.css">
 </head>
 <body class="{% if shell %}shell{% endif %}">
+  {% if shell %}{% include "tabs.html" %}{% endif %}
   <main id="main">
     {% block main %}{% endblock %}
   </main>
   {% if shell %}
   {% include "dock.html" %}
-  {% include "tabs.html" %}
   <audio id="reply-audio" preload="none"></audio>
   <script id="try-config" type="application/json">{{ config_json | safe }}</script>
   {% endif %}

@@ -65,6 +65,9 @@
   function setRecording(on) {
     recordLabel.textContent = on ? recordLabel.getAttribute("data-stop") : recordLabel.getAttribute("data-start");
     cancelButton.hidden = !on;
+    timer.hidden = !on;
+    timer.classList.toggle("is-live", on);
+    if (!on) timer.textContent = "0:00";
     if (on) setOrb("recording");
     else if (!audio || audio.paused) setOrb("");
   }
@@ -179,8 +182,8 @@
     return fetch(url, {credentials: "same-origin"}).then(function (response) { return response.text(); }).then(function (html) {
       replaceMain(html);
       history.pushState({}, "", url);
-      setTab("application");
-      var link = document.querySelector("[data-tab=application]");
+      setTab("progress");
+      var link = document.querySelector("[data-tab=progress]");
       if (link) link.href = url;
     });
   }
@@ -340,6 +343,10 @@
   document.addEventListener("click", function (event) {
     var node = event.target;
     while (node && node !== document) {
+      if (node.id === "speak-bar") {
+        toggleRecord();
+        return;
+      }
       if (node.getAttribute && node.getAttribute("data-replay")) {
         chain([node.getAttribute("data-replay")]);
         return;

@@ -40,24 +40,39 @@ SPEC_CONTROLS = {
 SITE_MESSAGES = {
     "home": "site_tab_home",
     "talk": "site_tab_talk",
-    "application": "site_tab_application",
+    "progress": "site_tab_progress",
+    "papers": "site_tab_papers",
     "whatsapp": "site_action_whatsapp",
     "talk_here": "site_action_talk",
     "done": "site_checklist_done",
     "pending": "site_checklist_pending",
     "not_needed": "site_checklist_not_needed",
     "help": "site_checklist_help",
+    "next": "site_next",
 }
 SITE_WORDS = {
     "home": "Home",
     "talk": "Talk",
-    "application": "My application",
+    "progress": "My progress",
+    "papers": "Papers",
     "whatsapp": "Start on WhatsApp",
     "talk_here": "Talk here",
-    "done": "done",
-    "pending": "pending",
-    "not_needed": "not needed",
-    "help": "help path",
+    "done": "Done",
+    "pending": "Pending",
+    "not_needed": "Not needed",
+    "help": "Help path",
+    "next": "Next step",
+}
+STAGE_MESSAGES = {
+    "S0": "stage_s0",
+    "S1": "stage_s1",
+    "S2": "stage_s2",
+    "S3": "stage_s3",
+    "S4": "stage_s4",
+    "S5": "stage_s5",
+    "S6": "stage_s6",
+    "S7": "stage_s7",
+    "WAIT": "stage_wait",
 }
 
 PAPER_MESSAGE = re.compile(r"^(d\d+|l1_|bt_|bank_set)")
@@ -71,8 +86,54 @@ def ui() -> dict[str, Any]:
     return get_content().rules["ui"]
 
 
-def product_name() -> str:
-    return get_content().rules["product"]["name"]
+def product_name(lang: str | None = None) -> str:
+    product = get_content().rules["product"]
+    if lang == "hi" and isinstance(product.get("name_hi"), str) and product["name_hi"].strip():
+        return product["name_hi"]
+    return product["name"]
+
+
+def stage_label(stage: str, lang: str) -> str:
+    message_id = STAGE_MESSAGES.get(stage, "")
+    if message_id and get_content().has_message(message_id):
+        return text(message_id, lang)
+    return stage
+
+
+def mudra_category(category: str | None, lang: str) -> str:
+    """His Q3 Mudra category, in his language. Empty until he has one."""
+    if not category:
+        return ""
+    for question in get_content().intake["questions"]:
+        if question.get("id") != "q3_amount":
+            continue
+        for item in question.get("categories") or []:
+            if item.get("id") == category:
+                return pick(item, lang)
+    return ""
+
+
+def spoken_how_id(item: dict[str, Any]) -> str:
+    """The spoken how-to id: the document's how, else {code}_how, else its ask."""
+    messages = item.get("messages") if isinstance(item.get("messages"), dict) else {}
+    how_id = str(messages.get("how") or "")
+    if not how_id:
+        candidate = f"{str(item.get('code') or '').lower()}_how"
+        if get_content().has_message(candidate):
+            how_id = candidate
+    if how_id and get_content().has_message(how_id):
+        return how_id
+    ask = str(messages.get("ask") or "")
+    return ask if ask and get_content().has_message(ask) else ""
+
+
+def whose_line(code: str, lang: str) -> str:
+    whose = get_content().documents.get("whose") or {}
+    person = whose.get("person") or []
+    message_id = "site_whose_person" if code in person else "site_whose_business"
+    if get_content().has_message(message_id):
+        return text(message_id, lang)
+    return ""
 
 
 def languages() -> list[str]:
