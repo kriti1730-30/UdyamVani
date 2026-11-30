@@ -270,6 +270,23 @@ def document_rows(user_id: int, *, include_extracted: bool = False) -> list[dict
         return [dict(row) for row in db.execute(text(sql), {"user_id": user_id}).mappings()]
 
 
+def message_count(user_id: int) -> int:
+    """How many messages his chat holds, both ways."""
+    with session_scope() as db:
+        row = db.execute(text("SELECT COUNT(*) FROM messages_log WHERE user_id = :id"), {"id": user_id}).first()
+        return int(row[0]) if row else 0
+
+
+def case_dates(user_id: int) -> dict[str, datetime | None]:
+    """When his case started, his last message, and when his loan was approved (for deletion dates)."""
+    with session_scope() as db:
+        user = db.get(User, user_id)
+        if user is None:
+            return {"created_at": None, "last_inbound_at": None, "loan_approved_at": None}
+        return {"created_at": user.created_at, "last_inbound_at": user.last_inbound_at,
+                "loan_approved_at": user.loan_approved_at}
+
+
 def open_warnings(user_id: int) -> list[dict[str, Any]]:
     with session_scope() as db:
         rows = db.exec(

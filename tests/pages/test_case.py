@@ -131,3 +131,86 @@ def test_the_helper_link_shows_papers_but_not_answers_scheme_or_questions(client
     for group in re.findall(r'data-clips="(/h/[^"]*)"', page):
         for url in group.split(","):
             assert client.get(url).headers["content-type"] == "audio/wav"
+
+
+PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d49444154789c6360f8cfc0000003010100c9fe92ef0000000049454e44ae426082"
+)
+
+
+def test_a_paper_is_sent_from_its_row_and_shown_back_with_its_checks(client, lane_a):
+    content = get_content()
+    _start_papers(client)
+    body = unescape(client.get("/dashboard").text)
+    d1 = _row(body, "D1")
+    assert 'action="/dashboard/paper"' in d1 and 'enctype="multipart/form-data"' in d1
+    assert 'accept="image/*,application/pdf"' in d1 and 'name="demo"' in d1
+    assert "/dashboard/paper" not in _row(body, "D2")  # only the paper asked for now
+    sent = client.post("/dashboard/paper", data={"code": "D1"}, files={"file": ("aadhaar.png", PNG, "image/png")},
+                       follow_redirects=False)
+    assert sent.status_code == 303 and sent.headers["location"] == "/dashboard?chosen=1#paper-D1"
+    body = unescape(client.get("/dashboard").text)
+    d1 = _row(body, "D1")
+    assert '<details class="paper paper-done" id="paper-D1">' in d1
+    assert content.text("progress_paper_sent_heading", "en") in d1 and "aadhaar.png" in d1
+    assert content.text("progress_paper_via_chat", "en") in d1 and "1 KB" in d1
+    assert content.text("progress_checks_mock", "en") in d1  # the Spec-mock reader says so
+    view = re.search(r'href="(/dashboard/sent/[^"]+)"', d1).group(1)
+    shown = client.get(view)
+    assert shown.status_code == 200 and shown.content == PNG
+    assert shown.headers["content-type"] == "image/png" and "no-store" in shown.headers["cache-control"]
+    assert shown.headers["x-content-type-options"] == "nosniff"
+    # Only from the browser that chats in his case.
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    with TestClient(create_app()) as stranger:
+        assert stranger.get(view).status_code == 404
+    # A paper that is not asked for now, or a file that is not a photo or PDF, is not sent.
+    client.post("/dashboard/paper", data={"code": "D1"}, files={"file": ("again.png", PNG, "image/png")})
+    client.post("/dashboard/paper", data={"code": "D2"}, files={"file": ("pan.txt", b"hello", "text/plain")})
+    body = unescape(client.get("/dashboard").text)
+    assert "again.png" not in body and '<details class="paper paper-current" id="paper-D2" open>' in body
+    # The labelled demo paper from the row.
+    client.post("/dashboard/paper", data={"code": "D2", "demo": "1"})
+    d2 = _row(unescape(client.get("/dashboard").text), "D2")
+    assert '<details class="paper paper-done" id="paper-D2">' in d2
+    assert content.text("web_demo_paper_button", "en") in d2 and "/dashboard/sent/" not in d2
+
+
+def test_my_loan_shows_his_loan_details_and_deletion_to_his_browser_only(client, lane_a):
+    content = get_content()
+    page = unescape(client.get("/loan?chosen=1").text)  # no case yet: start the chat
+    assert content.text("progress_empty", "hi") in page and 'href="/loan"' in page
+    client.post("/try/language", data={"lang": "en"})
+    assert client.get("/loan?chosen=1").status_code == 200  # a case with no answers yet
+    _start_papers(client)
+    client.post("/try/demo-paper")
+    page = unescape(client.get("/loan?chosen=1").text)
+    assert content.text("loan_title", "en") in page
+    assert content.text("loan_reco_heading", "en") in page
+    assert content.intake["routes"]["mudra"]["page"] in page
+    assert "Shishu loans are from ₹0 to ₹50,000." in page
+    assert content.text("loan_criteria_ok", "en") in page
+    assert content.text("loan_when_sector", "en", sector="Service") in page
+    assert content.text("loan_when_papers", "en", done=1, total=15) in page or "Papers ready: 1 of" in page
+    assert content.text("loan_channel_web", "en") in page and "English" in page
+    assert content.text("loan_delete_approved", "en", days=7) in page
+    assert re.search(r"If you send no message for 90 days: on \d\d/\d\d/\d{4}\.", page)
+    assert content.text("loan_delete_demo", "en", hours=24) in page
+    assert content.text("loan_delete_keep", "en") in page
+    assert 'href="/dashboard?chosen=1#paper-D1"' in page  # the papers we hold, linked
+    assert 'value="badlo_field_ask:q3_amount"' in page  # his answers, each one changeable
+    # A browser that only opened his status link sees no details, only how to continue here.
+    token = re.search(r'/s/([A-Za-z0-9_-]+)/speak/', client.get("/dashboard").text).group(1)
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    with TestClient(create_app()) as other:
+        other.get(f"/s/{token}")
+        seen = unescape(other.get("/loan?chosen=1").text)
+    assert content.text("loan_details_heading", "en") not in seen
+    assert f'href="/s/{token}?chosen=1"' in seen

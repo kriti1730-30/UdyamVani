@@ -135,8 +135,12 @@ a { color: var(--iris-ink); }
 
 @media (max-width: 719px) {
   .top-in { grid-template-columns: minmax(0, 1fr) auto; padding: 6px 14px 8px; row-gap: 6px; }
-  .tabs { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
-  .tab { flex: 1 1 0; padding: 0 10px; }
+  .tabs { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; min-width: 0; }
+  .tab { flex: 1 1 0; padding: 0 8px; gap: 6px; }
+  .tab span { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+}
+@media (max-width: 479px) {
+  .tab .ic { display: none; }  /* three tabs: the words need the room */
 }
 
 /* The quiet demo bar under the header. */
@@ -605,7 +609,7 @@ a { color: var(--iris-ink); }
 }
 
 .dash-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
-.dash-main, .dash-side { display: grid; gap: 18px; min-width: 0; }
+.dash-main, .dash-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
 @media (max-width: 899px) { .dash-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .answers.card-like { padding: 8px; }
@@ -675,6 +679,48 @@ a { color: var(--iris-ink); }
 .paper-tag { padding: 2px 10px; border-radius: 999px; background: var(--iris-soft); color: var(--iris-ink); font-size: var(--tiny); font-weight: 600; white-space: nowrap; }
 
 .status-card { display: flex; gap: 14px; align-items: flex-start; }
+
+/* A paper's row: send it, what he sent, and its checks. */
+.paper-upload { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; min-width: 0; padding: 14px; border-radius: 16px; background: var(--iris-soft); }
+.paper-file { display: grid; gap: 6px; }
+.paper-file input[type="file"] { width: 100%; min-width: 0; max-width: 100%; font-size: var(--small); color: var(--ink-2); }
+.paper-file input[type="file"]::file-selector-button {
+  min-height: var(--tap); margin-right: 10px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--line-2); background: var(--paper); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer;
+}
+.paper-sent, .paper-checks { display: grid; gap: 6px; width: 100%; }
+.sent-list, .check-list { list-style: none; display: grid; gap: 6px; }
+.sent-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 10px; border-radius: 14px; background: var(--wash); }
+.sent-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; border-radius: 10px; background: var(--paper); color: var(--iris); }
+.sent-icon .ic { width: 16px; height: 16px; }
+.sent-text { display: grid; flex: 1 1 10em; min-width: 0; line-height: 1.35; }
+.sent-name { font-weight: 600; overflow-wrap: anywhere; }
+.sent-meta { color: var(--ink-2); font-size: var(--tiny); font-variant-numeric: tabular-nums; }
+.sent-view {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); margin-left: auto; padding: 0 8px;
+  color: var(--iris-ink); font-weight: 600; font-size: var(--small); text-decoration: underline; text-underline-offset: 3px;
+}
+.sent-view .ic { width: 14px; height: 14px; }
+.check { display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+.check > .ic { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 0.2em; }
+.check-ok > .ic { color: var(--sage); }
+.check-note { color: var(--ink-2); }
+.check-note > .ic { color: var(--ink-3); }
+.check-warn > .ic { color: var(--rose); }
+.check-fix { display: block; color: var(--ink-2); font-size: var(--small); }
+.paper-chat { font-size: var(--small); }
+
+/* My loan. */
+.loan-list { margin-top: 14px; gap: 12px; }
+.loan-lines { margin-top: 14px; }
+.facts { display: grid; gap: 10px; margin-top: 14px; }
+.fact { display: grid; gap: 2px; }
+.fact dt { color: var(--ink-2); font-size: var(--tiny); font-weight: 600; }
+.fact dd { line-height: 1.45; overflow-wrap: anywhere; }
+.held { list-style: none; display: grid; gap: 4px; }
+.held a { color: var(--ink); text-underline-offset: 3px; }
+.loan-promise { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; line-height: 1.5; }
+.loan-promise .ic { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 0.2em; color: var(--sage); }
 
 /* What to do now: the question the chat waits on, with its answers. */
 .now-card { background: linear-gradient(160deg, #f6f4ff 0%, #ffffff 70%); box-shadow: 0 0 0 1px #e4e0fb, 0 10px 28px -14px rgba(29, 27, 54, 0.16); }

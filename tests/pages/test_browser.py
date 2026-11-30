@@ -8,6 +8,7 @@ fake device (--use-fake-device-for-media-stream).
 
 from __future__ import annotations
 
+import re
 import socket
 import threading
 import time
@@ -284,7 +285,7 @@ def test_scheme_card_papers_open_on_my_progress_and_now_answers_continue_the_cha
     assert get_content().text("scheme_step_eligibility", "en") in card.inner_text()
     _tap(page, "plan_start_ask:start_itr")
     page.click('.scheme.in-thread a[href="/dashboard?chosen=1#paper-D3"]')
-    page.wait_for_url("**/dashboard?chosen=1#paper-D3")
+    page.wait_for_url(re.compile(r".*/dashboard[^#]*#paper-D3$"))  # ?chosen=1 is tidied away on load
     assert page.locator("#notice.is-open").count() == 0
     assert page.evaluate("document.getElementById('paper-D3').open")
     # The paper the chat asks for now is open; a tap closes it.
@@ -347,7 +348,7 @@ def test_no_sideways_scroll_and_big_tap_targets(page, width, scale):
     with session_scope() as db:
         token = db.exec(select(User)).one().status_token
     page.set_viewport_size({"width": width, "height": 800})
-    for path in ("/try?chosen=1", "/dashboard?chosen=1", f"/s/{token}?chosen=1", "/sim/filing", "/privacy",
+    for path in ("/try?chosen=1", "/dashboard?chosen=1", "/loan?chosen=1", f"/s/{token}?chosen=1", "/sim/filing", "/privacy",
                  "/integrations"):
         page.goto(path)
         page.evaluate(f"document.documentElement.style.fontSize = '{scale}'")

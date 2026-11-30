@@ -5,18 +5,20 @@ from __future__ import annotations
 import hmac
 import hashlib
 import json
+import re
 import secrets
 from pathlib import Path
 
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+from starlette.concurrency import run_in_threadpool
 
 from app.channels.base import InboundMessage
 from app.channels.web import SESSION
 from app.config import get_settings
 from app.engine.common import DEMO_MIME
-from app.pages import badges, case, data, links, records, uploads
+from app.pages import badges, case, data, links, loan, records, uploads
 from app.pages.data import control_label
 from app.speech import get_tts
 
@@ -29,7 +31,8 @@ ADMIN_COOKIE = "uv_admin"
 CASE_COOKIE = "uv_case"  # the status token of the case opened from his WhatsApp link
 CSRF_COOKIE = "uv_csrf"  # double-submit token for "continue this case here"
 NOTICE_LINES = ("trust_line", "scam_guard_notice", "never_password")
-RETURN_PAGES = ("/try", "/dashboard", "/sim/filing", "/privacy")  # where the language popup may go back to
+RETURN_PAGES = ("/try", "/dashboard", "/loan", "/sim/filing", "/privacy")
+PAPER_CODE = re.compile(r"^[A-Z][A-Z0-9_]{1,15}$")  # where the language popup may go back to
 
 _env = Environment(
     loader=FileSystemLoader(TEMPLATES),
@@ -53,7 +56,7 @@ def _render(name: str, **context: object) -> HTMLResponse:
     context.setdefault("choices", data.language_choices())
     context.setdefault("current_language", data.native_name(lang))
     context.setdefault("language_button", data.list_button("language_ask", lang))
-    context.setdefault("nav", {key: control_label(key, lang) for key in ("talk", "progress", "close", "continue")})
+    context.setdefault("nav", {key: control_label(key, lang) for key in ("talk", "progress", "loan", "close", "continue")})
     context.setdefault("progress_href", "/dashboard")
     context.setdefault("language_href", None)
     context.setdefault("return_to", "/try")
@@ -532,7 +535,8 @@ def _case_page(
         warnings_heading=data.text("progress_warnings_heading", shown),
         labels={key: data.text(f"progress_{key}", shown) for key in (
             "warning_why", "warning_where", "warning_fix", "itr_heading", "loan_ready", "loan_not_yet",
-            "loan_open", "continue_chat", "continue_whatsapp", "helper_copy", "helper_copied")},
+            "loan_open", "continue_chat", "continue_whatsapp", "helper_copy", "helper_copied",
+            "paper_choose", "paper_send_file", "paper_sent_heading", "paper_view")},
         loan_heading=data.text("progress_stage_S6", shown),
         itr_state=itr_state,
         itr_text=data.text(itr_key, shown),
@@ -585,6 +589,100 @@ def dashboard(request: Request) -> Response:
     shown = user.language or get_settings().default_language
     return _case_page(request, user, shown, view_kind="own", speak_base=f"/s/{user.status_token}",
                       language_href=None, linked=True)
+
+
+@router.post("/dashboard/paper", response_model=None)
+async def dashboard_paper(request: Request, code: str = Form(""), demo: str = Form(""),
+                          file: UploadFile | None = None) -> RedirectResponse:
+    """Send the paper the chat is asking for from its row on My progress: the same turn as in the
+    chat, with a photo or PDF, or the labelled demo paper. Only the paper asked for now (the order
+    is locked), and only from the browser that chats in his case."""
+    user = _session_user(request)
+    back = f"/dashboard?chosen=1#paper-{code}" if PAPER_CODE.match(code) else "/dashboard?chosen=1"
+    if user is None:
+        return RedirectResponse("/dashboard", status_code=303)
+    _step, state = records.engine_state(user.id)
+    if user.stage != "S3" or state.get("item") != code:
+        return RedirectResponse(back, status_code=303)
+    session = request.cookies.get(SESSION_COOKIE, "")
+    lang = user.language or get_settings().default_language
+    if demo:
+        label = data.text("web_demo_paper_button", lang)
+        inbound = _inbound(session, type="document", media=label.encode("utf-8"), mime_type=DEMO_MIME,
+                           filename="demo-paper.txt", caption=label)
+        await run_in_threadpool(_turn, session, inbound, label)
+    elif file is not None and file.filename:
+        payload = await file.read()
+        mime = (file.content_type or "").lower()
+        if payload and (mime.startswith("image/") or mime == "application/pdf"):
+            await uploads.accept_async(session, f"dash-{secrets.token_hex(8)}", 0, 1, mime, file.filename, payload, "")
+    return RedirectResponse(back, status_code=303)
+
+
+@router.get("/dashboard/sent/{message_id}")
+def sent_paper(message_id: str, request: Request) -> Response:
+    """A file he sent from the browser, shown again only to the browser that chats in his case."""
+    user = _session_user(request)
+    if user is None:
+        raise HTTPException(status_code=404)
+    _step, state = records.engine_state(user.id)
+    his = {item.get("message_id") for files in (state.get("sent") or {}).values() for item in files}
+    found = uploads.sent_file(message_id) if message_id in his else None
+    if found is None:
+        raise HTTPException(status_code=404)
+    content, mime, name = found
+    inline = mime in uploads.INLINE_TYPES
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", name)[:80] or "paper"
+    headers = {
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{safe}"',
+    }
+    return Response(content=content, media_type=mime if inline else "application/octet-stream", headers=headers)
+
+
+@router.get("/loan", response_model=None)
+def loan_page(request: Request) -> Response:
+    """My loan: his loan at a glance. Only for the browser that chats in his case; a status link
+    or a helper link never shows it."""
+    user = _session_user(request)
+    if user is None:
+        lang = request.cookies.get(LANG_COOKIE, "")
+        lang = lang if lang in data.languages() else get_settings().default_language
+        token = _case_token(request)
+        return _render(
+            "dashboard_empty.html",
+            title=data.product_name(),
+            lang=lang,
+            hello=data.text("loan_title", lang),
+            empty=data.text("try_case_continue_note" if token else "progress_empty", lang),
+            case_href=f"/s/{token}?chosen=1" if token else None,
+            case_label=data.text("try_case_continue", lang),
+            notices=_notices(),
+            open_notice=request.query_params.get("chosen") != "1",
+            must_choose=request.cookies.get(LANG_COOKIE, "") not in data.languages(),
+            return_to="/loan",
+            section="loan",
+            shell=True,
+        )
+    shown = user.language or get_settings().default_language
+    response = _render(
+        "loan.html",
+        title=data.product_name(),
+        lang=shown,
+        view=loan.view(user, shown),
+        can_change=True,
+        ui_demo_label=data.text("web_demo_paper_button", shown),
+        notices=_notices(),
+        open_notice=request.query_params.get("chosen") != "1",
+        return_to="/loan",
+        section="loan",
+        shell=True,
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @router.get("/s/{token}")

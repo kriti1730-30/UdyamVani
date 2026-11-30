@@ -27,6 +27,7 @@ CONTROL_MESSAGES = {
     "close": "try_close",
     "talk": "try_nav_talk",
     "progress": "try_nav_progress",
+    "loan": "try_nav_loan",
 }
 
 # Cheap-phone spec words. Not translations, and not new sentences.
@@ -42,6 +43,7 @@ SPEC_CONTROLS = {
     "close": "Close",
     "talk": "Talk",
     "progress": "My progress",
+    "loan": "My loan",
 }
 
 FEATURES = (

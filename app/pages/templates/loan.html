@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block referrer %}<meta name="referrer" content="no-referrer">{% endblock %}
+{% block body_class %}page-dash{% endblock %}
+{% block main %}
+<main class="stage stage-wide dash loan">
+  <section class="dash-hero" aria-labelledby="loan-title">
+    <div class="dash-hero-in">
+      <h1 class="dash-title" id="loan-title">{{ view.title }}</h1>
+      {% if view.scheme %}<p class="dash-summary">{{ view.scheme.summary }}</p>{% endif %}
+    </div>
+  </section>
+
+  <div class="dash-grid">
+    <div class="dash-main">
+      {% if view.scheme %}
+      {% set scheme = view.scheme %}{% set scheme_class = "" %}{% set scheme_open = True %}{% set scheme_heading = view.reco_heading %}
+      {% include "_scheme.html" %}
+      {% endif %}
+
+      {% if view.criteria %}
+      <section class="card" aria-labelledby="criteria-title">
+        <h2 class="card-title" id="criteria-title">{{ view.criteria_heading }}</h2>
+        <ul class="check-list loan-list">
+          {% for item in view.criteria %}
+          <li class="check check-{{ 'ok' if item.ok else 'warn' }}">
+            <svg class="ic" aria-hidden="true"><use href="#i-{{ 'check' if item.ok else 'alert' }}"/></svg>
+            <span>{% if item.bucket %}<span class="warning-bucket">{{ item.bucket }}</span> {% endif %}{{ item.text }}{% if item.fix %} <span class="check-fix">{{ item.fix }}</span>{% endif %}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if view.when %}
+      <section class="card" aria-labelledby="when-title">
+        <h2 class="card-title" id="when-title">{{ view.when_heading }}</h2>
+        <ul class="sheet-lines loan-lines">
+          {% for line in view.when %}<li>{{ line }}</li>{% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    </div>
+
+    <aside class="dash-side">
+      {% if view.answers.any %}
+      {% set card = view.answers %}{% set answers_class = "card-like" %}
+      {% include "_answers.html" %}
+      {% endif %}
+
+      <section class="card" aria-labelledby="details-title">
+        <h2 class="card-title" id="details-title">{{ view.details_heading }}</h2>
+        <dl class="facts">
+          {% for row in view.details %}
+          <div class="fact"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+          {% endfor %}
+          <div class="fact">
+            <dt>{{ view.papers_heading }}</dt>
+            <dd>
+              {% if view.papers %}
+              <ul class="held">
+                {% for paper in view.papers %}
+                <li><a href="/dashboard?chosen=1#paper-{{ paper.code }}">{{ paper.name }}</a>{% if paper.demo %} <span class="paper-tag">{{ ui_demo_label }}</span>{% endif %}</li>
+                {% endfor %}
+              </ul>
+              {% else %}{{ view.none }}{% endif %}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="delete-title">
+        <h2 class="card-title" id="delete-title">{{ view.delete_heading }}</h2>
+        <p class="loan-promise"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg><span>{{ view.promise }}</span></p>
+        <ul class="sheet-lines loan-lines">
+          {% for line in view.deletion %}<li>{{ line }}</li>{% endfor %}
+        </ul>
+        <p class="status-meta">{{ view.keep }}</p>
+      </section>
+    </aside>
+  </div>
+</main>
+{% endblock %}

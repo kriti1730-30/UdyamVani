@@ -159,6 +159,55 @@
                 </div>
                 {% endif %}
                 {% endif %}
+                {% if paper.state == "current" and view_kind == "own" %}
+                <form class="paper-upload" method="post" action="/dashboard/paper" enctype="multipart/form-data">
+                  <input type="hidden" name="code" value="{{ paper.code }}">
+                  <label class="paper-file">
+                    <span class="paper-sub">{{ labels.paper_choose }}</span>
+                    <input type="file" name="file" accept="image/*,application/pdf" required>
+                  </label>
+                  <div class="paper-actions">
+                    <button class="pill-primary" type="submit">
+                      <svg class="ic" aria-hidden="true"><use href="#i-paper"/></svg><span>{{ labels.paper_send_file }}</span>
+                    </button>
+                    <button class="pill-quiet" type="submit" name="demo" value="1" formnovalidate>
+                      <svg class="ic" aria-hidden="true"><use href="#i-papers"/></svg><span>{{ demo_label }}</span>
+                    </button>
+                  </div>
+                </form>
+                {% endif %}
+                {% if paper.sent %}
+                <div class="paper-sent">
+                  <h3 class="paper-sub">{{ labels.paper_sent_heading }}</h3>
+                  <ul class="sent-list">
+                    {% for item in paper.sent %}
+                    <li class="sent-item">
+                      <span class="sent-icon" aria-hidden="true"><svg class="ic"><use href="#i-{{ 'papers' if item.kind == 'demo' else 'camera' if item.kind == 'photo' else 'paper' }}"/></svg></span>
+                      <span class="sent-text">
+                        <span class="sent-name">{{ item.name }}</span>
+                        <span class="sent-meta">{{ item.via }} · {{ item.when }}{% if item.size %} · {{ item.size }}{% endif %}</span>
+                      </span>
+                      {% if item.view and view_kind == "own" %}
+                      <a class="sent-view" href="/dashboard/sent/{{ item.view }}" target="_blank" rel="noopener noreferrer">{{ labels.paper_view }}<svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a>
+                      {% endif %}
+                    </li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                {% endif %}
+                {% if paper.checks %}
+                <div class="paper-checks">
+                  <h3 class="paper-sub">{{ paper.checks.heading }}</h3>
+                  <ul class="check-list">
+                    {% for item in paper.checks["items"] %}
+                    <li class="check check-{{ item.state }}">
+                      <svg class="ic" aria-hidden="true"><use href="#i-{{ {'ok': 'check', 'warn': 'alert', 'note': 'info'}[item.state] }}"/></svg>
+                      <span>{{ item.text }}{% if item.fix %} <span class="check-fix">{{ item.fix }}</span>{% endif %}</span>
+                    </li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                {% endif %}
                 {% if paper.clip is not none or (paper.state == "current" and linked and not helper) %}
                 <div class="paper-actions">
                   {% if paper.clip is not none %}
@@ -167,7 +216,7 @@
                   </button>
                   {% endif %}
                   {% if paper.state == "current" and linked and not helper %}
-                  <a class="pill-primary paper-send" href="/try?chosen=1">
+                  <a class="pill-quiet paper-chat" href="/try?chosen=1">
                     <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>{{ labels.continue_chat }}</span>
                   </a>
                   {% endif %}

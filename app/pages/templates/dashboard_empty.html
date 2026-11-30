@@ -8,9 +8,15 @@
       <h1 class="dash-title" id="dash-title">{{ hello }}</h1>
       <p class="dash-summary">{{ empty }}</p>
       <div class="dash-actions">
+        {% if case_href %}
+        <a class="pill-primary pill-lg" href="{{ case_href }}">
+          <svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg><span>{{ case_label }}</span>
+        </a>
+        {% else %}
         <a class="pill-primary pill-lg" href="/try">
           <svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>{{ nav.talk }}</span>
         </a>
+        {% endif %}
       </div>
     </div>
   </section>

@@ -27,6 +27,9 @@
         <a class="tab" href="{{ progress_href }}"{% if section == "progress" %} aria-current="page"{% endif %}>
           <svg class="ic" aria-hidden="true"><use href="#i-steps"/></svg><span>{{ nav.progress }}</span>
         </a>
+        <a class="tab" href="/loan"{% if section == "loan" %} aria-current="page"{% endif %}>
+          <svg class="ic" aria-hidden="true"><use href="#i-flag"/></svg><span>{{ nav.loan }}</span>
+        </a>
       </nav>
       <a class="lang-btn" href="#notice" data-open-notice aria-haspopup="dialog" aria-label="{{ language_button }}: {{ current_language }}">
         <svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg>

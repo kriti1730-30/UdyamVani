@@ -222,3 +222,25 @@ async def accept_async(
     caption: str,
 ) -> dict[str, object]:
     return await run_in_threadpool(accept, session, message_id, index, total, mime, filename, chunk, caption)
+
+
+# What he sent, read back for his own browser (My progress, "View")
+
+INLINE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"})
+
+
+def sent_file(message_id: str) -> tuple[bytes, str, str] | None:
+    """(bytes, MIME type, file name) of a finished browser upload, or None. The caller checks it
+    is his: the id must be on his own record of what he sent."""
+    if not MESSAGE_ID.match(message_id or ""):
+        return None
+    root = Path(get_settings().files_dir) / "try-uploads"
+    for folder in root.glob(f"*/{message_id}"):
+        meta = _read_meta(folder)
+        if meta is None or not (folder / "done.json").is_file():
+            continue
+        parts = [folder / f"{number}.part" for number in range(int(meta["total"]))]
+        if not all(part.is_file() for part in parts):
+            continue
+        return b"".join(part.read_bytes() for part in parts), str(meta["mime"]), str(meta["filename"])
+    return None
