@@ -127,6 +127,24 @@ def spoken_how_id(item: dict[str, Any]) -> str:
     return ask if ask and get_content().has_message(ask) else ""
 
 
+def paper_cards(lang: str) -> list[dict[str, str]]:
+    """Every catalogue paper: its name, who it belongs to, and the spoken how-to."""
+    cards = []
+    for item in catalogue_documents():
+        how_id = spoken_how_id(item)
+        code = str(item.get("code") or "")
+        cards.append(
+            {
+                "code": code,
+                "name": pick(item.get("name"), lang),
+                "who": whose_line(code, lang),
+                "steps": safe_text(how_id, lang) if how_id else "",
+                "speak": f"/papers/speak/{code}",
+            }
+        )
+    return cards
+
+
 def whose_line(code: str, lang: str) -> str:
     whose = get_content().documents.get("whose") or {}
     person = whose.get("person") or []

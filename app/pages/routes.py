@@ -203,6 +203,30 @@ def home(request: Request) -> HTMLResponse:
     )
 
 
+@router.get("/papers")
+def papers_page(request: Request) -> HTMLResponse:
+    lang = _page_lang(request)
+    cards = data.paper_cards(lang)
+    return _render(
+        "papers.html",
+        title=data.product_name(lang),
+        lang=lang,
+        papers=cards,
+        section_speak=",".join(card["speak"] for card in cards),
+        **_shell(request, lang, "papers"),
+    )
+
+
+@router.get("/papers/speak/{code}")
+def papers_speak(code: str, request: Request) -> Response:
+    lang = _page_lang(request)
+    for card in data.paper_cards(lang):
+        if card["code"] == code:
+            spoken = " ".join(part for part in (card["name"], card["who"], card["steps"]) if part)
+            return _wav(spoken, lang)
+    raise HTTPException(status_code=404)
+
+
 @router.get("/home/speak/{key}")
 def home_speak(key: str, request: Request) -> Response:
     message_ids = HOME_SPEAK.get(key)

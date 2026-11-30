@@ -330,6 +330,28 @@ def test_home_shows_the_trust_line_and_three_actions(client, monkeypatch):
     assert "SECRET" not in gate.text
 
 
+def test_papers_page_lists_each_document_and_its_spoken_steps(client):
+    page = client.get("/papers")
+    assert page.status_code == 200
+    body = page.text
+    content = get_content()
+    assert content.text("site_whose_person", "hi") in body
+    assert content.text("site_whose_business", "hi") in body
+    assert content.text("d1_how", "hi") in body
+    assert content.text("d2_how", "hi") in body
+    assert "date of incorporation" not in body
+    assert "PMEGP" not in body
+    assert "DigiLocker" not in body
+    for item in content.documents["documents"]:
+        if item.get("code") and isinstance(item.get("name"), dict):
+            assert item["name"]["hi"] in body
+    assert content.text("suno_button_label", "hi") in body
+    assert "autoplay" not in body
+    spoken = client.get("/papers/speak/D2")
+    assert spoken.content.startswith(b"RIFF")
+    assert client.get("/papers/speak/nope").status_code == 404
+
+
 def test_a_tap_returns_message_ids_without_a_new_route(client):
     _choose(client, "en")
     turned = client.post("/try/send", data={"text": "hello"}, headers={"x-udyamvani": "1"})

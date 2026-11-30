@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "icons.html" import listen %}
+{% block main %}
+<section>
+  {{ listen(section_speak, suno) }}
+  {% for paper in papers %}
+  <article class="card" id="paper-{{ paper.code }}">
+    <h2>{{ paper.name }}</h2>
+    <p>{{ paper.who }}</p>
+    <p>{{ paper.steps }}</p>
+    {{ listen(paper.speak, suno) }}
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/pages-static/suno.js"></script>
+<script src="/pages-static/try.js"></script>
+{% endblock %}
