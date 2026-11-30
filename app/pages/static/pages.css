@@ -332,6 +332,32 @@ a { color: var(--iris-ink); }
   box-shadow: 0 2px 6px -2px rgba(52, 48, 122, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.4);
 }
 .msg-lead .msg-mark { visibility: visible; }
+
+/* Speaking: while a reply's voice plays, its orb shows (also mid-run) with a ring around it, so he
+   sees who is talking. The ring fades in and out (a transition); with motion allowed it also
+   grows in and a soft wave goes out from the orb. */
+.msg-mark {
+  position: relative;
+  transition-property: visibility; transition-duration: 300ms; /* stays visible while the ring fades */
+}
+.msg-mark::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%;
+  border: 1.5px solid rgba(108, 99, 230, 0.55); opacity: 0;
+  transition-property: opacity; transition-duration: 300ms; transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+.msg-bot:has(.replay.is-playing) .msg-mark { visibility: visible; transition-duration: 0ms; }
+.msg-bot:has(.replay.is-playing) .msg-mark::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .msg-mark::after { scale: 0.85; transition-property: opacity, scale; }
+  .msg-bot:has(.replay.is-playing) .msg-mark::after { scale: 1; }
+  .msg-mark::before {
+    content: ""; position: absolute; inset: -5px; border-radius: 50%;
+    border: 1.5px solid rgba(108, 99, 230, 0.4); opacity: 0; pointer-events: none;
+  }
+  .msg-bot:has(.replay.is-playing) .msg-mark::before { animation: speak 1.6s cubic-bezier(0.2, 0, 0, 1) infinite; }
+}
+@keyframes speak { from { opacity: 0.7; scale: 1; } to { opacity: 0; scale: 1.7; } }
+
 .msg-text { white-space: pre-wrap; line-height: 1.62; }
 
 .msg-me {

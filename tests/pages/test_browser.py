@@ -199,6 +199,40 @@ def test_listen_plays_a_reply(page):
     page.wait_for_function("document.getElementById('reply-audio').src.indexOf('/try/replay/') > 0")
 
 
+SPEAKING = """button => {
+  const mark = button.closest('.msg-bot').querySelector('.msg-mark');
+  return [getComputedStyle(mark).visibility, getComputedStyle(mark, '::after').opacity,
+          getComputedStyle(mark, '::before').animationName];
+}"""
+
+
+def test_the_speaking_reply_shows_its_orb_with_a_ring(page):
+    _choose(page, "en")
+    _to_q1(page)
+    for reply in ["q1_sector:service", "q2_purpose:term", "q2_readback:yes", "q3_amount:kishor",
+                  "q4_history:never", "q5_business_type:sole_prop"]:
+        _tap(page, reply)
+    # The plan comes as a run of replies: one in the middle of the run has no orb until it speaks.
+    middle = page.locator(".msg-bot:not(.msg-lead) .replay")
+    assert middle.count() > 0
+    replay = middle.last
+    page.wait_for_function("!document.querySelector('.replay.is-playing')")  # the replies played aloud
+    page.wait_for_timeout(450)
+    assert replay.evaluate(SPEAKING)[:2] == ["hidden", "0"]
+    replay.evaluate("button => button.classList.add('is-playing')")
+    page.wait_for_timeout(400)
+    visibility, ring, wave = replay.evaluate(SPEAKING)
+    assert (visibility, ring, wave) == ("visible", "1", "speak")
+    replay.evaluate("button => button.classList.remove('is-playing')")
+    page.wait_for_timeout(450)
+    assert replay.evaluate(SPEAKING)[:2] == ["hidden", "0"]
+    # Reduced motion: the ring still shows, nothing moves.
+    page.emulate_media(reduced_motion="reduce")
+    replay.evaluate("button => button.classList.add('is-playing')")
+    page.wait_for_timeout(400)
+    assert replay.evaluate(SPEAKING) == ["visible", "1", "none"]
+
+
 def test_mic_records_stops_and_cancels(page):
     _choose(page, "en")
     page.click("#record")
