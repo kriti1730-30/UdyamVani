@@ -8,6 +8,7 @@ messages"): see deliver().
 
 from __future__ import annotations
 
+import logging
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -15,6 +16,9 @@ from typing import Any
 
 from app.content import Message
 from app.speech import TextToSpeech, get_tts
+from app.speech.audio import wav_to_ogg
+
+log = logging.getLogger("app.channels")
 
 
 @dataclass
@@ -52,7 +56,7 @@ class Channel(ABC):
 
     @abstractmethod
     def send_voice(self, to: str, audio: bytes) -> str:
-        """Send a voice note made from WAV bytes; returns the channel's message id."""
+        """Send an Ogg/Opus voice note (audio/ogg). Returns the channel's message id."""
 
     @abstractmethod
     def send_message(self, to: str, message: Message) -> str:
@@ -80,8 +84,15 @@ def deliver(
     tts: TextToSpeech | None = None,
     rate: float = 1.0,
 ) -> None:
-    """Send each message as a voice note in his language, then as text with buttons or a list."""
+    """Send each message as an Ogg/Opus voice note, then as text with buttons or a list.
+
+    The note is the text-to-speech WAV converted with ffmpeg (mono, 48 kHz, Opus, 24 kbit/s).
+    If ffmpeg is missing or the conversion fails, the text reply is still sent.
+    """
     tts = tts or get_tts()
     for message in messages:
-        channel.send_voice(to, tts.speak(message.text, message.lang, rate))
+        try:
+            channel.send_voice(to, wav_to_ogg(tts.speak(message.text, message.lang, rate)))
+        except Exception as error:
+            log.warning("voice note skipped (%s)", type(error).__name__)
         channel.send_message(to, message)

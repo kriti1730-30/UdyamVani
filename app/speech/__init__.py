@@ -13,10 +13,11 @@ from collections.abc import Callable
 from app.config import Settings, choose_provider, get_settings
 from app.speech.base import SpeechToText, TextToSpeech, Transcript, Translator
 from app.speech.mock import MockSTT, MockTranslator, MockTTS
+from app.speech.sarvam import sarvam_stt, sarvam_translator, sarvam_tts
 
-STT_PROVIDERS: dict[str, Callable[[Settings], SpeechToText | None]] = {}
-TTS_PROVIDERS: dict[str, Callable[[Settings], TextToSpeech | None]] = {}
-TRANSLATE_PROVIDERS: dict[str, Callable[[Settings], Translator | None]] = {}
+STT_PROVIDERS: dict[str, Callable[[Settings], SpeechToText | None]] = {"sarvam": sarvam_stt}
+TTS_PROVIDERS: dict[str, Callable[[Settings], TextToSpeech | None]] = {"sarvam": sarvam_tts}
+TRANSLATE_PROVIDERS: dict[str, Callable[[Settings], Translator | None]] = {"sarvam": sarvam_translator}
 
 
 def get_stt(settings: Settings | None = None) -> SpeechToText:
