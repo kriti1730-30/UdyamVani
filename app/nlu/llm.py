@@ -10,7 +10,9 @@ Settings (.env):
     NLU_PROVIDER=llm          (also accepted: openai, openai_compatible, xai)
     NLU_BASE_URL=https://api.x.ai/v1     the API root; /chat/completions is added
     NLU_MODEL=<model name>
-    NLU_API_KEY=<key>         sent as "Authorization: Bearer <key>"
+    NLU_API_KEY=<key>         sent as "Authorization: Bearer <key>" (and as api-subscription-key
+                              to Sarvam; with NLU_BASE_URL=https://api.sarvam.ai/v1 an empty
+                              NLU_API_KEY takes SARVAM_API_KEY, see app/config.py)
 
 Privacy (canonical spec 6.4): PAN, GSTIN, Aadhaar numbers, account and phone numbers and email
 addresses are replaced with tokens such as <PAN_1> before the text leaves the process, and put
@@ -28,6 +30,7 @@ from typing import Any
 
 import httpx2
 
+from app.config import is_sarvam_url
 from app.nlu.base import Match
 from app.nlu.rules import RulesNLU
 
@@ -116,6 +119,12 @@ class LLMNLU:
         self.client = client or _shared_client()
         self.fallback = fallback or RulesNLU()
 
+    def _headers(self) -> dict[str, str]:
+        headers = {"Authorization": f"Bearer {self.api_key}"}
+        if is_sarvam_url(self.url):
+            headers["api-subscription-key"] = self.api_key  # Sarvam's own header for the same key
+        return headers
+
     def match(self, step: str, expected: Sequence[Mapping[str, Any]], transcript: str, lang: str) -> Match | None:
         quick = self.fallback.match(step, expected, transcript, lang)
         if quick is not None and quick.confidence >= 1.0:
@@ -142,7 +151,7 @@ class LLMNLU:
                     {"step": step, "language": lang, "expected": answers, "said": said}, ensure_ascii=False)},
             ],
         }
-        response = self.client.post(self.url, json=payload, headers={"Authorization": f"Bearer {self.api_key}"})
+        response = self.client.post(self.url, json=payload, headers=self._headers())
         response.raise_for_status()
         content = response.json()["choices"][0]["message"]["content"]
         data = _json_object(content or "")

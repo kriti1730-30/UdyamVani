@@ -11,7 +11,9 @@ from collections.abc import Callable, Mapping
 from functools import lru_cache
 from pathlib import Path
 from typing import TypeVar
+from urllib.parse import urlsplit
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 log = logging.getLogger("app.config")
@@ -72,13 +74,23 @@ class Settings(BaseSettings):
     tts_rate_normal: float = 0.95
     tts_rate_slow: float = 0.85
     speech_timeout_seconds: float = 30.0
-    # Sarvam (hi, en, gu, mr, ta, te). An empty speaker uses the model's default voice.
+    # Sarvam (hi, en, gu, mr, ta, te): one key for speech-to-text, text-to-speech, translation and
+    # chat. Empty model and speaker lines use the defaults in app/speech/sarvam.py. A speaker must
+    # belong to the text-to-speech model (bulbul:v4-flash personas, such as ritu_hi_customer);
+    # SARVAM_TTS_SPEAKER_<LANG> picks one language's voice, SARVAM_TTS_SPEAKER the rest.
     sarvam_api_key: str = ""
-    sarvam_stt_model: str = "saaras:v4"
+    sarvam_stt_model: str = ""
     sarvam_stt_mode: str = "transcribe"
-    sarvam_tts_model: str = "bulbul:v3"
+    sarvam_tts_model: str = ""
     sarvam_tts_speaker: str = ""
+    sarvam_tts_speaker_hi: str = ""
+    sarvam_tts_speaker_en: str = ""
+    sarvam_tts_speaker_gu: str = ""
+    sarvam_tts_speaker_mr: str = ""
+    sarvam_tts_speaker_ta: str = ""
+    sarvam_tts_speaker_te: str = ""
     sarvam_tts_preprocess: bool = True
+    sarvam_translate_model: str = ""
     # xAI (hi, en only). An empty voice uses xAI's default voice.
     xai_api_key: str = ""
     xai_stt_model: str = "grok-voice-transcribe-2.0"
@@ -107,6 +119,27 @@ class Settings(BaseSettings):
     delete_after_silence_days: int = 90
     web_demo_session_hours: int = 24
 
+    @model_validator(mode="after")
+    def _fill_sarvam_keys(self) -> Settings:
+        """Copy SARVAM_API_KEY into an empty provider key when that provider is actually Sarvam.
+
+        Badges read stt_api_key, tts_api_key, translate_api_key and nlu_api_key. An explicit key
+        is left alone. The mock and the rules stay keyless. The understanding key is filled only
+        when NLU_BASE_URL is Sarvam's own API, so the Sarvam key is never sent to another host.
+        """
+        key = self.sarvam_api_key
+        if not key:
+            return self
+        if self.stt_provider.strip().lower() == "sarvam" and not self.stt_api_key:
+            self.stt_api_key = key
+        if self.tts_provider.strip().lower() == "sarvam" and not self.tts_api_key:
+            self.tts_api_key = key
+        if self.translate_provider.strip().lower() == "sarvam" and not self.translate_api_key:
+            self.translate_api_key = key
+        if self.nlu_provider.strip().lower() == "llm" and not self.nlu_api_key and is_sarvam_url(self.nlu_base_url):
+            self.nlu_api_key = key
+        return self
+
     @property
     def channel_list(self) -> list[str]:
         """CHANNELS as a list, for example ["meta", "web"]."""
@@ -121,6 +154,13 @@ class Settings(BaseSettings):
     def language_list(self) -> list[str]:
         """LANGUAGES as a list, for example ["hi", "en", "gu", "mr", "ta", "te"]."""
         return _split(self.languages)
+
+
+def is_sarvam_url(url: str) -> bool:
+    """True for an https URL on Sarvam's own domain (sarvam.ai or a subdomain of it)."""
+    parts = urlsplit((url or "").strip())
+    host = (parts.hostname or "").lower()
+    return parts.scheme == "https" and (host == "sarvam.ai" or host.endswith(".sarvam.ai"))
 
 
 def _split(value: str) -> list[str]:

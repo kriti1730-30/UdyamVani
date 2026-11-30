@@ -138,8 +138,28 @@ def test_sarvam_is_chosen_from_env_only_with_a_key(monkeypatch):
     assert get_stt().__class__.__name__ == "MockSTT"  # no key: the mock
 
     monkeypatch.setenv("SARVAM_API_KEY", KEY)
-    monkeypatch.setenv("SARVAM_TTS_SPEAKER", "ritu")
+    monkeypatch.setenv("SARVAM_STT_MODEL", "")  # empty lines, as in .env.example: the defaults
+    monkeypatch.setenv("SARVAM_TTS_MODEL", "")
+    monkeypatch.setenv("SARVAM_TTS_SPEAKER", "shubh_enhi_ads")
+    monkeypatch.setenv("SARVAM_TTS_SPEAKER_HI", "ritu_hi_customer")
     config.get_settings.cache_clear()
     stt, tts = get_stt().chains["gu"][0], get_tts().chains["te"][0]
     assert isinstance(stt, SarvamSTT) and stt.model == "saaras:v4"
-    assert isinstance(tts, SarvamTTS) and tts.speaker == "ritu" and tts.model == "bulbul:v3"
+    assert isinstance(tts, SarvamTTS) and tts.model == "bulbul:v4-flash"
+    assert tts.speaker == "shubh_enhi_ads" and tts.speakers == {"hi": "ritu_hi_customer"}
+
+    monkeypatch.setenv("SARVAM_TTS_MODEL", "bulbul:v3")  # a model named in .env wins
+    config.get_settings.cache_clear()
+    assert get_tts().chains["hi"][0].model == "bulbul:v3"
+
+
+def test_tts_uses_the_speaker_set_for_the_language():
+    transport, seen = recorder(lambda r: httpx.Response(200, json={"audios": [base64.b64encode(silent_wav(0.1)).decode()]}))
+    tts = SarvamTTS(KEY, "bulbul:v4-flash", speaker="shubh_enhi_ads", speakers={"hi": "ritu_hi_customer", "ta": ""},
+                    transport=transport)
+    tts.speak("नमस्ते", "hi")
+    tts.speak("hello", "en")
+    tts.speak("வணக்கம்", "ta")
+    said = [(json.loads(r.content)["speaker"], json.loads(r.content)["model"]) for r in seen]
+    assert said == [("ritu_hi_customer", "bulbul:v4-flash"), ("shubh_enhi_ads", "bulbul:v4-flash"),
+                    ("shubh_enhi_ads", "bulbul:v4-flash")]

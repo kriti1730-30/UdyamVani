@@ -88,3 +88,18 @@ def test_settings_choose_the_provider_and_missing_ones_use_the_rules(name):
     provider = get_nlu(full)
     assert isinstance(provider, LLMNLU) and provider.url == "https://api.x.ai/v1/chat/completions"
     assert isinstance(get_nlu(Settings(_env_file=None, nlu_provider=name)), RulesNLU)
+
+
+def test_sarvam_gets_its_own_key_header_and_other_hosts_do_not():
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        reply = {"answer_id": "term", "value": None, "confidence": 0.9}
+        return httpx2.Response(200, json={"choices": [{"message": {"content": json.dumps(reply)}}]})
+
+    for base in ("https://api.sarvam.ai/v1", "https://api.x.ai/v1"):
+        LLMNLU(base, "sarvam-105b", "test-key", client=httpx2.Client(transport=httpx2.MockTransport(handler)))             .match("q2_purpose", PURPOSE, "silai machine ke liye", "hi")
+    sarvam, other = seen
+    assert sarvam.headers["api-subscription-key"] == "test-key" and sarvam.headers["authorization"] == "Bearer test-key"
+    assert "api-subscription-key" not in other.headers

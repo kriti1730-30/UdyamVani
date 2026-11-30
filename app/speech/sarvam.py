@@ -11,6 +11,11 @@ transcript counts as confidence 1.0 and an empty one as 0.0 (money is always rea
 
 Text-to-speech: up to 2,500 characters per call, so longer text is cut after sentences and the
 WAV parts are joined. pace is the talking-mode rate.
+
+Empty SARVAM_*_MODEL lines use the models below. A speaker must belong to the text-to-speech
+model (Sarvam answers 400 otherwise): bulbul:v4-flash has personas such as ritu_hi_customer, and
+an empty speaker is the model's default voice. SARVAM_TTS_SPEAKER_<LANG> overrides
+SARVAM_TTS_SPEAKER for that language.
 """
 
 from __future__ import annotations
@@ -32,6 +37,10 @@ NAME = "sarvam"
 # Our language codes and Sarvam's (BCP-47).
 LANGUAGE_CODES = {"hi": "hi-IN", "en": "en-IN", "gu": "gu-IN", "mr": "mr-IN", "ta": "ta-IN", "te": "te-IN"}
 LANGUAGES = frozenset(LANGUAGE_CODES)
+
+# Defaults for empty SARVAM_*_MODEL lines (the ones checked with scripts/sarvam_smoke.py).
+DEFAULT_STT_MODEL = "saaras:v4"
+DEFAULT_TTS_MODEL = "bulbul:v4-flash"
 
 # Limits from the API reference.
 STT_MAX_SECONDS = 29.0  # REST is for audio under 30 seconds
@@ -103,10 +112,12 @@ class SarvamTTS:
     languages = LANGUAGES
 
     def __init__(self, api_key: str, model: str, speaker: str = "", preprocess: bool = True,
-                 timeout: float = 30.0, transport: httpx.BaseTransport | None = None) -> None:
+                 timeout: float = 30.0, transport: httpx.BaseTransport | None = None,
+                 speakers: dict[str, str] | None = None) -> None:
         self._headers = {"api-subscription-key": api_key}
         self.model = model
-        self.speaker = speaker
+        self.speaker = speaker  # every language without its own
+        self.speakers = {lang: name for lang, name in (speakers or {}).items() if name}
         self.preprocess = preprocess
         self.timeout = timeout
         self._transport = transport
@@ -119,15 +130,16 @@ class SarvamTTS:
         if not pieces:
             raise remote.SpeechProviderError(NAME, "nothing to say")
         pace = max(PACE_MIN, min(PACE_MAX, float(rate)))
+        speaker = self.speakers.get(lang) or self.speaker
         wavs: list[bytes] = []
         for piece in pieces:
-            wavs.extend(self._call(piece, code, pace))
+            wavs.extend(self._call(piece, code, pace, speaker))
         try:
             return wavtools.join(wavs)
         except wavtools.WavError:
             raise remote.SpeechProviderError(NAME, "reply audio is not WAV") from None
 
-    def _call(self, text: str, code: str, pace: float) -> list[bytes]:
+    def _call(self, text: str, code: str, pace: float, speaker: str) -> list[bytes]:
         body: dict = {
             "text": text,
             "language_code": code,
@@ -135,8 +147,8 @@ class SarvamTTS:
             "pace": pace,
             "enable_preprocessing": self.preprocess,
         }
-        if self.speaker:
-            body["speaker"] = self.speaker
+        if speaker:
+            body["speaker"] = speaker
         response = remote.post(NAME, TTS_URL, headers=self._headers, timeout=self.timeout,
                                transport=self._transport, json=body)
         audios = remote.json_body(NAME, response).get("audios")
@@ -151,12 +163,14 @@ class SarvamTTS:
 def make_stt(settings: Settings) -> SarvamSTT | None:
     if not settings.sarvam_api_key:
         return None
-    return SarvamSTT(settings.sarvam_api_key, settings.sarvam_stt_model, settings.sarvam_stt_mode,
-                     settings.speech_timeout_seconds)
+    return SarvamSTT(settings.sarvam_api_key, settings.sarvam_stt_model or DEFAULT_STT_MODEL,
+                     settings.sarvam_stt_mode, settings.speech_timeout_seconds)
 
 
 def make_tts(settings: Settings) -> SarvamTTS | None:
     if not settings.sarvam_api_key:
         return None
-    return SarvamTTS(settings.sarvam_api_key, settings.sarvam_tts_model, settings.sarvam_tts_speaker,
-                     settings.sarvam_tts_preprocess, settings.speech_timeout_seconds)
+    speakers = {lang: getattr(settings, f"sarvam_tts_speaker_{lang}", "") for lang in LANGUAGE_CODES}
+    return SarvamTTS(settings.sarvam_api_key, settings.sarvam_tts_model or DEFAULT_TTS_MODEL,
+                     settings.sarvam_tts_speaker, settings.sarvam_tts_preprocess,
+                     settings.speech_timeout_seconds, speakers=speakers)

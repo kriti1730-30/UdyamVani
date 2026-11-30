@@ -79,3 +79,18 @@ def test_a_server_started_in_another_folder_reads_the_project_env(tmp_path, monk
 
 def test_the_default_env_file_is_the_project_folders():
     assert str(config.PROJECT_DIR / ".env") in config.ENV_FILE_DEFAULT
+
+
+def test_one_sarvam_key_fills_the_sarvam_providers_keys_only():
+    sarvam = dict(sarvam_api_key="k", stt_provider="sarvam", tts_provider="sarvam", translate_provider="sarvam",
+                  nlu_provider="llm", nlu_base_url="https://api.sarvam.ai/v1")
+    filled = Settings(_env_file=None, **sarvam)
+    assert (filled.stt_api_key, filled.tts_api_key, filled.translate_api_key, filled.nlu_api_key) == ("k",) * 4
+    # Understanding on another host never gets the Sarvam key.
+    for url in ("https://api.x.ai/v1", "https://evilsarvam.ai/v1", "https://api.sarvam.ai.example.com/v1",
+                "http://api.sarvam.ai/v1"):
+        assert Settings(_env_file=None, **{**sarvam, "nlu_base_url": url}).nlu_api_key == ""
+    # The mock stays keyless, an explicit key is kept, and no Sarvam key fills nothing.
+    assert Settings(_env_file=None, **{**sarvam, "stt_provider": "mock"}).stt_api_key == ""
+    assert Settings(_env_file=None, **{**sarvam, "tts_api_key": "own"}).tts_api_key == "own"
+    assert Settings(_env_file=None, **{**sarvam, "sarvam_api_key": ""}).stt_api_key == ""
