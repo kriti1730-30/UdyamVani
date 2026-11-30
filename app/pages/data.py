@@ -22,6 +22,11 @@ CONTROL_MESSAGES = {
     "photo": "try_photo_button",
     "send": "try_send_button",
     "saved": "try_saved_badge",
+    "type": "try_type_hint",
+    "continue": "try_continue",
+    "close": "try_close",
+    "talk": "try_nav_talk",
+    "progress": "try_nav_progress",
 }
 
 # Cheap-phone spec words. Not translations, and not new sentences.
@@ -32,6 +37,23 @@ SPEC_CONTROLS = {
     "photo": "Photo",
     "send": "Send",
     "saved": "saved",
+    "type": "Type",
+    "continue": "Continue",
+    "close": "Close",
+    "talk": "Talk",
+    "progress": "My progress",
+}
+
+FEATURES = (
+    ("itr", "try_feature_itr"),
+    ("papers", "try_feature_papers"),
+    ("stuck", "try_feature_stuck"),
+)
+
+PAPER_STATE_MESSAGES = {
+    "done": "progress_status_done",
+    "pending": "progress_status_pending",
+    "skipped": "progress_status_skipped",
 }
 
 PAPER_MESSAGE = re.compile(r"^(d\d+|l1_|bt_|bank_set)")
@@ -166,11 +188,45 @@ def loan_page(stage: str, route: str | None) -> str | None:
 
 
 def buttons_for(message_id: str | None, lang: str) -> list[dict[str, str]]:
-    """Buttons for a logged reply. Placeholder messages keep their stored text only."""
+    """Buttons, or list rows, for a logged reply. Placeholder messages keep their stored text only."""
     if not message_id or not get_content().has_message(message_id):
         return []
     try:
         message = get_content().message(message_id, lang)
     except KeyError:
         return []
-    return [{"id": button.id, "title": button.title} for button in message.buttons]
+    return options_of(message.to_dict())
+
+
+def options_of(message: dict[str, Any]) -> list[dict[str, str]]:
+    """The choices he can tap under a reply: its buttons, or the rows of its list."""
+    choices = [{"id": button["id"], "title": button["title"]} for button in message.get("buttons") or []]
+    menu = message.get("list")
+    if not choices and isinstance(menu, dict):
+        choices = [{"id": row["id"], "title": row["title"]} for row in menu.get("rows") or []]
+    return choices
+
+
+def features(lang: str) -> list[dict[str, str]]:
+    """The three things UdyamVani does, as short labels for the welcome tiles."""
+    return [{"key": key, "title": text(message_id, lang)} for key, message_id in FEATURES]
+
+
+def paper_state(status: str) -> str:
+    if status in DONE_STATUSES:
+        return "done"
+    if status in SKIPPED_STATUSES:
+        return "skipped"
+    return "pending"
+
+
+def paper_state_label(state: str, lang: str) -> str:
+    return text(PAPER_STATE_MESSAGES[state], lang)
+
+
+def display_name(lang: str) -> str:
+    """The product name in the script he reads: Devanagari for Hindi and Marathi."""
+    product = get_content().rules["product"]
+    if lang in ("hi", "mr") and product.get("name_hi"):
+        return str(product["name_hi"])
+    return str(product["name"])

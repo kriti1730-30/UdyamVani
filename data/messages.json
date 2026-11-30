@@ -296,5 +296,24 @@
   "language_changed": {"hi": "ठीक है, अब हम {language_name} में बात करेंगे।", "en": "Okay, we'll talk in {language_name} now."},
 
   "web_demo_banner": {"hi": "यह उद्यमवाणी का डेमो है। असली कागज़ मत डालिए; हर कदम पर 'डेमो कागज़' बटन से आगे बढ़िए। डेमो का डेटा 24 घंटे में मिट जाता है।", "en": "This is a UdyamVani demo. Don't upload real papers; use the 'Demo paper' button at each step. Demo data is deleted within 24 hours."},
-  "web_demo_paper_button": {"hi": "डेमो कागज़", "en": "Demo paper"}
+  "web_demo_paper_button": {"hi": "डेमो कागज़", "en": "Demo paper"},
+
+  "try_nav_talk": {"hi": "बात करें", "en": "Talk", "gu": "વાત કરો", "mr": "बोला", "ta": "பேசுங்கள்", "te": "మాట్లాడండి"},
+  "try_nav_progress": {"hi": "मेरी प्रगति", "en": "My progress", "gu": "મારી પ્રગતિ", "mr": "माझी प्रगती", "ta": "என் முன்னேற்றம்", "te": "నా పురోగతి"},
+  "try_record_start": {"hi": "बोलने के लिए टैप करें", "en": "Tap to speak", "gu": "બોલવા માટે ટેપ કરો", "mr": "बोलण्यासाठी टॅप करा", "ta": "பேச தட்டவும்", "te": "మాట్లాడటానికి నొక్కండి"},
+  "try_record_stop": {"hi": "भेजने के लिए फिर टैप करें", "en": "Tap again to send", "gu": "મોકલવા માટે ફરી ટેપ કરો", "mr": "पाठवण्यासाठी पुन्हा टॅप करा", "ta": "அனுப்ப மீண்டும் தட்டவும்", "te": "పంపడానికి మళ్లీ నొక్కండి"},
+  "try_record_cancel": {"hi": "रद्द करें", "en": "Cancel", "gu": "રદ કરો", "mr": "रद्द करा", "ta": "ரத்து செய்", "te": "రద్దు చేయండి"},
+  "try_photo_button": {"hi": "फ़ोटो", "en": "Photo", "gu": "ફોટો", "mr": "फोटो", "ta": "புகைப்படம்", "te": "ఫోటో"},
+  "try_send_button": {"hi": "भेजें", "en": "Send", "gu": "મોકલો", "mr": "पाठवा", "ta": "அனுப்பு", "te": "పంపండి"},
+  "try_type_hint": {"hi": "टाइप करें", "en": "Type", "gu": "ટાઇપ કરો", "mr": "टाइप करा", "ta": "தட்டச்சு செய்யுங்கள்", "te": "టైప్ చేయండి"},
+  "try_continue": {"hi": "आगे बढ़ें", "en": "Continue", "gu": "આગળ વધો", "mr": "पुढे चला", "ta": "தொடரவும்", "te": "కొనసాగించండి"},
+  "try_close": {"hi": "बंद करें", "en": "Close", "gu": "બંધ કરો", "mr": "बंद करा", "ta": "மூடு", "te": "మూసివేయండి"},
+  "try_feature_itr": {"hi": "ITR भरना", "en": "File your ITR", "gu": "ITR ભરવું", "mr": "ITR भरणे", "ta": "ITR தாக்கல்", "te": "ITR దాఖలు"},
+  "try_feature_papers": {"hi": "लोन के कागज़", "en": "Loan papers", "gu": "લોનના કાગળો", "mr": "कर्जाची कागदपत्रे", "ta": "கடன் ஆவணங்கள்", "te": "లోన్ పత్రాలు"},
+  "try_feature_stuck": {"hi": "लोन कहाँ रुका", "en": "Where the loan is stuck", "gu": "લોન ક્યાં અટકી", "mr": "कर्ज कुठे अडले", "ta": "கடன் எங்கே நிற்கிறது", "te": "లోన్ ఎక్కడ ఆగింది"},
+  "progress_papers_heading": {"hi": "कागज़", "en": "Papers", "gu": "કાગળો", "mr": "कागदपत्रे", "ta": "ஆவணங்கள்", "te": "పత్రాలు"},
+  "progress_warnings_heading": {"hi": "ध्यान देने वाली बातें", "en": "Things to look at", "gu": "ધ્યાન આપવાની બાબતો", "mr": "लक्ष देण्याच्या गोष्टी", "ta": "கவனிக்க வேண்டியவை", "te": "గమనించాల్సినవి"},
+  "progress_status_done": {"hi": "पूरा", "en": "Done", "gu": "પૂર્ણ", "mr": "पूर्ण", "ta": "முடிந்தது", "te": "పూర్తి"},
+  "progress_status_pending": {"hi": "बाकी", "en": "Pending", "gu": "બાકી", "mr": "बाकी", "ta": "நிலுவையில்", "te": "మిగిలి ఉంది"},
+  "progress_status_skipped": {"hi": "ज़रूरी नहीं", "en": "Not needed", "gu": "જરૂરી નથી", "mr": "गरज नाही", "ta": "தேவையில்லை", "te": "అవసరం లేదు"}
 }
