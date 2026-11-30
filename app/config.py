@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Mapping
 from functools import lru_cache
+from pathlib import Path
 from typing import TypeVar
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,9 +17,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 log = logging.getLogger("app.config")
 T = TypeVar("T")
 
-# The .env file, relative to the folder the server starts in. Tests set this to None so they
-# never read a developer's .env or its keys.
-ENV_FILE: str | None = ".env"
+# The project folder: the one that holds app/.
+PROJECT_DIR = Path(__file__).resolve().parents[1]
+
+# The .env files: the project folder's, then the one in the folder the server starts in, which
+# wins. So a server started from another folder still reads the project's .env. Tests set this
+# to None so they never read a developer's .env or its keys.
+ENV_FILE_DEFAULT = (str(PROJECT_DIR / ".env"), ".env")
+ENV_FILE: tuple[str, ...] | str | None = ENV_FILE_DEFAULT
 
 
 class Settings(BaseSettings):
@@ -125,6 +131,13 @@ def _split(value: str) -> list[str]:
 def get_settings() -> Settings:
     """The settings of this process. After changing them, call get_settings.cache_clear()."""
     return Settings(_env_file=ENV_FILE)
+
+
+def env_files() -> tuple[list[Path], list[Path]]:
+    """(the .env files that exist and are read, every place looked), for the startup log."""
+    names = [ENV_FILE] if isinstance(ENV_FILE, str) else list(ENV_FILE or ())
+    looked = list(dict.fromkeys(Path(name).resolve() for name in names))
+    return [path for path in looked if path.is_file()], looked
 
 
 def choose_provider(

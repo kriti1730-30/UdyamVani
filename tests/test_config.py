@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from app import config
 from app.config import Settings, get_settings
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,3 +56,26 @@ def test_tests_run_with_mock_providers_and_no_keys():
         [settings.stt_api_key, settings.tts_api_key, settings.translate_api_key, settings.nlu_api_key]
     )
     assert not settings.whatsapp_access_token
+
+
+def test_a_server_started_in_another_folder_reads_the_project_env(tmp_path, monkeypatch):
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / ".env").write_text("ENABLE_LANE_A=true\nSTT_PROVIDER=sarvam\n", encoding="utf-8")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    monkeypatch.setattr(config, "ENV_FILE", (str(project / ".env"), ".env"))
+    config.get_settings.cache_clear()
+    assert config.get_settings().enable_lane_a is True
+    read, looked = config.env_files()
+    assert read == [(project / ".env").resolve()] and len(looked) == 2
+    # A .env in the start folder wins over the project's.
+    (elsewhere / ".env").write_text("STT_PROVIDER=xai\n", encoding="utf-8")
+    config.get_settings.cache_clear()
+    assert config.get_settings().stt_provider == "xai"
+    assert config.get_settings().enable_lane_a is True
+
+
+def test_the_default_env_file_is_the_project_folders():
+    assert str(config.PROJECT_DIR / ".env") in config.ENV_FILE_DEFAULT
